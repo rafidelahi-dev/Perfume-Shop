@@ -13,6 +13,7 @@ export async function GET() {
     people: t.map((x) => ({
       id: x.profile.id,
       name: x.profile.display_name || x.profile.email?.split("@")[0] || "Seller",
+      email: x.profile.email ?? "",
       reason: KIND_LABEL[x.kind],
     })),
   });

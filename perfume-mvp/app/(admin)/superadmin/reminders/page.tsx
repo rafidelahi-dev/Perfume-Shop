@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-type Person = { id: string; name: string; reason: string }
+type Person = { id: string; name: string; email: string; reason: string }
 
 export default function RemindersPage() {
   const qc = useQueryClient()
@@ -50,13 +50,13 @@ export default function RemindersPage() {
             <ul className="mt-3 divide-y text-sm">
               {people.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span className="font-medium">{p.name}</span>
+                  <span className="min-w-0"><span className="block font-medium">{p.name}</span><span className="block truncate text-xs text-gray-500">{p.email}</span></span>
                   <span className="flex items-center gap-3">
                     <span className="text-gray-500">{p.reason}</span>
                     <button
                       type="button"
                       disabled={send.isPending}
-                      onClick={() => window.confirm(`Send an email to ${p.name} now?`) && send.mutate([p.id])}
+                      onClick={() => window.confirm(`Send an email to ${p.name} (${p.email}) now?`) && send.mutate([p.id])}
                       className="min-h-[36px] rounded-lg border border-gray-300 px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"
                     >
                       Send to {p.name.split(' ')[0]}
