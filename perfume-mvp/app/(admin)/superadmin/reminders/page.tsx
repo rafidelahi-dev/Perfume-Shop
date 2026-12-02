@@ -17,14 +17,14 @@ export default function RemindersPage() {
     },
   })
   const send = useMutation({
-    mutationFn: async () => {
-      const r = await fetch('/api/admin/seller-reminders', { method: 'POST' })
+    mutationFn: async (ids?: string[]) => {
+      const r = await fetch('/api/admin/seller-reminders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) })
       const j = await r.json()
       if (!r.ok) throw new Error(j.error ?? 'Could not send')
       return j as { sent: number; candidates: number }
     },
     onSuccess: (j) => {
-      setDone(`Sent ${j.sent} of ${j.candidates} emails.`)
+      setDone(j.sent === 0 ? 'Nothing was sent. Check the email service is set up.' : `Sent ${j.sent} ${j.sent === 1 ? 'email' : 'emails'}.`)
       qc.invalidateQueries({ queryKey: ['admin', 'seller-reminders'] })
     },
     onError: (e) => setDone(e instanceof Error ? e.message : 'Could not send.'),
@@ -49,19 +49,29 @@ export default function RemindersPage() {
             <p className="font-semibold">{people.length} {people.length === 1 ? 'person' : 'people'} would get an email:</p>
             <ul className="mt-3 divide-y text-sm">
               {people.map((p) => (
-                <li key={p.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span className="font-medium">{p.name}</span>
-                  <span className="text-gray-500">{p.reason}</span>
+                  <span className="flex items-center gap-3">
+                    <span className="text-gray-500">{p.reason}</span>
+                    <button
+                      type="button"
+                      disabled={send.isPending}
+                      onClick={() => window.confirm(`Send an email to ${p.name} now?`) && send.mutate([p.id])}
+                      className="min-h-[36px] rounded-lg border border-gray-300 px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"
+                    >
+                      Send to {p.name.split(' ')[0]}
+                    </button>
+                  </span>
                 </li>
               ))}
             </ul>
             <button
               type="button"
               disabled={send.isPending}
-              onClick={() => window.confirm(`Send an email to ${people.length} ${people.length === 1 ? 'person' : 'people'} now?`) && send.mutate()}
+              onClick={() => window.confirm(`Send an email to ALL ${people.length} ${people.length === 1 ? 'person' : 'people'} now?`) && send.mutate(undefined)}
               className="mt-5 min-h-[44px] rounded-xl bg-gray-900 px-5 text-sm font-medium text-white disabled:opacity-60"
             >
-              {send.isPending ? 'Sending…' : `Send ${people.length} ${people.length === 1 ? 'email' : 'emails'}`}
+              {send.isPending ? 'Sending…' : `Send all ${people.length}`}
             </button>
           </>
         )}

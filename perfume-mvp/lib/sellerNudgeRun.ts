@@ -39,11 +39,12 @@ export async function previewNudges() {
   return pickNudgeTargets({ profiles: profiles ?? [], listingsByUser, draftsByUser, lastNudgeByUser });
 }
 
-export async function sendNudges() {
+/** onlyIds: send to just these people (still only if they qualify now). */
+export async function sendNudges(onlyIds?: string[]) {
   if (!process.env.RESEND_API_KEY) throw new Error("Email service is not set up (RESEND_API_KEY is missing).");
   const db = createAdminClient();
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const targets = await previewNudges();
+  const targets = (await previewNudges()).filter((t) => !onlyIds || onlyIds.includes(t.profile.id));
   let sent = 0;
   for (const t of targets) {
     const c = nudgeCopy(t, SITE);

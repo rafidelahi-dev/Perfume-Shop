@@ -444,6 +444,21 @@ flowchart TD
 > the path from import to live listings, and where each missing field
 > (photo, price, size) is caught before publishing."
 
+## 11. Seller Reminders (Superadmin)
+
+```mermaid
+flowchart TD
+  A[Superadmin opens Seller reminders] --> B[List of sellers who got stuck: never posted, unfinished drafts, no post in 14+ days]
+  B --> C{Who to email?}
+  C -->|One person| D[Send to that person, confirm]
+  C -->|Everyone| E[Send all, confirm]
+  D --> F[Email sent, logged in seller_nudges]
+  E --> F
+  F --> G[Not emailed again for 14 days; unsubscribed people skipped]
+```
+
+Nothing is sent until the superadmin confirms. Sellers who qualified are re-checked at send time.
+
 ## Workflow Changelog
 
 | Date | What changed | Diagram(s) affected |
@@ -476,3 +491,4 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-02 | Landing redesign, no new role or decision path: Remotion-rendered hero loop (`perfume-mvp/remotion`, `npm run video:all` → `public/videos`), GSAP reveals/count-up/marquee, "New to perfumes?" trust video band, brand marquee, Trending restyled as dark ranked rail | Section 1 (entry point), visual only |
 | 2026-12-02 | Seller tools: fast listing form (photo first, type chips, per-ml decant pricing), bulk import (xlsx/csv/paste), inline price edit, duplicate, bulk actions, stale nudge, private cost + margin tracking at /dashboard/pricing | Section 10 (new) |
 | 2026-12-02 | Seller tools part 2: import drafts (saved without photos), private sales log with real decant-size profit, seller re-engagement email endpoint (dry run by default) | Section 10 |
+| 2026-12-03 | Superadmin Seller reminders page: preview who is stuck, send to one person or to everyone, with confirm | Section 11 |

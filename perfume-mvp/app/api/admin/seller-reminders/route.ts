@@ -18,11 +18,13 @@ export async function GET() {
   });
 }
 
-export async function POST() {
+export async function POST(req: Request) {
   const { response } = await requireAdmin();
   if (response) return response;
   try {
-    return NextResponse.json(await sendNudges());
+    const body = await req.json().catch(() => ({}));
+    const ids = Array.isArray(body.ids) ? body.ids.filter((x: unknown): x is string => typeof x === "string") : undefined;
+    return NextResponse.json(await sendNudges(ids));
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Could not send." }, { status: 500 });
   }
