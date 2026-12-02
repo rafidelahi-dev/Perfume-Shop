@@ -32,7 +32,7 @@ export default function RemindersPage() {
   const people = data ?? []
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-5xl">
       <h1 className="text-2xl font-bold text-gray-900">Seller reminders</h1>
       <p className="mt-2 text-sm text-gray-600">
         A friendly email to sellers who got stuck: they signed up but never posted, left drafts unfinished, or haven&apos;t
@@ -47,24 +47,32 @@ export default function RemindersPage() {
         {people.length > 0 && (
           <>
             <p className="font-semibold">{people.length} {people.length === 1 ? 'person' : 'people'} would get an email:</p>
-            <ul className="mt-3 divide-y text-sm">
-              {people.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span className="min-w-0"><span className="block font-medium">{p.name}</span><span className="block truncate text-xs text-gray-500">{p.email}</span></span>
-                  <span className="flex items-center gap-3">
-                    <span className="text-gray-500">{p.reason}</span>
-                    <button
-                      type="button"
-                      disabled={send.isPending}
-                      onClick={() => window.confirm(`Send an email to ${p.name} (${p.email}) now?`) && send.mutate([p.id])}
-                      className="min-h-[36px] rounded-lg border border-gray-300 px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"
-                    >
-                      Send to {p.name.split(' ')[0]}
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-3 overflow-x-auto rounded-xl border border-gray-200">
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead className="border-b bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+                  <tr><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Why</th><th className="p-3 text-right">Send</th></tr>
+                </thead>
+                <tbody className="divide-y">
+                  {people.map((p) => (
+                    <tr key={p.id}>
+                      <td className="p-3 font-medium">{p.name}</td>
+                      <td className="p-3 text-gray-600">{p.email || '—'}</td>
+                      <td className="p-3 text-gray-500">{p.reason}</td>
+                      <td className="p-3 text-right">
+                        <button
+                          type="button"
+                          disabled={send.isPending || !p.email}
+                          onClick={() => window.confirm(`Send an email to ${p.name} (${p.email}) now?`) && send.mutate([p.id])}
+                          className="min-h-[36px] whitespace-nowrap rounded-lg border border-gray-300 px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"
+                        >
+                          Send to {p.name.split(' ')[0]}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <button
               type="button"
               disabled={send.isPending}
