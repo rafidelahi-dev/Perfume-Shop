@@ -1,13 +1,12 @@
 'use client'
 
-import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 
 type Person = { id: string; name: string; email: string; reason: string }
 
 export default function RemindersPage() {
   const qc = useQueryClient()
-  const [done, setDone] = useState<string | null>(null)
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin', 'seller-reminders'],
     queryFn: async (): Promise<Person[]> => {
@@ -24,10 +23,11 @@ export default function RemindersPage() {
       return j as { sent: number; candidates: number }
     },
     onSuccess: (j) => {
-      setDone(j.sent === 0 ? 'Nothing was sent. Check the email service is set up.' : `Sent ${j.sent} ${j.sent === 1 ? 'email' : 'emails'}.`)
+      if (j.sent === 0) toast.error('Nothing was sent. Check the email service is set up.')
+      else toast.success(`Sent ${j.sent} ${j.sent === 1 ? 'email' : 'emails'}.`)
       qc.invalidateQueries({ queryKey: ['admin', 'seller-reminders'] })
     },
-    onError: (e) => setDone(e instanceof Error ? e.message : 'Could not send.'),
+    onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not send.'),
   })
   const people = data ?? []
 
@@ -83,7 +83,6 @@ export default function RemindersPage() {
             </button>
           </>
         )}
-        {done && <p className="mt-4 rounded-lg bg-gray-100 p-3 text-sm">{done}</p>}
       </div>
     </div>
   )
