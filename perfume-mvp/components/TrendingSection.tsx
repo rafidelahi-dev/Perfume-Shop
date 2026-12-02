@@ -6,7 +6,7 @@ import Link from "next/link";
 import "../app/globals.css";
 import { supabase } from "@/lib/supabaseClient";
 import { useQuery } from "@tanstack/react-query";
-import TrendingGrid from "./TrendingGrid";
+import TrendingRail from "./TrendingRail";
 import TrendingBrands from "./TrendingBrands";
 
 type PerfumeScoreRow = {
@@ -107,22 +107,22 @@ export default function TrendingSection({ initialPerfumes }: TrendingSectionProp
     });
 
     return (
-        <section className="pt-4 sm:pt-8 px-6 sm:px-12 bg-[#fcfbf9]">
+        <section className="py-14 sm:py-20 px-6 sm:px-12 bg-[#141414]">
             <div className="mx-auto">
                 
                 {/* Header & Tabs Container */}
-                <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-12">
+                <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-8">
                     <div>
-                        <h2 className="text-3xl md:text-4xl font-serif text-[#111] mb-3">
+                        <h2 className="text-3xl md:text-4xl font-serif text-white mb-3">
                             Trending Collections
                         </h2>
-                        <p className="text-[#666] font-light max-w-md">
+                        <p className="text-white/60 font-light max-w-md">
                             Discover the scents captivating our community this season.
                         </p>
                     </div>
 
                     {/* Modern Pill Tabs */}
-                    <div className="flex bg-gray-100/80 p-1.5 rounded-full overflow-x-auto tab-scroll max-w-full">
+                    <div className="flex bg-white/10 p-1.5 rounded-full overflow-x-auto tab-scroll max-w-full">
                         {[
                             { key: "now", label: "Today" },
                             { key: "week", label: "This Week" },
@@ -134,8 +134,8 @@ export default function TrendingSection({ initialPerfumes }: TrendingSectionProp
                                 onClick={() => setTab(t.key as TabType)}
                                 className={`px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap ${
                                     tab === t.key
-                                    ? "bg-white text-[#1a1a1a] shadow-sm"
-                                    : "text-gray-500 hover:text-[#1a1a1a]"
+                                    ? "bg-[#d4af37] text-[#1a1a1a] shadow-sm"
+                                    : "text-white/60 hover:text-white"
                                 }`}
                             >
                                 {t.label}
@@ -149,7 +149,7 @@ export default function TrendingSection({ initialPerfumes }: TrendingSectionProp
                     {isLoading && (
                         <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-8">
                             {Array.from({ length: 4 }).map((_, i) => (
-                                <div key={i} className="h-96 rounded-2xl bg-gray-100 animate-pulse" />
+                                <div key={i} className="h-96 rounded-2xl bg-white/10 animate-pulse" />
                             ))}
                         </div>
                     )}
@@ -161,16 +161,16 @@ export default function TrendingSection({ initialPerfumes }: TrendingSectionProp
                     )}
 
                     {!isLoading && !error && perfumes.length === 0 && (
-                        <p className="text-center text-gray-500 py-20">
+                        <p className="text-center text-white/50 py-20">
                             No trending data yet. Be the first to explore!
                         </p>
                     )}
                     
                     {!isLoading && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                            {tab === "now" && <TrendingGrid perfumes={perfumes} />}
-                            {tab === "week" && <TrendingGrid perfumes={week} />}
-                            {tab === "month" && <TrendingGrid perfumes={month} />}
+                            {tab === "now" && <TrendingRail perfumes={perfumes} />}
+                            {tab === "week" && <TrendingRail perfumes={week} />}
+                            {tab === "month" && <TrendingRail perfumes={month} />}
                             {tab === "brands" && <TrendingBrands brands={brands} />}
                         </div>
                     )}
@@ -179,7 +179,7 @@ export default function TrendingSection({ initialPerfumes }: TrendingSectionProp
                 <div className="mt-12 text-center">
                     <Link
                         href="/perfumes"
-                        className="inline-flex items-center gap-2 text-sm font-medium text-[#1a1a1a] hover:text-[#d4af37] transition-colors border-b border-[#1a1a1a] hover:border-[#d4af37] pb-0.5"
+                        className="inline-flex items-center gap-2 text-sm font-medium text-white hover:text-[#d4af37] transition-colors border-b border-white/60 hover:border-[#d4af37] pb-0.5"
                     >
                         View Full Collection <span>→</span>
                     </Link>

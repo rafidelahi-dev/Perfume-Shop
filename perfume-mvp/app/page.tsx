@@ -6,7 +6,10 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Link from "next/link";
 import TrendingSection from "@/components/TrendingSection";
-import HeroCarousel from "@/components/HeroCarousel";
+import HeroVideo from "@/components/HeroVideo";
+import HeroIntro from "@/components/motion/HeroIntro";
+import HowItWorks from "@/components/HowItWorks";
+import BrandMarquee from "@/components/BrandMarquee";
 import LatestArticles from "@/components/LatestArticles";
 import JustDropped from "@/components/JustDropped";
 import { SITE_URL, SUPPORT_EMAIL, SOCIAL_LINKS } from "@/lib/site";
@@ -86,20 +89,20 @@ export default async function Home() {
       {/* Enhanced Hero Section */}
       <section className="relative w-full overflow-hidden min-h-[90vh] flex items-center justify-center pb-10 pt-20">
         {/* Background Image Carousel (client component) */}
-        <HeroCarousel />
+        <HeroVideo />
 
-        <div className="relative z-10 mx-auto max-w-7xl text-center px-6 sm:px-12 flex flex-col items-center">
+        <HeroIntro className="relative z-10 mx-auto max-w-7xl text-center px-6 sm:px-12 flex flex-col items-center">
 
-          <h1 className="text-5xl font-light tracking-tight text-[#111] sm:text-7xl lg:text-8xl mb-8">
+          <h1 data-hero className="text-5xl font-light tracking-tight text-[#111] sm:text-7xl lg:text-8xl mb-8">
             Discover Your
             <span className="block mt-2 font-serif italic text-[#d4af37] drop-shadow-sm">Signature Scent</span>
           </h1>
 
-          <p className="mt-2 text-lg sm:text-xl text-[#111] max-w-2xl mx-auto leading-relaxed font-light">
+          <p data-hero className="mt-2 text-lg sm:text-xl text-[#111] max-w-2xl mx-auto leading-relaxed font-light">
             {"Bangladesh's first community driven marketplace. Every sell post in one place: decants, partials and full bottles. Know what's worth your money and compare real prices."}
           </p>
 
-          <div className="mt-10 flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+          <div data-hero className="mt-10 flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
             <Link
               href="/perfumes"
               className="btn hover-lift bg-[#1a1a1a] text-white hover:bg-black border-none text-base px-10 py-4 rounded-full shadow-xl hover:shadow-2xl duration-300"
@@ -113,27 +116,14 @@ export default async function Home() {
               Drop Your Partial
             </Link>
           </div>
-
-          {/* Trust Indicators */}
-          <div className="sm:mt-8 pt-8 border-t border-black/5 grid grid-cols-3 gap-8 sm:gap-16 text-xs sm:text-sm font-medium tracking-wide text-[#666] uppercase">
-            <div className="flex flex-col items-center gap-2">
-              <span className="text-[#d4af37] text-lg">✦</span>
-              <span className="font-bold">Community Driven</span>
-            </div>
-            <div className="flex flex-col items-center gap-2">
-              <span className="text-[#d4af37] text-lg">✦</span>
-              <span className="font-bold">Nationwide</span>
-            </div>
-            <div className="flex flex-col items-center gap-2">
-              <span className="text-[#d4af37] text-lg">✦</span>
-              <span className="font-bold">Transparency</span>
-            </div>
-          </div>
-        </div>
+        </HeroIntro>
       </section>
+
+      <HowItWorks />
 
       {/* Freshest sell posts, so phone visitors see real stock under the banner */}
       <JustDropped />
+      <BrandMarquee />
 
       {/* Trending Now */}
       <TrendingSection initialPerfumes={initialTrending} />

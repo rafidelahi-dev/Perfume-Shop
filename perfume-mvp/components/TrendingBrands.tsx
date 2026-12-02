@@ -22,8 +22,8 @@ export default function TrendingBrands({ brands }: { brands: BrandRow[] }) {
     <div className="mt-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* Optional Header - styled more subtly since tabs usually handle the title */}
       <div className="flex items-center gap-4 mb-8">
-         <h3 className="text-xl font-serif text-[#1a1a1a]">Top Brands</h3>
-         <div className="h-px flex-1 bg-gray-100" />
+         <h3 className="text-xl font-serif text-white">Top Brands</h3>
+         <div className="h-px flex-1 bg-white/10" />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -32,7 +32,7 @@ export default function TrendingBrands({ brands }: { brands: BrandRow[] }) {
           <div
             key={b.brand}
             // Card Container
-            className="group relative overflow-hidden rounded-xl bg-white border border-gray-100 p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-[#d4af37]/30"
+            className="group relative overflow-hidden rounded-xl bg-white/5 border border-white/10 p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-[#d4af37]/30"
           >
             {/* Hover Gradient Overlay */}
             <div className="absolute inset-0 bg-gradient-to-r from-[#d4af37]/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
@@ -41,12 +41,12 @@ export default function TrendingBrands({ brands }: { brands: BrandRow[] }) {
               
               <div className="flex items-center gap-4">
                 {/* Ranking Circle */}
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f8f7f3] text-xs font-bold text-gray-400 transition-colors group-hover:bg-[#1a1a1a] group-hover:text-[#d4af37]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white/60 transition-colors group-hover:bg-[#1a1a1a] group-hover:text-[#d4af37]">
                   {i + 1}
                 </span>
                 
                 {/* Brand Name */}
-                <span className="text-lg font-serif text-[#1a1a1a] group-hover:text-[#d4af37] transition-colors">
+                <span className="text-lg font-serif text-white group-hover:text-[#d4af37] transition-colors">
                   {b.brand}
                 </span>
               </div>

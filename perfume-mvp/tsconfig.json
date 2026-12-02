@@ -37,7 +37,8 @@
   ],
   "exclude": [
     "node_modules",
-    "supabase/functions"
+    "supabase/functions",
+    "remotion"
   ],
   "ts-node": {
     "transpileOnly": true,

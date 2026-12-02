@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
+import CountUp from "./motion/CountUp";
 import PerfumeGrid from "@/app/perfumes/components/PerfumeGrid";
 import type { PerfumeListing, SellerProfile } from "@/types/perfume";
 
@@ -60,10 +61,10 @@ export default async function JustDropped() {
   const { listings, total, today, sellers } = await fetchJustDropped();
   if (listings.length === 0) return null;
 
-  const stats: string[] = [];
+  const stats: { n: number; label: string }[] = [];
   if (total >= MIN_POSTS_FOR_STATS) {
-    stats.push(`${total} sell posts`, `${sellers} sellers`);
-    if (today > 0) stats.push(`${today} new today`);
+    stats.push({ n: total, label: "sell posts" }, { n: sellers, label: "sellers" });
+    if (today > 0) stats.push({ n: today, label: "new today" });
   }
 
   return (
@@ -73,7 +74,12 @@ export default async function JustDropped() {
           <div>
             <h2 className="font-serif text-3xl font-semibold text-[#1a1a1a] sm:text-4xl">Just dropped</h2>
             {stats.length > 0 && (
-              <p className="mt-1 text-sm text-[#666]">{stats.join(" · ")}</p>
+              <p className="mt-1 text-sm text-[#666]">{stats.map((x, i) => (
+                <span key={x.label}>
+                  {i > 0 && " · "}
+                  <CountUp value={x.n} /> {x.label}
+                </span>
+              ))}</p>
             )}
           </div>
           <Link
