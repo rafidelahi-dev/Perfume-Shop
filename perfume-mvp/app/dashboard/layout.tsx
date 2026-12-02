@@ -33,7 +33,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <div className="flex">
         {/* Pass the email/user data safely */}
         <DashboardSidebar email={email} />
-        <main className="flex-1 lg:ml-64 min-h-screen p-4 lg:p-6 pt-20 lg:pt-6">
+        <main className="flex-1 min-w-0 lg:ml-64 min-h-screen p-4 lg:p-6 pt-20 lg:pt-6">
 
           {children}
 

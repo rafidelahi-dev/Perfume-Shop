@@ -77,7 +77,7 @@ export default function PricingPage() {
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <Stat
           label="Profit this month"
-          value={monthSales.length ? formatTaka(realised) : "—"}
+          value={monthSales.length - unknownCost > 0 ? formatTaka(realised) : "—"}
           hint={monthSales.length ? `${monthSales.length} sale${monthSales.length === 1 ? "" : "s"}, ${formatTaka(monthRevenue)} received.${unknownCost ? ` ${unknownCost} sale${unknownCost === 1 ? "" : "s"} left out because you haven't entered the cost.` : ""}` : "No sales recorded this month yet."}
           how="Added up from every sale you recorded this month: what the buyer paid minus what that perfume cost you. For decants we only count the cost of the ml you sold, for example 5 ml out of a 100 ml bottle is 5% of what you paid."
         />
