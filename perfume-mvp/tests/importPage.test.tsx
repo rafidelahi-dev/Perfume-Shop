@@ -34,7 +34,7 @@ describe("Import page", () => {
   it("reads a pasted WhatsApp list, flags missing photos, publishes after photos are added in order", async () => {
     setup();
     await userEvent.type(screen.getByPlaceholderText(/Dior Sauvage EDP/), "Dior Sauvage EDP 100ml sealed 12500tk\nArmaf Club de Nuit Intense partial 70ml 6500\nCreed Aventus decant 5ml 900 10ml 1700");
-    await userEvent.click(screen.getByRole("button", { name: "Read my list" }));
+    await userEvent.click(screen.getByRole("button", { name: "Turn my list into listings" }));
     expect(await screen.findByText(para("0 of 3 ready"))).toBeTruthy();
     expect(screen.getAllByText(/Needs: photo/)).toHaveLength(3);
     expect((screen.getAllByLabelText("Brand") as HTMLInputElement[]).map((i) => i.value)).toEqual(["Dior", "Armaf", "Creed"]);
@@ -68,8 +68,8 @@ describe("Import page", () => {
   it("saves unfinished rows as drafts", async () => {
     setup();
     await userEvent.type(screen.getByPlaceholderText(/Dior Sauvage EDP/), "Dior Sauvage EDP 100ml sealed 12500tk");
-    await userEvent.click(screen.getByRole("button", { name: "Read my list" }));
-    await userEvent.click(await screen.findByRole("button", { name: /Save 1 unfinished for later/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Turn my list into listings" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Save 1 for later/ }));
     await waitFor(() => expect(saveDrafts).toHaveBeenCalledTimes(1));
     expect((saveDrafts.mock.calls[0] as unknown[])[0]).toHaveLength(1);
   });

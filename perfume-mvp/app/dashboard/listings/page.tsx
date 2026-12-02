@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +12,8 @@ import { ListingGrid } from "./listingComponents/ListingGrid";
 function Inner() {
   const params = useSearchParams();
   // deep links from the dashboard ("?type=", duplicate "?from=") open the form straight away
-  const [showForm, setShowForm] = useState(!!(params.get("type") || params.get("from")));
+  const [showForm, setShowForm] = useState(!!(params.get("type") || params.get("from") || params.get("new")));
+  useEffect(() => { if (params.get("new")) setShowForm(true); }, [params]);
   const [searchTerm, setSearchTerm] = useState("");
   const staleOnly = params.get("filter") === "stale";
   const userId = useSessionUserId();
@@ -38,7 +39,7 @@ function Inner() {
             href="/dashboard/listings/import"
             className="inline-flex min-h-[44px] items-center rounded-xl border border-[#d4af37] bg-[#fffaf0] px-5 text-sm font-medium text-[#6b5600] hover:bg-[#fff2cf]"
           >
-            Import many (Excel / paste)
+            Add many at once
           </Link>
         </div>
       </div>

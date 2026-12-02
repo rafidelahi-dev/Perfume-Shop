@@ -70,7 +70,7 @@ describe("ListingGrid", () => {
   it("logs a decant sale by size, qty and price", async () => {
     setup();
     const c = within(await card("Aventus"));
-    await userEvent.click(c.getByRole("button", { name: "Log a sale" }));
+    await userEvent.click(c.getByRole("button", { name: "Sold some? Record a sale" }));
     await userEvent.click(c.getByRole("button", { name: "10 ml" }));
     await userEvent.click(c.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(t.logSales).toHaveBeenCalledWith([{ listing_id: "b", size_ml: 10, qty: 1, price: 1700 }]));
@@ -79,7 +79,7 @@ describe("ListingGrid", () => {
   it("marking a bottle sold logs the sale first; relisting undoes it", async () => {
     setup();
     const c = within(await card("Sauvage"));
-    await userEvent.click(c.getByRole("button", { name: "Mark sold" }));
+    await userEvent.click(c.getByRole("button", { name: "I sold this" }));
     await waitFor(() => expect(t.setListingSold).toHaveBeenCalledWith("a", true));
     expect(t.logSales).toHaveBeenCalledWith([{ listing_id: "a", size_ml: null, qty: 1, price: 12000 }]);
   });

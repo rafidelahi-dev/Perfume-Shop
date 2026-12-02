@@ -175,37 +175,62 @@ export default function ImportPage() {
   return (
     <section className="mt-4 md:mt-12">
       <Link href="/dashboard/listings" className="text-sm text-gray-600 underline">← My Listings</Link>
-      <h2 className="mt-2 text-lg font-semibold sm:text-2xl">Import your stock</h2>
+      <h2 className="mt-2 text-lg font-semibold sm:text-2xl">Add many perfumes at once</h2>
       <p className="mt-1 max-w-2xl text-sm text-gray-600">
-        Already have a list in Excel, Google Sheets or a WhatsApp/Facebook post? Bring it in, check it, add photos, and publish in one go.
+        Already have your perfumes written down? Paste the list here and we turn it into listings for you. You check everything first. <strong>Nothing goes public until you press Publish.</strong>
       </p>
 
+      {/* Where am I? */}
+      <ol className="mt-5 flex flex-wrap gap-2 text-sm" aria-label="Steps">
+        {[
+          { n: 1, t: "Paste or upload your list" },
+          { n: 2, t: "Check it and add photos" },
+          { n: 3, t: "Publish" },
+        ].map((st) => {
+          const now = drafts.length === 0 ? 1 : ready.length === drafts.length ? 3 : 2;
+          return (
+            <li key={st.n} className={`flex items-center gap-2 rounded-full border px-3 py-1.5 ${st.n === now ? "border-[#1a1a1a] bg-[#1a1a1a] text-white" : "border-black/10 bg-white text-gray-500"}`}>
+              <span className="font-semibold">{st.n}</span> {st.t}
+            </li>
+          );
+        })}
+      </ol>
+
       {(drafts.length === 0 || showUpload) && (
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div className="mt-6 max-w-3xl space-y-4">
           <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
-            <h3 className="font-semibold">1. Upload a spreadsheet</h3>
-            <p className="mt-1 text-sm text-gray-600">Excel (.xlsx) or CSV. We recognise columns like brand, name, type, size, price, ml left, decants.</p>
+            <h3 className="font-semibold">Paste your list</h3>
+            <p className="mt-1 text-sm text-gray-600">
+              Write <strong>one perfume per line</strong>. Add the name, the size in ml, and the price. Write <em>decant</em> for decants and <em>partial</em> for a used bottle. Copy it from WhatsApp, Facebook or your notes.
+            </p>
+            <div className="mt-3 rounded-xl bg-[#f8f7f3] p-3 text-xs text-gray-700">
+              <p className="font-semibold">Example</p>
+              <p className="mt-1 whitespace-pre-line font-mono">{"Dior Sauvage EDP 100ml 12500\nArmaf Club de Nuit Intense partial 70ml 6500\nCreed Aventus decant 5ml 900 10ml 1700"}</p>
+            </div>
+            <textarea
+              value={paste} onChange={(e) => setPaste(e.target.value)} rows={6} aria-label="Your list"
+              placeholder={"Dior Sauvage EDP 100ml sealed 12500tk\nArmaf Club de Nuit Intense partial 70ml 6500\nCreed Aventus decant 5ml 900 10ml 1700"}
+              className="mt-3 w-full rounded-xl border border-black/10 bg-white p-3 text-base"
+            />
+            <button type="button" disabled={!paste.trim()} onClick={fromPaste} className="mt-3 min-h-[48px] w-full rounded-xl bg-[#1a1a1a] px-5 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">
+              Turn my list into listings
+            </button>
+            <p className="mt-2 text-xs text-gray-500">Next you&apos;ll see each perfume on its own card to fix anything we got wrong.</p>
+          </div>
+
+          <details className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+            <summary className="cursor-pointer font-semibold">Have it in Excel or Google Sheets instead?</summary>
+            <p className="mt-2 text-sm text-gray-600">
+              Easiest: select the cells, copy, and paste them into the box above. Or upload the file here (Excel .xlsx or .csv). Columns we understand: brand, name, type, size, price, ml left, decants.
+            </p>
             <input ref={fileRef} type="file" accept=".xlsx,.csv,.tsv,.txt" onChange={onFile} className="hidden" />
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-60">
                 {busy ? "Reading…" : "Choose file"}
               </button>
-              <button type="button" onClick={downloadTemplate} className="min-h-[44px] rounded-xl border border-black/15 px-5 text-sm">Download template</button>
+              <button type="button" onClick={downloadTemplate} className="min-h-[44px] rounded-xl border border-black/15 px-5 text-sm">Get a sample file to fill in</button>
             </div>
-          </div>
-
-          <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
-            <h3 className="font-semibold">2. Or paste a list</h3>
-            <p className="mt-1 text-sm text-gray-600">Copy cells from Excel/Sheets, or paste one perfume per line from WhatsApp or Facebook.</p>
-            <textarea
-              value={paste} onChange={(e) => setPaste(e.target.value)} rows={6}
-              placeholder={"Dior Sauvage EDP 100ml sealed 12500tk\nArmaf Club de Nuit Intense partial 70ml 6500\nCreed Aventus decant 5ml 900 10ml 1700"}
-              className="mt-3 w-full rounded-xl border border-black/10 bg-[#f8f7f3] p-3 text-sm"
-            />
-            <button type="button" disabled={!paste.trim()} onClick={fromPaste} className="mt-3 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">
-              Read my list
-            </button>
-          </div>
+          </details>
         </div>
       )}
 
@@ -226,6 +251,14 @@ export default function ImportPage() {
           {!showUpload && (
             <button type="button" onClick={() => setShowUpload(true)} className="mb-3 text-sm font-medium text-[#6b5600] underline">＋ Import more rows</button>
           )}
+          <div className="mb-3 rounded-xl border border-black/10 bg-white p-3 text-sm text-gray-700">
+            <p className="font-semibold">Check each perfume below</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+              <li><span className="font-medium text-emerald-700">Green border</span> = ready. <span className="font-medium text-amber-700">Yellow border</span> = something is missing, the card tells you what.</li>
+              <li>Tap the <strong>＋ photo</strong> box on a card to add its photo. Or press <strong>Add all photos at once</strong> and pick your photos in the same order as the list.</li>
+              <li>Not ready yet? Press <strong>Save for later</strong> and come back any time.</li>
+            </ul>
+          </div>
           <div className="sticky top-16 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-black/10 bg-white p-3 shadow-md lg:top-4">
             <p className="text-sm">
               <span className="font-semibold">{ready.length}</span> of {drafts.length} ready
@@ -233,12 +266,12 @@ export default function ImportPage() {
             </p>
             <input ref={photoRef} type="file" accept="image/*" multiple onChange={assignInOrder} className="hidden" />
             <input ref={rowPhotoRef} type="file" accept="image/*" multiple onChange={rowPhoto} className="hidden" />
-            <button type="button" disabled={busy || needPhoto === 0} onClick={() => photoRef.current?.click()} className="min-h-[40px] rounded-lg border border-[#d4af37] bg-[#fffaf0] px-3 text-sm text-[#6b5600] disabled:opacity-50" title="Pick photos named or shot in the same order as your rows">
-              Add photos in row order
+            <button type="button" disabled={busy || needPhoto === 0} onClick={() => photoRef.current?.click()} className="min-h-[40px] rounded-lg border border-[#d4af37] bg-[#fffaf0] px-3 text-sm text-[#6b5600] disabled:opacity-50" title="Pick the photos in the same order as your list, first photo goes to the first perfume">
+              Add all photos at once
             </button>
             <button type="button" onClick={discardAll} className="text-sm text-gray-500 underline">Start over</button>
             <button type="button" disabled={busy || drafts.length === ready.length} onClick={saveForLater} className="min-h-[40px] rounded-lg border border-black/15 px-3 text-sm disabled:opacity-50" title="Keeps unfinished rows safe so you can finish them later, even on another phone">
-              Save {drafts.length - ready.length} unfinished for later
+              Save {drafts.length - ready.length} for later
             </button>
             <button type="button" disabled={busy || ready.length === 0} onClick={publish} className="ml-auto min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">
               {busy ? "Working…" : `Publish ${ready.length} listing${ready.length === 1 ? "" : "s"}`}

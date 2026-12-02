@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { uploadToBucket } from "@/lib/queries/storage";
 import { qk } from "@/lib/queries/key";
-import { fetchMyProfile } from "@/lib/queries/profile";
+import { fetchMyProfile, updateMyProfile } from "@/lib/queries/profile";
 import { bulkInsertListings, fetchListingById, fetchSettings, saveCost, DEFAULT_SETTINGS } from "@/lib/queries/sellerTools";
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import ComboBox from "@/components/ComboBox";
@@ -90,6 +90,25 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
   }, [from]);
 
   const contactMissing = me && !me.whatsapp_number && !me.contact_number && !me.messenger_link;
+  const [wa, setWa] = useState("");
+  const [savingWa, setSavingWa] = useState(false);
+
+  async function saveWhatsapp() {
+    const digits = wa.replace(/[^0-9+]/g, "");
+    if (digits.replace(/\D/g, "").length < 10) return toast.error("Enter your full number, like 01712345678.");
+    if (!me) return;
+    setSavingWa(true);
+    try {
+      // updateMyProfile rewrites every field, so send the whole profile with the one change
+      await updateMyProfile({ ...me, whatsapp_number: digits });
+      await qc.invalidateQueries({ queryKey: qk.profile(userId) });
+      toast.success("Saved. Buyers can now message you on WhatsApp.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not save your number.");
+    } finally {
+      setSavingWa(false);
+    }
+  }
 
   function pickType(t: ListingType) {
     setType(t);
@@ -201,13 +220,19 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
     >
       {contactMissing && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          Buyers can&apos;t reach you yet. <Link href="/dashboard/profile" className="font-semibold underline">Add your WhatsApp number</Link> so your first post can turn into a sale.
+          <p className="font-semibold">Where should buyers message you?</p>
+          <p className="mt-0.5 text-xs">Without a contact number buyers can&apos;t reach you. Add your WhatsApp now, it takes 5 seconds.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input type="tel" inputMode="tel" value={wa} onChange={(e) => setWa(e.target.value)} placeholder="01712345678" aria-label="Your WhatsApp number" className="min-h-[44px] w-48 rounded-xl border border-amber-300 bg-white px-3 text-base" />
+            <button type="button" onClick={saveWhatsapp} disabled={savingWa} className="min-h-[44px] rounded-xl bg-[#1a1a1a] px-4 text-sm font-medium text-white disabled:opacity-60">{savingWa ? "Saving…" : "Save number"}</button>
+          </div>
         </div>
       )}
 
       {/* 1. Photos first: it's the part sellers have ready */}
       <section>
-        <p className="mb-2 text-sm font-semibold">1. Photos</p>
+        <p className="mb-1 text-sm font-semibold">Step 1 of 3 · Photos</p>
+        <p className="mb-2 text-xs text-gray-500">Take or choose pictures of the bottle. Clear photos sell faster.</p>
         <div className="flex flex-wrap gap-2">
           {images.map((src) => (
             <div key={src} className="relative h-24 w-24 overflow-hidden rounded-xl border">
@@ -226,7 +251,7 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
 
       {/* 2. Which perfume */}
       <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <p className="text-sm font-semibold md:col-span-2">2. Which perfume?</p>
+        <p className="text-sm font-semibold md:col-span-2">Step 2 of 3 · Which perfume?</p>
         <ComboBox label="Brand" placeholder="Dior" value={brand} onChange={setBrand} suggestions={brandSuggestions(brand)} required inputClassName={input} />
         <ComboBox
           label="Perfume name" placeholder="Sauvage" value={name} onChange={setName}
@@ -242,7 +267,7 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
 
       {/* 3. What are you selling */}
       <section>
-        <p className="mb-2 text-sm font-semibold">3. What are you selling?</p>
+        <p className="mb-2 text-sm font-semibold">Step 3 of 3 · What are you selling, and for how much?</p>
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Listing type">
           {TYPES.map((t) => (
             <button key={t.key} type="button" role="radio" aria-checked={type === t.key} onClick={() => pickType(t.key)}
@@ -303,7 +328,7 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
       {/* 4. Private cost: optional, powers suggested prices + profit */}
       <section className="rounded-xl border border-dashed border-black/15 p-4">
         <button type="button" onClick={() => setShowCost((v) => !v)} className="flex w-full items-center justify-between text-left text-sm font-semibold">
-          <span>Track your profit <span className="font-normal text-gray-500">(private, optional)</span></span>
+          <span>Want to see your profit? <span className="font-normal text-gray-500">Optional, only you see it</span></span>
           <span>{showCost ? "−" : "＋"}</span>
         </button>
         {showCost && (
@@ -321,7 +346,7 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
             <button type="button" onClick={suggestFromCost} className="rounded-full border border-[#d4af37] bg-[#fffaf0] px-4 py-2 text-sm font-medium text-[#6b5600]">
               Suggest a price (+{margin}% margin)
             </button>
-            <p className="text-xs text-gray-500">Only you can see this. Change your default margin in <Link href="/dashboard/pricing" className="underline">Pricing &amp; profit</Link>.</p>
+            <p className="text-xs text-gray-500">Only you can see this. Change your default margin in <Link href="/dashboard/pricing" className="underline">My profit</Link>.</p>
           </div>
         )}
       </section>

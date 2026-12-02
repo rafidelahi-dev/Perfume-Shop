@@ -192,7 +192,31 @@ export default function DashboardOverview() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 pb-10">
-      {(stale.length > 0 || listings.length <= 2) && (
+      {listings.length === 0 && (
+        <section className="rounded-3xl border border-[#d4af37]/40 bg-[#fffaf0] p-5 sm:p-7">
+          <h2 className="font-serif text-2xl font-semibold text-[#1a1a1a]">Welcome! Let&apos;s get you your first sale.</h2>
+          <p className="mt-1 text-sm text-[#6b5600]">Three small steps. Most people finish in about 2 minutes.</p>
+          <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+            <li className="rounded-2xl bg-white p-4 shadow-sm">
+              <p className="text-sm font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#1a1a1a] text-xs text-white">{hasContact ? "✓" : "1"}</span>Add your WhatsApp</p>
+              <p className="mt-1 text-xs text-gray-600">So buyers can message you.</p>
+              {!hasContact && <Link href="/dashboard/profile" className="mt-2 inline-block text-sm font-medium underline">Add number</Link>}
+            </li>
+            <li className="rounded-2xl bg-white p-4 shadow-sm">
+              <p className="text-sm font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#1a1a1a] text-xs text-white">2</span>Post one perfume</p>
+              <p className="mt-1 text-xs text-gray-600">Add a photo, the name and the price.</p>
+              <Link href="/dashboard/listings?new=1" className="mt-2 inline-flex min-h-[40px] items-center rounded-full bg-[#1a1a1a] px-4 text-sm font-medium text-white">Add a perfume</Link>
+            </li>
+            <li className="rounded-2xl bg-white p-4 shadow-sm">
+              <p className="text-sm font-semibold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#1a1a1a] text-xs text-white">3</span>Have a whole list?</p>
+              <p className="mt-1 text-xs text-gray-600">Paste it and add everything together.</p>
+              <Link href="/dashboard/listings/import" className="mt-2 inline-block text-sm font-medium underline">Add many at once</Link>
+            </li>
+          </ol>
+        </section>
+      )}
+
+      {(stale.length > 0 || (listings.length >= 1 && listings.length <= 2)) && (
         <div className="flex flex-col gap-2 sm:flex-row">
           {stale.length > 0 && (
             <Link href="/dashboard/listings?filter=stale" className="flex-1 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 hover:bg-amber-100">
@@ -200,7 +224,7 @@ export default function DashboardOverview() {
               Still available? Mark sold, change the price, or leave it. Fresh shops get more messages.
             </Link>
           )}
-          {listings.length <= 2 && (
+          {listings.length >= 1 && listings.length <= 2 && (
             <Link href="/dashboard/listings/import" className="flex-1 rounded-2xl border border-[#d4af37]/40 bg-[#fffaf0] p-4 text-sm text-[#6b5600] hover:bg-[#fff2cf]">
               <span className="font-semibold">Got a stock list in Excel or WhatsApp?</span> Import it all at once instead of one by one.
             </Link>

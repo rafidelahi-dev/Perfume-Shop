@@ -44,7 +44,7 @@ afterEach(cleanup);
 describe("ListingForm", () => {
   it("warns when the seller has no contact method", async () => {
     setup();
-    expect(await screen.findByText(/Buyers can.t reach you yet/)).toBeTruthy();
+    expect(await screen.findByText(/Where should buyers message you/)).toBeTruthy();
   });
 
   it("blocks posting without a photo", async () => {
@@ -83,7 +83,7 @@ describe("ListingForm", () => {
     await userEvent.type(screen.getByPlaceholderText("Dior"), "Dior");
     await userEvent.type(screen.getByPlaceholderText("Sauvage"), "Sauvage EDP");
     await userEvent.click(screen.getByRole("button", { name: "100 ml" }));
-    await userEvent.click(screen.getByRole("button", { name: /Track your profit/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Want to see your profit/ }));
     fireEvent.change(screen.getByLabelText(/What you paid/), { target: { value: "10000" } });
     await userEvent.click(screen.getByRole("button", { name: /Suggest a price/ }));
     expect((screen.getByPlaceholderText("e.g. 12500") as HTMLInputElement).value).toBe("12000");

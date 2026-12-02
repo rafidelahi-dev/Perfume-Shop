@@ -302,56 +302,49 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
                     <div className="mt-0.5 text-xs text-gray-400">Posted {timeAgo(l.created_at)}</div>
                   )}
 
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <div className="mt-2">
                     <span className="inline-block rounded-full bg-[#f8f7f3] px-2 py-1 text-xs capitalize">
-                      {l.type}
+                      {l.type === "intact" ? "full bottle" : l.type}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleSold.mutate({ id: l.id, sold: l.status !== "sold" })}
-                      disabled={toggleSold.isPending}
-                      className="rounded-full border border-[#d4af37]/60 bg-[#fffaf0] px-3 py-1.5 text-xs font-medium text-[#6b5600] hover:bg-[#fff2cf] disabled:opacity-50"
-                    >
-                      {l.status === "sold" ? "Relist" : "Mark sold"}
-                    </button>
-                    {l.type === "decant" && l.status !== "sold" && (
+                  </div>
+
+                  {/* The one thing a seller does most: record that something sold. Big, labelled, first. */}
+                  <div className="mt-3 space-y-1.5">
+                    {l.type === "decant" && l.status !== "sold" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => { setSaleFor(saleFor === l.id ? null : l.id); const o = [...(l.decant_options ?? [])].sort((a, b) => a.ml - b.ml)[0]; setSale({ ml: o ? String(o.ml) : "", qty: "1", price: o ? String(o.price) : "" }); }}
+                          className="min-h-[44px] w-full rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-800"
+                        >
+                          Sold some? Record a sale
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => window.confirm("Mark the whole decant listing as sold out? It stays visible as sold.") && toggleSold.mutate({ id: l.id, sold: true })}
+                          disabled={toggleSold.isPending}
+                          className="w-full py-1 text-xs text-gray-500 underline disabled:opacity-50"
+                        >
+                          Nothing left? Mark sold out
+                        </button>
+                      </>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => { setSaleFor(saleFor === l.id ? null : l.id); const o = [...(l.decant_options ?? [])].sort((a, b) => a.ml - b.ml)[0]; setSale({ ml: o ? String(o.ml) : "", qty: "1", price: o ? String(o.price) : "" }); }}
-                        className="rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                        onClick={() => toggleSold.mutate({ id: l.id, sold: l.status !== "sold" })}
+                        disabled={toggleSold.isPending}
+                        className={`min-h-[44px] w-full rounded-xl px-3 text-sm font-semibold disabled:opacity-50 ${l.status === "sold" ? "border border-black/15 bg-white text-[#1a1a1a] hover:bg-gray-50" : "bg-emerald-700 text-white hover:bg-emerald-800"}`}
                       >
-                        Log a sale
+                        {l.status === "sold" ? "Not sold after all? Put it back on sale" : "I sold this"}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => copyPost(l)}
-                      className="rounded-full border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50"
-                    >
-                      Copy FB post
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => router.push(`/dashboard/listings?from=${l.id}`)}
-                      className="rounded-full border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50"
-                    >
-                      Duplicate
-                    </button>
-                    <button
-                      onClick={() =>
-                        router.push(`/dashboard/listings/${l.id}`)
-                      }
-                      className="rounded-full border px-3 py-1.5 text-xs text-blue-600 hover:bg-blue-50"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => confirmAndDelete(l.id)}
-                      className="rounded-full border px-3 py-1.5 text-xs text-red-600 hover:bg-red-50"
-                    >
-                      Delete
-                    </button>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                    <button type="button" onClick={() => router.push(`/dashboard/listings/${l.id}`)} className="min-h-[36px] font-medium text-blue-700 hover:underline">Edit</button>
+                    <button type="button" onClick={() => router.push(`/dashboard/listings?from=${l.id}`)} className="min-h-[36px] text-gray-700 hover:underline">Copy as new</button>
+                    <button type="button" onClick={() => copyPost(l)} className="min-h-[36px] text-gray-700 hover:underline">Copy text for Facebook</button>
+                    <button type="button" onClick={() => confirmAndDelete(l.id)} className="min-h-[36px] text-red-600 hover:underline">Delete</button>
                   </div>
 
                   {saleFor === l.id && (
@@ -359,7 +352,7 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
                       className="mt-3 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3"
                       onSubmit={(e) => { e.preventDefault(); logSale.mutate(l); }}
                     >
-                      <p className="text-xs font-semibold text-emerald-900">Which size did you sell?</p>
+                      <p className="text-xs font-semibold text-emerald-900">Which size did you sell? This is private and feeds your profit numbers.</p>
                       <div className="flex flex-wrap gap-1.5">
                         {[...(l.decant_options ?? [])].sort((a, b) => a.ml - b.ml).map((o) => (
                           <button key={o.ml} type="button" onClick={() => setSale((x) => ({ ...x, ml: String(o.ml), price: String(o.price) }))}
@@ -417,13 +410,26 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
           })}
         </ul>
       ) : (
-        <div className="rounded-xl border border-black/5 bg-white p-6 text-sm text-gray-600">
-          {searchTerm
-            ? `No listings found matching “${searchTerm}”.`
-            : staleOnly
-            ? "Nothing is older than 14 days. Your shop is fresh."
-            : "You have no listings yet. Tap “Add listing” above, or import a whole stock list at once."}
-        </div>
+        searchTerm || staleOnly ? (
+          <div className="rounded-xl border border-black/5 bg-white p-6 text-sm text-gray-600">
+            {searchTerm ? `No listings found matching “${searchTerm}”.` : "Nothing is older than 14 days. Your shop is fresh."}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-black/5 bg-white p-6">
+            <h3 className="font-serif text-xl font-semibold">Let&apos;s put your first perfume on sale</h3>
+            <p className="mt-1 text-sm text-gray-600">Pick the one that fits you. You can always do the other later.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <a href="/dashboard/listings?new=1" className="rounded-xl border-2 border-[#1a1a1a] p-4 hover:bg-[#f8f7f3]">
+                <span className="block font-semibold">I have one or two perfumes</span>
+                <span className="mt-1 block text-sm text-gray-600">Add them one at a time. About a minute each.</span>
+              </a>
+              <a href="/dashboard/listings/import" className="rounded-xl border border-black/15 p-4 hover:bg-[#f8f7f3]">
+                <span className="block font-semibold">I have a whole list</span>
+                <span className="mt-1 block text-sm text-gray-600">Paste it from WhatsApp, Facebook or Excel and add them all together.</span>
+              </a>
+            </div>
+          </div>
+        )
       )}
     </div>
   );

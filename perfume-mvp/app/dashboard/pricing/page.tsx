@@ -36,7 +36,7 @@ export default function PricingPage() {
 
   const save = useMutation({
     mutationFn: () => saveSettings({ default_margin_pct: Number(margin), round_to: Number(round), per_ml_rate: rate ? Number(rate) : null }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["seller-settings", userId] }); toast.success("Saved. New listings use these."); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["seller-settings", userId] }); toast.success("Saved. New listings will use this."); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save."),
   });
   const marginOk = Number(margin) >= 0 && Number(margin) <= 500;
@@ -53,23 +53,75 @@ export default function PricingPage() {
 
   return (
     <section className="mt-4 md:mt-12">
-      <h2 className="text-lg font-semibold sm:text-2xl">Pricing &amp; profit</h2>
-      <p className="mt-1 max-w-2xl text-sm text-gray-600">Private to you. Set your usual margin once and get suggested prices when you list. Add what you paid and see your profit per perfume.</p>
+      <h2 className="text-lg font-semibold sm:text-2xl">My profit</h2>
+      <p className="mt-1 max-w-2xl text-sm text-gray-600">
+        See how much money you really make. <strong>Only you can see this page</strong>, buyers never do.
+      </p>
+
+      <ol className="mt-5 grid gap-3 sm:grid-cols-3">
+        {[
+          { n: 1, done: withCost > 0, t: "Tell us what you paid", d: "Type what each bottle cost you, in the table below." },
+          { n: 2, done: sales.length > 0, t: "Record your sales", d: "On My Listings, press “I sold this” (bottles) or “Record a sale” (decants)." },
+          { n: 3, done: monthSales.length > 0 && withCost > 0, t: "Watch your profit", d: "We subtract your cost from your sale price. The numbers below fill in by themselves." },
+        ].map((st) => (
+          <li key={st.n} className={`rounded-2xl border p-4 ${st.done ? "border-emerald-300 bg-emerald-50/60" : "border-black/10 bg-white"}`}>
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${st.done ? "bg-emerald-600 text-white" : "bg-[#1a1a1a] text-white"}`}>{st.done ? "✓" : st.n}</span>
+              {st.t}
+            </p>
+            <p className="mt-1 text-xs text-gray-600">{st.d}</p>
+          </li>
+        ))}
+      </ol>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <Stat label="Profit from sales this month" value={monthSales.length ? formatTaka(realised) : "—"} hint={monthSales.length ? `${monthSales.length} sale${monthSales.length === 1 ? "" : "s"} · ${formatTaka(monthRevenue)} in. ${unknownCost ? `${unknownCost} without a cost aren't counted.` : ""}` : "Mark a bottle sold or log a decant sale"} />
-        <Stat label="Profit waiting in stock" value={withCost ? formatTaka(potential) : "—"} hint="If the unsold bottles and partials sell at your prices" />
-        <Stat label="Listings with a cost" value={`${withCost} / ${listings.length}`} hint="Add costs below to see more" />
+        <Stat
+          label="Profit this month"
+          value={monthSales.length ? formatTaka(realised) : "—"}
+          hint={monthSales.length ? `${monthSales.length} sale${monthSales.length === 1 ? "" : "s"}, ${formatTaka(monthRevenue)} received.${unknownCost ? ` ${unknownCost} sale${unknownCost === 1 ? "" : "s"} left out because you haven't entered the cost.` : ""}` : "No sales recorded this month yet."}
+          how="Added up from every sale you recorded this month: what the buyer paid minus what that perfume cost you. For decants we only count the cost of the ml you sold, for example 5 ml out of a 100 ml bottle is 5% of what you paid."
+        />
+        <Stat
+          label="Profit still in your stock"
+          value={withCost ? formatTaka(potential) : "—"}
+          hint="What you'd make if your unsold bottles sell at your current prices."
+          how="For each unsold full bottle or partial that has a cost: your price minus what you paid. Decant listings are not included because you may sell them in many sizes."
+        />
+        <Stat
+          label="Costs entered"
+          value={`${withCost} of ${listings.length}`}
+          hint={withCost < listings.length ? "Fill in the table below so every perfume counts." : "Every listing has a cost. Nice."}
+          how="Profit can only be worked out for a perfume once you tell us what you paid for it."
+        />
+      </div>
+
+      <div className="mt-8">
+        <h3 className="font-semibold">Step 1 · What did you pay for each perfume?</h3>
+        <p className="mt-1 max-w-2xl text-xs text-gray-600">
+          Type the total price you paid for the whole bottle. For decants and partials also type the bottle size you bought in ml (for example 100). Press <strong>Save</strong> on the row, then your profit shows on the right.
+        </p>
+      </div>
+      <div className="mt-3 overflow-x-auto rounded-2xl border border-black/5 bg-white shadow-sm">
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead className="border-b bg-[#f8f7f3] text-xs uppercase tracking-wide text-gray-500">
+            <tr><th className="p-3">Perfume</th><th className="p-3">I paid (৳)</th><th className="p-3">Bottle size (ml)</th><th className="p-3">My profit</th></tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-gray-500">No listings yet. <Link href="/dashboard/listings" className="underline">Add your first</Link>.</td></tr>}
+            {rows.map(({ l, cost, m }) => <CostRow key={l.id} l={l} cost={cost} profit={m} onSaved={() => qc.invalidateQueries({ queryKey: ["seller-costs", userId] })} />)}
+          </tbody>
+        </table>
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); if (marginOk) save.mutate(); }} className="mt-6 rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
-        <h3 className="font-semibold">Your pricing rules</h3>
+        <h3 className="font-semibold">Optional · Price helper</h3>
+        <p className="mt-1 text-xs text-gray-600">When you add a listing and enter what you paid, we can suggest a selling price. Set how much extra you usually add on top.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <label className="text-sm">Margin on cost (%)
+          <label className="text-sm">Extra I add on top of my cost (%)
             <input type="number" inputMode="decimal" min={0} max={500} className={`${box} mt-1 w-full`} value={margin} onChange={(e) => setMargin(e.target.value)} />
-            <span className="text-xs text-gray-500">Cost ৳10,000 → price {formatTaka(suggestPrice(10000, Number(margin) || 0, Number(round) || 1))}</span>
+            <span className="text-xs text-gray-500">Example: you paid ৳10,000, we suggest {formatTaka(suggestPrice(10000, Number(margin) || 0, Number(round) || 1))}</span>
           </label>
-          <label className="text-sm">Round prices to
+          <label className="text-sm">Make prices end in
             <select className={`${box} mt-1 w-full`} value={round} onChange={(e) => setRound(e.target.value)}>
               {[1, 5, 10, 50, 100].map((r) => <option key={r} value={r}>৳{r}</option>)}
             </select>
@@ -78,12 +130,13 @@ export default function PricingPage() {
             <input type="number" inputMode="decimal" min={1} className={`${box} mt-1 w-full`} value={rate} onChange={(e) => setRate(e.target.value)} placeholder="optional" />
           </label>
         </div>
-        <button type="submit" disabled={save.isPending || !marginOk} className="mt-4 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">{save.isPending ? "Saving…" : "Save rules"}</button>
+        <button type="submit" disabled={save.isPending || !marginOk} className="mt-4 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">{save.isPending ? "Saving…" : "Save"}</button>
       </form>
 
       {sales.length > 0 && (
         <div className="mt-6 rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
-          <h3 className="font-semibold">Recent sales</h3>
+          <h3 className="font-semibold">Your recent sales</h3>
+          <p className="mt-1 text-xs text-gray-600">Green is profit, red is a loss. “no cost” means tell us what you paid in Step 1.</p>
           <ul className="mt-2 divide-y text-sm">
             {sales.slice(0, 8).map((x) => {
               const l = x.listing_id ? byId.get(x.listing_id) : undefined;
@@ -101,27 +154,20 @@ export default function PricingPage() {
         </div>
       )}
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-black/5 bg-white shadow-sm">
-        <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="border-b bg-[#f8f7f3] text-xs uppercase tracking-wide text-gray-500">
-            <tr><th className="p-3">Perfume</th><th className="p-3">You paid (৳)</th><th className="p-3">Bottle ml</th><th className="p-3">Profit</th></tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-gray-500">No listings yet. <Link href="/dashboard/listings" className="underline">Add your first</Link>.</td></tr>}
-            {rows.map(({ l, cost, m }) => <CostRow key={l.id} l={l} cost={cost} profit={m} onSaved={() => qc.invalidateQueries({ queryKey: ["seller-costs", userId] })} />)}
-          </tbody>
-        </table>
-      </div>
     </section>
   );
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
+function Stat({ label, value, hint, how }: { label: string; value: string; hint: string; how: string }) {
   return (
     <div className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm">
       <p className="text-xs uppercase tracking-wide text-gray-500">{label}</p>
       <p className="mt-1 font-serif text-2xl font-semibold">{value}</p>
-      <p className="mt-1 text-xs text-gray-500">{hint}</p>
+      <p className="mt-1 text-xs text-gray-600">{hint}</p>
+      <details className="mt-2 text-xs text-gray-500">
+        <summary className="cursor-pointer underline">How is this worked out?</summary>
+        <p className="mt-1">{how}</p>
+      </details>
     </div>
   );
 }

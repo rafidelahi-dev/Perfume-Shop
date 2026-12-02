@@ -1,0 +1,29 @@
+import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/adminAuth";
+import { KIND_LABEL, previewNudges, sendNudges } from "@/lib/sellerNudgeRun";
+
+export const dynamic = "force-dynamic";
+
+// GET = who would get a reminder (sends nothing). POST = send them.
+export async function GET() {
+  const { response } = await requireAdmin();
+  if (response) return response;
+  const t = await previewNudges();
+  return NextResponse.json({
+    people: t.map((x) => ({
+      id: x.profile.id,
+      name: x.profile.display_name || x.profile.email?.split("@")[0] || "Seller",
+      reason: KIND_LABEL[x.kind],
+    })),
+  });
+}
+
+export async function POST() {
+  const { response } = await requireAdmin();
+  if (response) return response;
+  try {
+    return NextResponse.json(await sendNudges());
+  } catch (e) {
+    return NextResponse.json({ error: e instanceof Error ? e.message : "Could not send." }, { status: 500 });
+  }
+}
