@@ -114,6 +114,8 @@ export function DashboardSidebar({ email }: { email: string | null }) {
             <NavLink href="/dashboard" label="Overview" />
             <NavLink href="/dashboard/perfumes" label="My Perfumes" />
             <NavLink href="/dashboard/listings" label="My Listings" />
+            <NavLink href="/dashboard/listings/import" label="Import stock" />
+            <NavLink href="/dashboard/pricing" label="Pricing & profit" />
             <NavLink href="/dashboard/alerts" label="Alerts" />
             <NavLink href="/dashboard/reviews" label="My Reviews" />
             <NavLink href="/dashboard/blog" label="My Articles" />

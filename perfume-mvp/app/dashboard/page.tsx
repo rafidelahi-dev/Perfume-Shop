@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -88,6 +89,7 @@ function Kpi({
 
 export default function DashboardOverview() {
   const userId = useSessionUserId();
+  const [now] = useState(() => Date.now());
 
   const perfumesQuery = useQuery({
     queryKey: qk.dashboardPerfumeStats(userId),
@@ -185,9 +187,27 @@ export default function DashboardOverview() {
   const nextStep = checklist.find((c) => !c.done);
 
   const recent = listings.slice(0, 5);
+  // Sellers who stop updating lose buyers: surface stale posts and the import shortcut right on the overview.
+  const stale = live.filter((l) => l.created_at && now - new Date(l.created_at).getTime() > 14 * 86400000);
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 pb-10">
+      {(stale.length > 0 || listings.length <= 2) && (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          {stale.length > 0 && (
+            <Link href="/dashboard/listings?filter=stale" className="flex-1 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 hover:bg-amber-100">
+              <span className="font-semibold">{stale.length} {stale.length === 1 ? "listing is" : "listings are"} over 2 weeks old.</span>{" "}
+              Still available? Mark sold, change the price, or leave it. Fresh shops get more messages.
+            </Link>
+          )}
+          {listings.length <= 2 && (
+            <Link href="/dashboard/listings/import" className="flex-1 rounded-2xl border border-[#d4af37]/40 bg-[#fffaf0] p-4 text-sm text-[#6b5600] hover:bg-[#fff2cf]">
+              <span className="font-semibold">Got a stock list in Excel or WhatsApp?</span> Import it all at once instead of one by one.
+            </Link>
+          )}
+        </div>
+      )}
+
       {/* Hero */}
       <section className="relative overflow-hidden rounded-3xl bg-[#1a1a1a] p-6 text-white shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)] sm:p-8">
         <div

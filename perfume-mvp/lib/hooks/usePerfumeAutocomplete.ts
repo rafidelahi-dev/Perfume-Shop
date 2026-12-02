@@ -103,5 +103,10 @@ export function usePerfumeAutocomplete() {
     return { brand: record.brand, sub_brand: record.sub_brand };
   }
 
-  return { brandSuggestions, nameSuggestions, subBrandSuggestions, onNameSelect };
+  /** Every distinct brand we know (catalog + seed), longest first so "Maison Alhambra" beats "Maison". */
+  function knownBrands(): string[] {
+    return [...new Set(allRecords.map((r) => r.brand))].sort((a, b) => b.length - a.length);
+  }
+
+  return { brandSuggestions, nameSuggestions, subBrandSuggestions, onNameSelect, knownBrands };
 }

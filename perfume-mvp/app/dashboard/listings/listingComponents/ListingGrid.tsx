@@ -10,7 +10,9 @@ import Image from "next/image";
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import { fetchMyProfile } from "@/lib/queries/profile";
 import { setListingSold } from "@/lib/queries/engagement";
-import { buildSellPostText, listingUrl, timeAgo } from "@/lib/listingUtils";
+import { buildSellPostText, listingUrl, timeAgo, formatTaka } from "@/lib/listingUtils";
+import { adjustPrices, deleteMany, fetchCosts, fetchSettings, setManySold, updateListingPrice, DEFAULT_SETTINGS } from "@/lib/queries/sellerTools";
+import { listingMargin } from "@/lib/pricing";
 
 // 🔹 Shape of a listing as used in this component
 export interface Listing {
@@ -31,14 +33,19 @@ export interface Listing {
 
 // 🔹 Props (currently not used, but kept if you want to reuse later)
 interface ListingGridProps {
-  listings?: Listing[];
-  emptyText?: string;
+  searchTerm?: string;
+  /** Only listings posted 14+ days ago that are still marked available. */
+  staleOnly?: boolean;
 }
 
-export const ListingGrid: React.FC<ListingGridProps> = () => {
-  const userId = useSessionUserId();
+const STALE_DAYS = 14;
 
-  const [searchTerm] = useState("");
+export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", staleOnly = false }) => {
+  const userId = useSessionUserId();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [editingPrice, setEditingPrice] = useState<{ id: string; value: string } | null>(null);
+  const [pct, setPct] = useState("");
+  const [now] = useState(() => Date.now());
   const qc = useQueryClient();
   const router = useRouter();
 
@@ -56,6 +63,36 @@ export const ListingGrid: React.FC<ListingGridProps> = () => {
     queryKey: qk.profile(userId),
     queryFn: fetchMyProfile,
     enabled: !!userId,
+  });
+
+  const { data: costs = {} } = useQuery({ queryKey: ["seller-costs", userId], queryFn: fetchCosts, enabled: !!userId });
+  const { data: settings = DEFAULT_SETTINGS } = useQuery({ queryKey: ["seller-settings", userId], queryFn: fetchSettings, enabled: !!userId });
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: qk.userListings(userId) });
+    qc.invalidateQueries({ queryKey: qk.dashboardListingStats(userId) });
+  };
+  const errToast = (e: unknown) => toast.error(e instanceof Error ? e.message : "Something went wrong. Try again.");
+
+  const savePrice = useMutation({
+    mutationFn: ({ id, price }: { id: string; price: number }) => updateListingPrice(id, price),
+    onSuccess: () => { refresh(); setEditingPrice(null); toast.success("Price updated."); },
+    onError: errToast,
+  });
+  const bulk = useMutation({
+    mutationFn: async (a: { kind: "sold" | "relist" | "delete" | "pct" }) => {
+      const ids = [...selected];
+      if (a.kind === "sold" || a.kind === "relist") await setManySold(ids, a.kind === "sold");
+      else if (a.kind === "delete") await deleteMany(ids);
+      else await adjustPrices((data ?? []).filter((l) => selected.has(l.id)) as never, Number(pct), settings.round_to);
+    },
+    onSuccess: (_d, a) => {
+      refresh();
+      setSelected(new Set());
+      setPct("");
+      toast.success(a.kind === "pct" ? "Prices updated." : a.kind === "delete" ? "Deleted." : "Done.");
+    },
+    onError: errToast,
   });
 
   const toggleSold = useMutation({
@@ -82,6 +119,10 @@ export const ListingGrid: React.FC<ListingGridProps> = () => {
     if (!data) return [];
     const lower = searchTerm.toLowerCase();
     return data.filter((l) => {
+      if (staleOnly) {
+        const age = l.created_at ? (now - new Date(l.created_at).getTime()) / 86400000 : 0;
+        if (l.status === "sold" || age < STALE_DAYS) return false;
+      }
       const brand = l.brand ?? "";
       const sub = l.sub_brand ?? "";
       const name = l.perfume_name ?? "";
@@ -91,7 +132,7 @@ export const ListingGrid: React.FC<ListingGridProps> = () => {
         name.toLowerCase().includes(lower)
       );
     });
-  }, [data, searchTerm]);
+  }, [data, searchTerm, staleOnly, now]);
 
   const destroy = useMutation({
     mutationFn: (id: string) => deleteMyListing(id),
@@ -163,6 +204,19 @@ export const ListingGrid: React.FC<ListingGridProps> = () => {
 
   return (
     <div>
+      {selected.size > 0 && (
+        <div className="sticky top-16 z-20 mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#1a1a1a]/10 bg-white p-3 shadow-lg lg:top-4">
+          <span className="text-sm font-semibold">{selected.size} selected</span>
+          <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate({ kind: "sold" })} className="rounded-full border px-3 py-1.5 text-xs hover:bg-gray-50">Mark sold</button>
+          <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate({ kind: "relist" })} className="rounded-full border px-3 py-1.5 text-xs hover:bg-gray-50">Relist</button>
+          <span className="flex items-center gap-1">
+            <input type="number" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value)} placeholder="±%" aria-label="Percent change" className="w-16 rounded-full border px-3 py-1.5 text-xs" />
+            <button type="button" disabled={bulk.isPending || !pct || Number(pct) === 0 || Number(pct) <= -90} onClick={() => bulk.mutate({ kind: "pct" })} className="rounded-full border px-3 py-1.5 text-xs hover:bg-gray-50 disabled:opacity-40">Change prices</button>
+          </span>
+          <button type="button" disabled={bulk.isPending} onClick={() => window.confirm(`Delete ${selected.size} listing(s) permanently?`) && bulk.mutate({ kind: "delete" })} className="rounded-full border px-3 py-1.5 text-xs text-red-600 hover:bg-red-50">Delete</button>
+          <button type="button" onClick={() => setSelected(new Set())} className="ml-auto text-xs text-gray-500 underline">Clear</button>
+        </div>
+      )}
       {filteredListings && filteredListings.length > 0 ? (
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredListings.map((l) => {
@@ -188,6 +242,15 @@ export const ListingGrid: React.FC<ListingGridProps> = () => {
                   />
                 )}
                 <div className="p-4">
+                  <label className="mb-2 flex w-fit items-center gap-2 text-xs text-gray-500">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(l.id)}
+                      onChange={() => setSelected((p) => { const x = new Set(p); x.has(l.id) ? x.delete(l.id) : x.add(l.id); return x; })}
+                      className="h-5 w-5"
+                    />
+                    Select
+                  </label>
                   {l.status === "sold" && (
                     <span className="mb-2 inline-block rounded-full bg-gray-900 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                       Sold
@@ -223,6 +286,13 @@ export const ListingGrid: React.FC<ListingGridProps> = () => {
                       Copy FB post
                     </button>
                     <button
+                      type="button"
+                      onClick={() => router.push(`/dashboard/listings?from=${l.id}`)}
+                      className="rounded-full border px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50"
+                    >
+                      Duplicate
+                    </button>
+                    <button
                       onClick={() =>
                         router.push(`/dashboard/listings/${l.id}`)
                       }
@@ -247,18 +317,32 @@ export const ListingGrid: React.FC<ListingGridProps> = () => {
                       {l.type === "partial" && l.partial_left_ml && (
                         <div>Left: {l.partial_left_ml} ml</div>
                       )}
-                      {typeof fromPrice === "number" &&
-                        !Number.isNaN(fromPrice) && (
-                          <div className="font-medium mt-1">
-                            ${fromPrice.toFixed(2)}
-                          </div>
-                        )}
+                      {typeof fromPrice === "number" && !Number.isNaN(fromPrice) && (
+                        editingPrice?.id === l.id ? (
+                          <form
+                            className="mt-1 flex items-center gap-2"
+                            onSubmit={(e) => { e.preventDefault(); const v = Number(editingPrice.value); if (v > 0) savePrice.mutate({ id: l.id, price: v }); }}
+                          >
+                            <input autoFocus type="number" inputMode="numeric" min={1} value={editingPrice.value} onChange={(e) => setEditingPrice({ id: l.id, value: e.target.value })} aria-label="New price" className="w-28 rounded-lg border px-2 py-1.5" />
+                            <button type="submit" disabled={savePrice.isPending} className="rounded-full bg-[#1a1a1a] px-3 py-1.5 text-xs text-white">Save</button>
+                            <button type="button" onClick={() => setEditingPrice(null)} className="text-xs text-gray-500 underline">Cancel</button>
+                          </form>
+                        ) : (
+                          <button type="button" onClick={() => setEditingPrice({ id: l.id, value: String(fromPrice) })} title="Tap to change price" className="mt-1 font-medium underline decoration-dotted underline-offset-4">
+                            {formatTaka(fromPrice)} <span className="text-xs font-normal text-gray-400">edit</span>
+                          </button>
+                        )
+                      )}
+                      <MarginTag l={l} cost={costs[l.id]} />
                     </div>
                   ) : (
-                    <DecantBlock
-                      options={l.decant_options ?? undefined}
-                      fromPrice={fromPrice}
-                    />
+                    <>
+                      <DecantBlock
+                        options={l.decant_options ?? undefined}
+                        fromPrice={fromPrice}
+                      />
+                      <MarginTag l={l} cost={costs[l.id]} />
+                    </>
                   )}
                 </div>
               </li>
@@ -269,7 +353,9 @@ export const ListingGrid: React.FC<ListingGridProps> = () => {
         <div className="rounded-xl border border-black/5 bg-white p-6 text-sm text-gray-600">
           {searchTerm
             ? `No listings found matching “${searchTerm}”.`
-            : "You have no listings yet. Add one using the form above."}
+            : staleOnly
+            ? "Nothing is older than 14 days. Your shop is fresh."
+            : "You have no listings yet. Tap “Add listing” above, or import a whole stock list at once."}
         </div>
       )}
     </div>
@@ -296,7 +382,7 @@ function DecantBlock({
     <div className="mt-2 text-sm text-gray-700 relative">
       {typeof fromPrice === "number" && !Number.isNaN(fromPrice) && (
         <div>
-          From <span className="font-medium">${fromPrice.toFixed(2)}</span>
+          From <span className="font-medium">{formatTaka(fromPrice)}</span>
         </div>
       )}
 
@@ -308,7 +394,7 @@ function DecantBlock({
                 key={idx}
                 className="inline-flex items-center rounded-full border border-[#d4af37]/40 bg-[#fff6dc] px-2.5 py-1 text-[11px] text-[#6b5600]"
               >
-                {d.ml} ml • ${d.price}
+                {d.ml} ml • {formatTaka(d.price)}
               </span>
             ))}
             {remaining > 0 && (
@@ -342,9 +428,9 @@ function DecantBlock({
                       >
                         <span>{o.ml} ml</span>
                         <span>
-                          ${o.price}{" "}
+                          {formatTaka(o.price)}{" "}
                           <span className="text-gray-500 text-xs">
-                            (${ppm.toFixed(2)}/ml)
+                            ({formatTaka(ppm)}/ml)
                           </span>
                         </span>
                       </div>
@@ -364,6 +450,18 @@ function DecantBlock({
       ) : (
         <div className="mt-2">No decant sizes listed</div>
       )}
+    </div>
+  );
+}
+
+// Private to the seller: shows profit once a cost is on file.
+function MarginTag({ l, cost }: { l: Listing; cost?: { cost_total: number; cost_bottle_ml: number | null } }) {
+  const m = listingMargin(l, cost);
+  if (!m) return null;
+  const good = m.profit >= 0;
+  return (
+    <div className={`mt-1 text-xs font-medium ${good ? "text-emerald-700" : "text-red-600"}`} title="Only you can see this">
+      {good ? "Profit" : "Loss"} {formatTaka(Math.abs(m.profit))} · {m.marginPct.toFixed(0)}% margin
     </div>
   );
 }
