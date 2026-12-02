@@ -3,6 +3,9 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { countDrafts } from "@/lib/queries/sellerTools";
+import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import ListingForm from "./listingComponents/ListingForm";
 import { ListingGrid } from "./listingComponents/ListingGrid";
 
@@ -12,6 +15,8 @@ function Inner() {
   const [showForm, setShowForm] = useState(!!(params.get("type") || params.get("from")));
   const [searchTerm, setSearchTerm] = useState("");
   const staleOnly = params.get("filter") === "stale";
+  const userId = useSessionUserId();
+  const { data: drafts = 0 } = useQuery({ queryKey: ["draft-count", userId], queryFn: countDrafts, enabled: !!userId });
 
   return (
     <section>
@@ -37,6 +42,12 @@ function Inner() {
           </Link>
         </div>
       </div>
+
+      {drafts > 0 && (
+        <Link href="/dashboard/listings/import" className="mb-4 block rounded-xl border border-[#d4af37]/40 bg-[#fffaf0] p-3 text-sm text-[#6b5600] hover:bg-[#fff2cf]">
+          <span className="font-semibold">{drafts} draft{drafts === 1 ? "" : "s"} waiting.</span> Add photos and publish them →
+        </Link>
+      )}
 
       {showForm && <ListingForm onPosted={() => setShowForm(false)} />}
 

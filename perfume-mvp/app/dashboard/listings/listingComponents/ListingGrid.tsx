@@ -11,7 +11,7 @@ import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import { fetchMyProfile } from "@/lib/queries/profile";
 import { setListingSold } from "@/lib/queries/engagement";
 import { buildSellPostText, listingUrl, timeAgo, formatTaka } from "@/lib/listingUtils";
-import { adjustPrices, deleteMany, fetchCosts, fetchSettings, setManySold, updateListingPrice, DEFAULT_SETTINGS } from "@/lib/queries/sellerTools";
+import { adjustPrices, deleteMany, fetchCosts, fetchSettings, logSales, setManySold, undoWholeSales, updateListingPrice, DEFAULT_SETTINGS } from "@/lib/queries/sellerTools";
 import { listingMargin } from "@/lib/pricing";
 
 // 🔹 Shape of a listing as used in this component
@@ -45,6 +45,8 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editingPrice, setEditingPrice] = useState<{ id: string; value: string } | null>(null);
   const [pct, setPct] = useState("");
+  const [saleFor, setSaleFor] = useState<string | null>(null);
+  const [sale, setSale] = useState({ ml: "", qty: "1", price: "" });
   const [now] = useState(() => Date.now());
   const qc = useQueryClient();
   const router = useRouter();
@@ -69,10 +71,35 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
   const { data: settings = DEFAULT_SETTINGS } = useQuery({ queryKey: ["seller-settings", userId], queryFn: fetchSettings, enabled: !!userId });
 
   const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["seller-sales", userId] });
     qc.invalidateQueries({ queryKey: qk.userListings(userId) });
     qc.invalidateQueries({ queryKey: qk.dashboardListingStats(userId) });
   };
   const errToast = (e: unknown) => toast.error(e instanceof Error ? e.message : "Something went wrong. Try again.");
+
+  // Whole-bottle sales (full bottle / partial) are logged for profit tracking; decants use "Log a sale".
+  async function syncSales(ids: string[], sold: boolean) {
+    try {
+      if (sold) {
+        await logSales(
+          (data ?? []).filter((l) => ids.includes(l.id) && l.type !== "decant" && l.price != null && l.status !== "sold")
+            .map((l) => ({ listing_id: l.id, size_ml: null, qty: 1, price: Number(l.price) }))
+        );
+      } else {
+        await undoWholeSales(ids);
+      }
+    } catch { /* the listing status already changed; the sales log is best-effort */ }
+  }
+
+  const logSale = useMutation({
+    mutationFn: async (listing: Listing) => {
+      const ml = Number(sale.ml), qty = Number(sale.qty), price = Number(sale.price);
+      if (!(ml > 0) || !(qty >= 1) || !(price > 0)) throw new Error("Pick a size and enter the price you sold it for.");
+      await logSales([{ listing_id: listing.id, size_ml: ml, qty, price }]);
+    },
+    onSuccess: () => { setSaleFor(null); qc.invalidateQueries({ queryKey: ["seller-sales", userId] }); toast.success("Sale logged. See it in Pricing & profit."); },
+    onError: errToast,
+  });
 
   const savePrice = useMutation({
     mutationFn: ({ id, price }: { id: string; price: number }) => updateListingPrice(id, price),
@@ -82,7 +109,11 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
   const bulk = useMutation({
     mutationFn: async (a: { kind: "sold" | "relist" | "delete" | "pct" }) => {
       const ids = [...selected];
-      if (a.kind === "sold" || a.kind === "relist") await setManySold(ids, a.kind === "sold");
+      if (a.kind === "sold" || a.kind === "relist") {
+        if (a.kind === "sold") await syncSales(ids, true);
+        await setManySold(ids, a.kind === "sold");
+        if (a.kind === "relist") await syncSales(ids, false);
+      }
       else if (a.kind === "delete") await deleteMany(ids);
       else await adjustPrices((data ?? []).filter((l) => selected.has(l.id)) as never, Number(pct), settings.round_to);
     },
@@ -96,10 +127,15 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
   });
 
   const toggleSold = useMutation({
-    mutationFn: ({ id, sold }: { id: string; sold: boolean }) => setListingSold(id, sold),
+    mutationFn: async ({ id, sold }: { id: string; sold: boolean }) => {
+      if (sold) await syncSales([id], true); // log before the status flips so we can tell it wasn't sold yet
+      await setListingSold(id, sold);
+      if (!sold) await syncSales([id], false);
+    },
     onSuccess: (_d, { sold }) => {
       qc.invalidateQueries({ queryKey: qk.userListings(userId) });
       qc.invalidateQueries({ queryKey: qk.dashboardListingStats(userId) });
+      qc.invalidateQueries({ queryKey: ["seller-sales", userId] });
       toast.success(sold ? "Marked as sold." : "Back on the market.");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not update the listing."),
@@ -278,6 +314,15 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
                     >
                       {l.status === "sold" ? "Relist" : "Mark sold"}
                     </button>
+                    {l.type === "decant" && l.status !== "sold" && (
+                      <button
+                        type="button"
+                        onClick={() => { setSaleFor(saleFor === l.id ? null : l.id); const o = [...(l.decant_options ?? [])].sort((a, b) => a.ml - b.ml)[0]; setSale({ ml: o ? String(o.ml) : "", qty: "1", price: o ? String(o.price) : "" }); }}
+                        className="rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                      >
+                        Log a sale
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => copyPost(l)}
@@ -308,6 +353,28 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
                       Delete
                     </button>
                   </div>
+
+                  {saleFor === l.id && (
+                    <form
+                      className="mt-3 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3"
+                      onSubmit={(e) => { e.preventDefault(); logSale.mutate(l); }}
+                    >
+                      <p className="text-xs font-semibold text-emerald-900">Which size did you sell?</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[...(l.decant_options ?? [])].sort((a, b) => a.ml - b.ml).map((o) => (
+                          <button key={o.ml} type="button" onClick={() => setSale((x) => ({ ...x, ml: String(o.ml), price: String(o.price) }))}
+                            className={`min-h-[36px] rounded-full border px-3 text-xs ${Number(sale.ml) === o.ml ? "border-emerald-700 bg-emerald-700 text-white" : "bg-white"}`}>
+                            {o.ml} ml
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="text-xs">Qty <input type="number" min={1} inputMode="numeric" value={sale.qty} onChange={(e) => setSale((x) => ({ ...x, qty: e.target.value }))} className="ml-1 w-14 rounded-lg border px-2 py-1.5" /></label>
+                        <label className="text-xs">Each ৳ <input type="number" min={1} inputMode="numeric" value={sale.price} onChange={(e) => setSale((x) => ({ ...x, price: e.target.value }))} className="ml-1 w-24 rounded-lg border px-2 py-1.5" /></label>
+                        <button type="submit" disabled={logSale.isPending} className="rounded-full bg-emerald-700 px-3 py-1.5 text-xs text-white">Save</button>
+                      </div>
+                    </form>
+                  )}
 
                   {l.type !== "decant" ? (
                     <div className="mt-2 text-sm text-gray-700">

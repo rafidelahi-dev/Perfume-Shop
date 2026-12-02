@@ -13,6 +13,8 @@ export type Draft = {
   price: number | null;
   decant_options: { ml: number; price: number }[];
   images: string[];
+  /** set when the row came from (or was saved to) the drafts table */
+  draftId?: string;
 };
 
 /** Minimal CSV/TSV parser (quotes, escaped quotes, CRLF). Delimiter is sniffed from the first line. */

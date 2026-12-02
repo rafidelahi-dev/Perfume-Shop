@@ -36,3 +36,18 @@ describe("pricing", () => {
     expect(m?.profit).toBe(1000);
   });
 });
+
+import { saleProfit } from "@/lib/pricing";
+describe("saleProfit", () => {
+  const cost = { cost_total: 10000, cost_bottle_ml: 100 };
+  it("prorates decant sales by ml and multiplies by qty", () => {
+    expect(saleProfit({ price: 900, qty: 2, size_ml: 5 }, undefined, cost)).toEqual({ revenue: 1800, cost: 1000, profit: 800 });
+  });
+  it("whole bottle uses full cost; partial prorates by ml left", () => {
+    expect(saleProfit({ price: 12000, qty: 1, size_ml: null }, { type: "intact" }, cost)?.profit).toBe(2000);
+    expect(saleProfit({ price: 6000, qty: 1, size_ml: null }, { type: "partial", partial_left_ml: 50 }, cost)?.profit).toBe(1000);
+  });
+  it("returns null without cost", () => {
+    expect(saleProfit({ price: 100, qty: 1, size_ml: null }, undefined, null)).toBeNull();
+  });
+});

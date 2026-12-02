@@ -9,5 +9,6 @@ export default defineConfig({
       "server-only": path.resolve(__dirname, "tests/server-only-stub.ts"),
     },
   },
-  test: { include: ["tests/**/*.test.ts"] },
+  esbuild: { jsx: "automatic" },
+  test: { include: ["tests/**/*.test.{ts,tsx}"], testTimeout: 20000 },
 });

@@ -55,3 +55,22 @@ export function listingMargin(
   }
   return profitFor(Number(l.price), cost);
 }
+
+/**
+ * Profit of one logged sale. Decant sales prorate the bottle cost by ml sold; a whole-bottle sale of a
+ * partial prorates by the ml that was left. Returns null when there is no cost on file.
+ */
+export function saleProfit(
+  sale: { price: number; qty: number; size_ml: number | null },
+  listing: { type?: string | null; partial_left_ml?: number | null } | undefined,
+  cost: CostInfo | null | undefined
+) {
+  if (!cost || !(cost.cost_total > 0)) return null;
+  const revenue = sale.price * sale.qty;
+  let c: number;
+  if (sale.size_ml && cost.cost_bottle_ml) c = (cost.cost_total / cost.cost_bottle_ml) * sale.size_ml * sale.qty;
+  else if (listing?.type === "partial" && listing.partial_left_ml && cost.cost_bottle_ml) c = (cost.cost_total / cost.cost_bottle_ml) * listing.partial_left_ml * sale.qty;
+  else if (sale.size_ml) return null; // decant sale but we don't know the bottle size
+  else c = cost.cost_total * sale.qty;
+  return { revenue, cost: c, profit: revenue - c };
+}

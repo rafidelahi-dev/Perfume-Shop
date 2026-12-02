@@ -6,9 +6,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { qk } from "@/lib/queries/key";
 import { fetchMyListings } from "@/lib/queries/listings";
-import { DEFAULT_SETTINGS, fetchCosts, fetchSettings, saveCost, saveSettings } from "@/lib/queries/sellerTools";
+import { DEFAULT_SETTINGS, deleteSale, fetchCosts, fetchSales, fetchSettings, saveCost, saveSettings } from "@/lib/queries/sellerTools";
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
-import { listingMargin, suggestPrice } from "@/lib/pricing";
+import { listingMargin, saleProfit, suggestPrice } from "@/lib/pricing";
 import { formatTaka } from "@/lib/listingUtils";
 
 type L = {
@@ -26,6 +26,7 @@ export default function PricingPage() {
   const { data: costs = {} } = useQuery({ queryKey: ["seller-costs", userId], queryFn: fetchCosts, enabled: !!userId });
   const { data: listings = [] } = useQuery<L[]>({ queryKey: qk.userListings(userId), queryFn: fetchMyListings as never, enabled: !!userId });
 
+  const { data: sales = [] } = useQuery({ queryKey: ["seller-sales", userId], queryFn: fetchSales, enabled: !!userId });
   const [margin, setMargin] = useState("20");
   const [round, setRound] = useState("10");
   const [rate, setRate] = useState("");
@@ -42,8 +43,11 @@ export default function PricingPage() {
 
   const rows = useMemo(() => listings.map((l) => ({ l, cost: costs[l.id], m: listingMargin(l, costs[l.id]) })), [listings, costs]);
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
-  const soldThisMonth = rows.filter((r) => r.l.status === "sold" && r.l.sold_at && new Date(r.l.sold_at) >= monthStart && r.m && r.l.type !== "decant");
-  const realised = soldThisMonth.reduce((a, r) => a + (r.m?.profit ?? 0), 0);
+  const byId = useMemo(() => new Map(listings.map((l) => [l.id, l])), [listings]);
+  const monthSales = sales.filter((x) => new Date(x.sold_at) >= monthStart);
+  const monthRevenue = monthSales.reduce((a, x) => a + x.price * x.qty, 0);
+  const realised = monthSales.reduce((a, x) => a + (saleProfit(x, x.listing_id ? byId.get(x.listing_id) : undefined, x.listing_id ? costs[x.listing_id] : null)?.profit ?? 0), 0);
+  const unknownCost = monthSales.filter((x) => !(x.listing_id && costs[x.listing_id])).length;
   const potential = rows.filter((r) => r.l.status !== "sold" && r.m && r.l.type !== "decant").reduce((a, r) => a + (r.m?.profit ?? 0), 0);
   const withCost = rows.filter((r) => r.cost).length;
 
@@ -53,7 +57,7 @@ export default function PricingPage() {
       <p className="mt-1 max-w-2xl text-sm text-gray-600">Private to you. Set your usual margin once and get suggested prices when you list. Add what you paid and see your profit per perfume.</p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <Stat label="Profit from sales this month" value={withCost ? formatTaka(realised) : "—"} hint="Full bottles and partials marked sold" />
+        <Stat label="Profit from sales this month" value={monthSales.length ? formatTaka(realised) : "—"} hint={monthSales.length ? `${monthSales.length} sale${monthSales.length === 1 ? "" : "s"} · ${formatTaka(monthRevenue)} in. ${unknownCost ? `${unknownCost} without a cost aren't counted.` : ""}` : "Mark a bottle sold or log a decant sale"} />
         <Stat label="Profit waiting in stock" value={withCost ? formatTaka(potential) : "—"} hint="If the unsold bottles and partials sell at your prices" />
         <Stat label="Listings with a cost" value={`${withCost} / ${listings.length}`} hint="Add costs below to see more" />
       </div>
@@ -76,6 +80,26 @@ export default function PricingPage() {
         </div>
         <button type="submit" disabled={save.isPending || !marginOk} className="mt-4 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">{save.isPending ? "Saving…" : "Save rules"}</button>
       </form>
+
+      {sales.length > 0 && (
+        <div className="mt-6 rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+          <h3 className="font-semibold">Recent sales</h3>
+          <ul className="mt-2 divide-y text-sm">
+            {sales.slice(0, 8).map((x) => {
+              const l = x.listing_id ? byId.get(x.listing_id) : undefined;
+              const pr = saleProfit(x, l, x.listing_id ? costs[x.listing_id] : null);
+              return (
+                <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <span className="min-w-0 flex-1 truncate">{l?.perfume_name ?? "Deleted listing"}{x.size_ml ? ` · ${x.size_ml}ml` : ""}{x.qty > 1 ? ` × ${x.qty}` : ""}</span>
+                  <span>{formatTaka(x.price * x.qty)}</span>
+                  <span className={pr ? (pr.profit >= 0 ? "text-emerald-700" : "text-red-600") : "text-gray-400"}>{pr ? `${pr.profit >= 0 ? "+" : "−"}${formatTaka(Math.abs(pr.profit))}` : "no cost"}</span>
+                  <button type="button" onClick={() => deleteSale(x.id).then(() => qc.invalidateQueries({ queryKey: ["seller-sales", userId] }))} aria-label="Delete sale" className="text-xs text-gray-400 hover:text-red-600">✕</button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       <div className="mt-6 overflow-x-auto rounded-2xl border border-black/5 bg-white shadow-sm">
         <table className="w-full min-w-[640px] text-left text-sm">

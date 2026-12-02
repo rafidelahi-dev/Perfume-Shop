@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { uploadToBucket } from "@/lib/queries/storage";
-import { bulkInsertListings } from "@/lib/queries/sellerTools";
+import { bulkInsertListings, deleteDrafts, fetchDrafts, saveDrafts } from "@/lib/queries/sellerTools";
 import { qk } from "@/lib/queries/key";
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import { usePerfumeAutocomplete } from "@/lib/hooks/usePerfumeAutocomplete";
@@ -28,12 +28,23 @@ export default function ImportPage() {
   const { knownBrands } = usePerfumeAutocomplete();
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [paste, setPaste] = useState("");
+  const [showUpload, setShowUpload] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: number; failed: { name: string; message: string }[] } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
   const rowPhotoRef = useRef<HTMLInputElement>(null);
   const [photoRow, setPhotoRow] = useState<string | null>(null);
+
+  // drafts saved earlier come back into the same review table
+  const { data: saved } = useQuery({ queryKey: ["listing-drafts", userId], queryFn: fetchDrafts, enabled: !!userId, staleTime: 0 });
+  const [loadedSaved, setLoadedSaved] = useState(false);
+  useEffect(() => {
+    if (saved && !loadedSaved) {
+      setLoadedSaved(true);
+      if (saved.length) setDrafts((cur) => (cur.length ? cur : saved));
+    }
+  }, [saved, loadedSaved]);
 
   const ready = useMemo(() => drafts.filter((d) => draftProblems(d).length === 0), [drafts]);
   const needPhoto = drafts.filter((d) => d.images.length === 0).length;
@@ -43,7 +54,9 @@ export default function ImportPage() {
     const brands = knownBrands();
     const capped = list.slice(0, MAX_ROWS).map((d) => autofillBrand(d, brands));
     if (list.length > MAX_ROWS) toast.info(`Loaded the first ${MAX_ROWS} rows. Import the rest in a second batch.`);
-    setDrafts(capped);
+    setDrafts((cur) => [...cur, ...capped]); // append: saved drafts stay in the table
+    setShowUpload(false);
+    setPaste("");
     setResult(null);
   }
 
@@ -114,6 +127,8 @@ export default function ImportPage() {
       const failedKeys = new Set(failed.map((f) => ready[f.index].key));
       const okKeys = new Set(ready.filter((d) => !failedKeys.has(d.key)).map((d) => d.key));
       setDrafts((rows) => rows.filter((d) => !okKeys.has(d.key)));
+      await deleteDrafts(ready.filter((d) => okKeys.has(d.key) && d.draftId).map((d) => d.draftId!)).catch(() => {});
+      qc.invalidateQueries({ queryKey: ["listing-drafts", userId] });
       setResult({ ok: ok.length, failed: failed.map((f) => ({ name: ready[f.index].perfume_name, message: f.message })) });
       qc.invalidateQueries({ queryKey: qk.userListings(userId) });
       qc.invalidateQueries({ queryKey: qk.dashboardListingStats(userId) });
@@ -123,6 +138,31 @@ export default function ImportPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function saveForLater() {
+    const unfinished = drafts.filter((d) => draftProblems(d).length > 0);
+    if (!unfinished.length) return;
+    setBusy(true);
+    try {
+      await saveDrafts(unfinished);
+      const all = await fetchDrafts();
+      setDrafts([...drafts.filter((d) => draftProblems(d).length === 0), ...all]);
+      qc.invalidateQueries({ queryKey: ["listing-drafts", userId] });
+      toast.success(`${unfinished.length} saved as drafts. Come back any time to add photos and publish.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not save drafts.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function discardAll() {
+    if (!window.confirm("Start over? Rows not yet published will be cleared, including saved drafts.")) return;
+    await deleteDrafts(drafts.filter((d) => d.draftId).map((d) => d.draftId!)).catch(() => {});
+    qc.invalidateQueries({ queryKey: ["listing-drafts", userId] });
+    setDrafts([]);
+    setResult(null);
   }
 
   function downloadTemplate() {
@@ -140,7 +180,7 @@ export default function ImportPage() {
         Already have a list in Excel, Google Sheets or a WhatsApp/Facebook post? Bring it in, check it, add photos, and publish in one go.
       </p>
 
-      {drafts.length === 0 && (
+      {(drafts.length === 0 || showUpload) && (
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
             <h3 className="font-semibold">1. Upload a spreadsheet</h3>
@@ -183,6 +223,9 @@ export default function ImportPage() {
 
       {drafts.length > 0 && (
         <div className="mt-6">
+          {!showUpload && (
+            <button type="button" onClick={() => setShowUpload(true)} className="mb-3 text-sm font-medium text-[#6b5600] underline">＋ Import more rows</button>
+          )}
           <div className="sticky top-16 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-black/10 bg-white p-3 shadow-md lg:top-4">
             <p className="text-sm">
               <span className="font-semibold">{ready.length}</span> of {drafts.length} ready
@@ -193,7 +236,10 @@ export default function ImportPage() {
             <button type="button" disabled={busy || needPhoto === 0} onClick={() => photoRef.current?.click()} className="min-h-[40px] rounded-lg border border-[#d4af37] bg-[#fffaf0] px-3 text-sm text-[#6b5600] disabled:opacity-50" title="Pick photos named or shot in the same order as your rows">
               Add photos in row order
             </button>
-            <button type="button" onClick={() => { if (window.confirm("Start over? Your edits here will be cleared.")) { setDrafts([]); setResult(null); } }} className="text-sm text-gray-500 underline">Start over</button>
+            <button type="button" onClick={discardAll} className="text-sm text-gray-500 underline">Start over</button>
+            <button type="button" disabled={busy || drafts.length === ready.length} onClick={saveForLater} className="min-h-[40px] rounded-lg border border-black/15 px-3 text-sm disabled:opacity-50" title="Keeps unfinished rows safe so you can finish them later, even on another phone">
+              Save {drafts.length - ready.length} unfinished for later
+            </button>
             <button type="button" disabled={busy || ready.length === 0} onClick={publish} className="ml-auto min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">
               {busy ? "Working…" : `Publish ${ready.length} listing${ready.length === 1 ? "" : "s"}`}
             </button>
@@ -234,7 +280,7 @@ export default function ImportPage() {
                     <button type="button" onClick={() => setDrafts((r) => r.filter((x) => x.key !== d.key))} aria-label={`Remove row ${i + 1}`} className="text-gray-400 hover:text-red-600">✕</button>
                   </div>
                   <p className={`mt-2 text-xs ${problems.length ? "text-amber-700" : "text-emerald-700"}`}>
-                    {problems.length ? `Needs: ${problems.join(", ")}` : "Ready to publish"}
+                    {problems.length ? `Needs: ${problems.join(", ")}` : "Ready to publish"}{d.draftId ? " · saved draft" : ""}
                   </p>
                 </li>
               );

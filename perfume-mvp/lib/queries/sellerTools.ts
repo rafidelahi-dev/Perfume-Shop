@@ -1,6 +1,7 @@
 import { supabase } from "../supabaseClient";
 import { getSessionUserId } from "./auth";
 import type { CostInfo } from "../pricing";
+import type { Draft } from "../bulkImport";
 
 export type SellerSettings = { default_margin_pct: number; round_to: number; per_ml_rate: number | null };
 export const DEFAULT_SETTINGS: SellerSettings = { default_margin_pct: 20, round_to: 10, per_ml_rate: null };
@@ -114,4 +115,75 @@ export async function fetchListingById(id: string) {
   const { data, error } = await supabase.from("listings").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
   if (error) throw error;
   return data;
+}
+
+// ---- Drafts (import rows still missing photos or fields) -------------------
+
+export async function fetchDrafts(): Promise<Draft[]> {
+  const userId = await getSessionUserId();
+  const { data, error } = await supabase.from("listing_drafts").select("id, data").eq("user_id", userId).order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((r) => ({ ...(r.data as Draft), key: r.id as string, draftId: r.id as string }));
+}
+
+/** Insert new drafts, update ones that already have an id. */
+export async function saveDrafts(drafts: Draft[]) {
+  const userId = await getSessionUserId();
+  const now = new Date().toISOString();
+  const strip = ({ key: _k, draftId: _d, ...rest }: Draft) => rest; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const fresh = drafts.filter((d) => !d.draftId).map((d) => ({ user_id: userId, data: strip(d) }));
+  if (fresh.length) {
+    const { error } = await supabase.from("listing_drafts").insert(fresh);
+    if (error) throw error;
+  }
+  for (const d of drafts.filter((x) => x.draftId)) {
+    const { error } = await supabase.from("listing_drafts").update({ data: strip(d), updated_at: now }).eq("id", d.draftId!).eq("user_id", userId);
+    if (error) throw error;
+  }
+}
+
+export async function deleteDrafts(ids: string[]) {
+  if (!ids.length) return;
+  const userId = await getSessionUserId();
+  const { error } = await supabase.from("listing_drafts").delete().in("id", ids).eq("user_id", userId);
+  if (error) throw error;
+}
+
+export async function countDrafts(): Promise<number> {
+  const userId = await getSessionUserId();
+  const { count, error } = await supabase.from("listing_drafts").select("id", { count: "exact", head: true }).eq("user_id", userId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+// ---- Sales log (private) --------------------------------------------------
+export type Sale = { id: string; listing_id: string | null; size_ml: number | null; qty: number; price: number; sold_at: string };
+
+export async function fetchSales(): Promise<Sale[]> {
+  const userId = await getSessionUserId();
+  const { data, error } = await supabase
+    .from("listing_sales").select("id, listing_id, size_ml, qty, price, sold_at").eq("user_id", userId).order("sold_at", { ascending: false }).limit(1000);
+  if (error) throw error;
+  return (data ?? []).map((s) => ({ ...s, size_ml: s.size_ml == null ? null : Number(s.size_ml), price: Number(s.price) })) as Sale[];
+}
+
+export async function logSales(rows: { listing_id: string; size_ml: number | null; qty: number; price: number }[]) {
+  if (!rows.length) return;
+  const userId = await getSessionUserId();
+  const { error } = await supabase.from("listing_sales").insert(rows.map((r) => ({ user_id: userId, ...r })));
+  if (error) throw error;
+}
+
+/** Relisting a bottle undoes its whole-bottle sale so profit isn't counted twice. */
+export async function undoWholeSales(listingIds: string[]) {
+  if (!listingIds.length) return;
+  const userId = await getSessionUserId();
+  const { error } = await supabase.from("listing_sales").delete().in("listing_id", listingIds).eq("user_id", userId).is("size_ml", null);
+  if (error) throw error;
+}
+
+export async function deleteSale(id: string) {
+  const userId = await getSessionUserId();
+  const { error } = await supabase.from("listing_sales").delete().eq("id", id).eq("user_id", userId);
+  if (error) throw error;
 }
