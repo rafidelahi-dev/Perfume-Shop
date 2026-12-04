@@ -11,8 +11,8 @@ import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import { fetchMyProfile } from "@/lib/queries/profile";
 import { setListingSold } from "@/lib/queries/engagement";
 import { buildSellPostText, listingUrl, timeAgo, formatTaka } from "@/lib/listingUtils";
-import { adjustPrices, deleteMany, fetchCosts, fetchSettings, logSales, setManySold, undoWholeSales, updateListingPrice, DEFAULT_SETTINGS } from "@/lib/queries/sellerTools";
-import { listingMargin } from "@/lib/pricing";
+import { adjustPrices, deleteMany, fetchCosts, fetchSettings, logSales, setManySold, undoWholeSales, updateListingPrice, DEFAULT_SETTINGS, activeRecipe } from "@/lib/queries/sellerTools";
+import { listingMargin, type CostRecipe } from "@/lib/pricing";
 
 // 🔹 Shape of a listing as used in this component
 export interface Listing {
@@ -69,6 +69,7 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
 
   const { data: costs = {} } = useQuery({ queryKey: ["seller-costs", userId], queryFn: fetchCosts, enabled: !!userId });
   const { data: settings = DEFAULT_SETTINGS } = useQuery({ queryKey: ["seller-settings", userId], queryFn: fetchSettings, enabled: !!userId });
+  const recipe = activeRecipe(settings);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["seller-sales", userId] });
@@ -393,7 +394,7 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
                           </button>
                         )
                       )}
-                      <MarginTag l={l} cost={costs[l.id]} />
+                      <MarginTag l={l} cost={costs[l.id]} recipe={recipe} />
                     </div>
                   ) : (
                     <>
@@ -401,7 +402,7 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
                         options={l.decant_options ?? undefined}
                         fromPrice={fromPrice}
                       />
-                      <MarginTag l={l} cost={costs[l.id]} />
+                      <MarginTag l={l} cost={costs[l.id]} recipe={recipe} />
                     </>
                   )}
                 </div>
@@ -528,8 +529,8 @@ function DecantBlock({
 }
 
 // Private to the seller: shows profit once a cost is on file.
-function MarginTag({ l, cost }: { l: Listing; cost?: { cost_total: number; cost_bottle_ml: number | null } }) {
-  const m = listingMargin(l, cost);
+function MarginTag({ l, cost, recipe }: { l: Listing; cost?: { cost_total: number; cost_bottle_ml: number | null }; recipe: CostRecipe | null }) {
+  const m = listingMargin(l, cost, recipe);
   if (!m) return null;
   const good = m.profit >= 0;
   return (

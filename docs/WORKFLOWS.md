@@ -433,7 +433,10 @@ flowchart TD
   I --> J
   J --> K[Inline price edit, duplicate, bulk mark sold / relist / % price change / delete]
   J --> L[Stale after 14 days: overview nudge -> filtered list]
-  J --> M[Pricing and profit: margin rule, cost per listing, profit view]
+  J --> M[Pricing and profit: Simple margin rule or Detailed cost recipe, cost per listing, profit view]
+  M --> M2{Pricing mode}
+  M2 -->|Simple| M3[Flat per-ml rate + margin on cost, as before]
+  M2 -->|Detailed| M4[Recipe: waste %, bottle price per size, packaging, margin % or fixed taka. Drives suggested decant prices and profit]
   J --> N[Mark sold logs the sale; decants: Log a sale by size, qty, price]
   N --> M
   O[Stalled seller: no listing, drafts waiting, or 14 days idle] --> P[Re-engagement email via /api/seller-nudge, dry run unless send=true, 14 day cooldown, unsubscribe link]
@@ -491,4 +494,5 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-02 | Landing redesign, no new role or decision path: Remotion-rendered hero loop (`perfume-mvp/remotion`, `npm run video:all` → `public/videos`), GSAP reveals/count-up/marquee, "New to perfumes?" trust video band, brand marquee, Trending restyled as dark ranked rail | Section 1 (entry point), visual only |
 | 2026-12-02 | Seller tools: fast listing form (photo first, type chips, per-ml decant pricing), bulk import (xlsx/csv/paste), inline price edit, duplicate, bulk actions, stale nudge, private cost + margin tracking at /dashboard/pricing | Section 10 (new) |
 | 2026-12-02 | Seller tools part 2: import drafts (saved without photos), private sales log with real decant-size profit, seller re-engagement email endpoint (dry run by default) | Section 10 |
+| 2026-12-04 | Seller cost recipe: Simple / Detailed pricing tabs on My profit; Detailed counts waste, bottle price per size and packaging in suggested prices and profit | Section 10 |
 | 2026-12-03 | Superadmin Seller reminders page: preview who is stuck, send to one person or to everyone, with confirm | Section 11 |

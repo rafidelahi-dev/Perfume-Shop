@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const insert = vi.hoisted(() => vi.fn(async (_rows: Record<string, unknown>[]) => ({ ok: ["new-id"], failed: [] as { index: number; message: string }[] })));
+const st = vi.hoisted(() => ({ settings: null as null | Record<string, unknown> }));
 const cost = vi.hoisted(() => vi.fn(async (_id: string, _c: unknown) => {}));
 
 vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
@@ -16,7 +17,7 @@ vi.mock("@/lib/queries/profile", () => ({ fetchMyProfile: async () => ({ id: "u1
 vi.mock("@/lib/queries/storage", () => ({ uploadToBucket: async () => ["https://img.test/a.jpg"] }));
 vi.mock("@/lib/queries/sellerTools", async () => {
   const actual = await vi.importActual<typeof import("@/lib/queries/sellerTools")>("@/lib/queries/sellerTools");
-  return { ...actual, fetchSettings: async () => actual.DEFAULT_SETTINGS, bulkInsertListings: insert, saveCost: cost, fetchListingById: async () => null };
+  return { ...actual, fetchSettings: async () => st.settings ?? actual.DEFAULT_SETTINGS, bulkInsertListings: insert, saveCost: cost, fetchListingById: async () => null };
 });
 vi.mock("@/lib/hooks/usePerfumeAutocomplete", () => ({
   usePerfumeAutocomplete: () => ({
@@ -38,7 +39,7 @@ async function addPhoto(container: HTMLElement) {
   await screen.findByRole("button", { name: "Remove photo" });
 }
 
-beforeEach(() => { insert.mockClear(); cost.mockClear(); localStorage.clear(); });
+beforeEach(() => { st.settings = null; insert.mockClear(); cost.mockClear(); localStorage.clear(); });
 afterEach(cleanup);
 
 describe("ListingForm", () => {
@@ -91,6 +92,35 @@ describe("ListingForm", () => {
     await waitFor(() => expect(insert).toHaveBeenCalledTimes(1));
     expect(insert.mock.calls[0]![0][0]).toMatchObject({ type: "intact", bottle_size_ml: 100, price: 12000, decant_options: [] });
     await waitFor(() => expect(cost).toHaveBeenCalledWith("new-id", { cost_total: 10000, cost_bottle_ml: 100 }));
+  });
+
+  const detailed = { default_margin_pct: 20, round_to: 10, per_ml_rate: null, pricing_mode: "detailed", cost_recipe: { waste_pct: 10, vials: { "5": 40 }, packaging: 10, margin_type: "pct", margin_value: 15 } };
+
+  it("detailed mode: suggest fills each selected decant size from the recipe", async () => {
+    st.settings = detailed;
+    const { container } = setup();
+    await addPhoto(container);
+    await userEvent.click(screen.getByRole("radio", { name: /Decants/ }));
+    await userEvent.click(screen.getByRole("button", { name: "5 ml" }));
+    await userEvent.click(screen.getByRole("button", { name: /Want to see your profit/ }));
+    fireEvent.change(screen.getByLabelText(/What you paid/), { target: { value: "3000" } });
+    fireEvent.change(screen.getByLabelText(/Bottle size you bought/), { target: { value: "100" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Suggest a price \(detailed\)/ })).toBeTruthy());
+    await userEvent.click(screen.getByRole("button", { name: /Suggest a price/ }));
+    expect((screen.getByLabelText("Price for 5 ml") as HTMLInputElement).value).toBe("250");
+  });
+
+  it("detailed mode: no bottle ml means no suggestion and no NaN", async () => {
+    st.settings = detailed;
+    const { container } = setup();
+    await addPhoto(container);
+    await userEvent.click(screen.getByRole("radio", { name: /Decants/ }));
+    await userEvent.click(screen.getByRole("button", { name: "5 ml" }));
+    await userEvent.click(screen.getByRole("button", { name: /Want to see your profit/ }));
+    fireEvent.change(screen.getByLabelText(/What you paid/), { target: { value: "3000" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Suggest a price \(detailed\)/ })).toBeTruthy());
+    await userEvent.click(screen.getByRole("button", { name: /Suggest a price/ }));
+    expect((screen.getByLabelText("Price for 5 ml") as HTMLInputElement).value).toBe("");
   });
 
   it("'Post & add another' keeps the details but clears photos", async () => {

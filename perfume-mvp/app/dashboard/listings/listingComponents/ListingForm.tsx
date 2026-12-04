@@ -9,11 +9,11 @@ import { toast } from "sonner";
 import { uploadToBucket } from "@/lib/queries/storage";
 import { qk } from "@/lib/queries/key";
 import { fetchMyProfile, updateMyProfile } from "@/lib/queries/profile";
-import { bulkInsertListings, fetchListingById, fetchSettings, saveCost, DEFAULT_SETTINGS } from "@/lib/queries/sellerTools";
+import { bulkInsertListings, fetchListingById, fetchSettings, saveCost, DEFAULT_SETTINGS, activeRecipe } from "@/lib/queries/sellerTools";
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import ComboBox from "@/components/ComboBox";
 import { usePerfumeAutocomplete } from "@/lib/hooks/usePerfumeAutocomplete";
-import { DECANT_SIZES, decantRowsFromRate, suggestPrice } from "@/lib/pricing";
+import { DECANT_SIZES, decantCost, decantRowsFromRate, recipePrice, suggestPrice, wholeCost } from "@/lib/pricing";
 
 type ListingType = "intact" | "partial" | "decant";
 type DecantRow = { ml: number; price: number | "" };
@@ -134,9 +134,22 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
   const bottleForCost = costMl !== "" ? Number(costMl) : type === "intact" && bottleMl !== "" ? Number(bottleMl) : 0;
   const margin = settings.default_margin_pct;
 
+  const recipe = activeRecipe(settings);
+
   function suggestFromCost() {
     const cost = Number(costTotal);
     if (!(cost > 0)) return toast.error("Enter what you paid first.");
+    if (recipe) {
+      const info = { cost_total: cost, cost_bottle_ml: bottleForCost > 0 ? bottleForCost : null };
+      if (type !== "intact" && !(bottleForCost > 0)) return toast.error("Enter the bottle size you bought, in ml.");
+      if (type === "decant") {
+        if (!decants.length) return toast.error("Tap the sizes you sell first.");
+        return setDecants((rows) => rows.map((r) => ({ ...r, price: recipePrice(decantCost(recipe, info, r.ml) ?? 0, recipe, settings.round_to) || r.price })));
+      }
+      const whole = wholeCost(recipe, info, type === "partial" ? Number(leftMl) || null : null);
+      if (type === "partial" && !(Number(leftMl) > 0)) return toast.error("Enter ml left first.");
+      return setPrice(recipePrice(whole ?? 0, recipe, settings.round_to));
+    }
     if (type === "intact") return setPrice(suggestPrice(cost, margin, settings.round_to));
     if (!(bottleForCost > 0)) return toast.error("Enter the bottle size you bought, in ml.");
     const costPerMl = cost / bottleForCost;
@@ -344,7 +357,7 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
               )}
             </div>
             <button type="button" onClick={suggestFromCost} className="rounded-full border border-[#d4af37] bg-[#fffaf0] px-4 py-2 text-sm font-medium text-[#6b5600]">
-              Suggest a price (+{margin}% margin)
+              {recipe ? "Suggest a price (detailed)" : `Suggest a price (+${margin}% margin)`}
             </button>
             <p className="text-xs text-gray-500">Only you can see this. Change your default margin in <Link href="/dashboard/pricing" className="underline">My profit</Link>.</p>
           </div>
