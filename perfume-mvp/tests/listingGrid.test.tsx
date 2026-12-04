@@ -23,9 +23,9 @@ vi.mock("@/lib/queries/listings", () => ({ fetchMyListings: async () => LISTINGS
 vi.mock("@/lib/queries/profile", () => ({ fetchMyProfile: async () => ({ username: "me" }) }));
 vi.mock("@/lib/queries/engagement", () => ({ setListingSold: t.setListingSold }));
 vi.mock("@/lib/queries/sellerTools", () => ({
-  DEFAULT_SETTINGS: { default_margin_pct: 20, round_to: 10, per_ml_rate: null },
+  DEFAULT_SETTINGS: { default_margin_pct: 20, round_to: 10, per_ml_rate: null, pricing_mode: "simple", cost_recipe: null },
   fetchCosts: async () => ({ a: { cost_total: 10000, cost_bottle_ml: 100 } }),
-  fetchSettings: async () => ({ default_margin_pct: 20, round_to: 10, per_ml_rate: null }),
+  fetchSettings: async () => ({ default_margin_pct: 20, round_to: 10, per_ml_rate: null, pricing_mode: "simple", cost_recipe: null }),
   logSales: t.logSales, undoWholeSales: t.undoWholeSales, updateListingPrice: t.updateListingPrice,
   setManySold: t.setManySold, adjustPrices: t.adjustPrices, deleteMany: vi.fn(),
 }));
