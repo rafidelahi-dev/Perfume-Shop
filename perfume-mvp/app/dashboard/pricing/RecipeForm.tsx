@@ -58,46 +58,47 @@ export function RecipeForm({ recipe, round, saving, locked, onSave }: { recipe: 
       <p className="text-xs text-gray-600">
         Each decant costs: the perfume (plus what you waste) + every cost below + your profit. Fill the <strong>Same for all</strong> column, then type a different amount only for sizes that differ (for example a bigger box for 15 ml). Leave a size blank to use the same amount.
       </p>
-      <label className="mt-3 block text-sm sm:w-72">Wasted when pouring (%)
+      <label className="mt-3 block text-sm sm:max-w-xs">Wasted when pouring (%)
         <input type="number" inputMode="decimal" min={0} max={100} className={`${box} mt-1 w-full`} value={waste} onChange={(e) => setWaste(e.target.value)} />
         <span className="text-xs text-gray-500">Example: 10 means 5 ml costs the same as 5.5 ml of perfume.</span>
       </label>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-black/10">
-        <table className="w-full min-w-[560px] text-left text-sm">
-          <thead className="bg-[#f8f7f3] text-xs text-gray-500">
-            <tr>
-              <th className="p-2">My cost</th><th className="p-2">Same for all (৳)</th>
-              {sizes.map((ml) => <th key={ml} className="p-2">{ml} ml</th>)}
-              <th className="p-2" title="Also charge this on whole-bottle and partial sales">Bottles</th><th className="p-2"><span className="sr-only">Remove</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-t">
-                <td className="p-2"><input aria-label="Cost name" className={`${box} w-28`} placeholder="e.g. Box" value={row.name} onChange={(e) => setRow(row.id, { name: e.target.value })} /></td>
-                <td className="p-2"><input type="number" inputMode="decimal" min={0} aria-label={`${row.name || "Cost"}, same for all`} className={`${box} w-20`} value={row.def} onChange={(e) => setRow(row.id, { def: e.target.value })} /></td>
-                {sizes.map((ml) => (
-                  <td key={ml} className="p-2">
-                    <input type="number" inputMode="decimal" min={0} aria-label={`${row.name || "Cost"} for ${ml} ml`} placeholder={row.def || "0"} className={`${box} w-16`}
-                      value={row.sizes[String(ml)] ?? ""} onChange={(e) => setRow(row.id, { sizes: { ...row.sizes, [String(ml)]: e.target.value } })}
-                      onDoubleClick={() => copyFromPrevious(row.id, ml)} />
-                  </td>
-                ))}
-                <td className="p-2"><input type="checkbox" aria-label={`Also charge ${row.name || "this cost"} on whole bottles`} checked={row.whole} onChange={(e) => setRow(row.id, { whole: e.target.checked })} /></td>
-                <td className="p-2"><button type="button" aria-label={`Remove ${row.name || "cost"}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== row.id))} className="text-gray-400 hover:text-red-600">✕</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="mt-4 space-y-3">
+        {rows.map((row) => (
+          <li key={row.id} className="rounded-xl border border-black/10 p-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="min-w-0 flex-1 basis-32 text-xs text-gray-500">Cost
+                <input aria-label="Cost name" className={`${box} mt-1 w-full`} placeholder="e.g. Box" value={row.name} onChange={(e) => setRow(row.id, { name: e.target.value })} />
+              </label>
+              <label className="w-28 text-xs text-gray-500">Same for all (৳)
+                <input type="number" inputMode="decimal" min={0} aria-label={`${row.name || "Cost"}, same for all`} className={`${box} mt-1 w-full`} value={row.def} onChange={(e) => setRow(row.id, { def: e.target.value })} />
+              </label>
+              <button type="button" aria-label={`Remove ${row.name || "cost"}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== row.id))} className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600">✕</button>
+            </div>
+            <p className="mt-3 text-xs text-gray-500">Different for some sizes? Type it here. Blank = same as above.</p>
+            <div className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+              {sizes.map((ml) => (
+                <label key={ml} className="text-xs text-gray-500">{ml} ml
+                  <input type="number" inputMode="decimal" min={0} aria-label={`${row.name || "Cost"} for ${ml} ml`} placeholder={row.def || "0"} className={`${box} mt-1 w-full`}
+                    value={row.sizes[String(ml)] ?? ""} onChange={(e) => setRow(row.id, { sizes: { ...row.sizes, [String(ml)]: e.target.value } })}
+                    onDoubleClick={() => copyFromPrevious(row.id, ml)} />
+                </label>
+              ))}
+            </div>
+            <label className="mt-3 flex items-center gap-2 text-xs text-gray-600">
+              <input type="checkbox" aria-label={`Also charge ${row.name || "this cost"} on whole bottles`} checked={row.whole} onChange={(e) => setRow(row.id, { whole: e.target.checked })} />
+              Also charge this when I sell a whole bottle or a partial
+            </label>
+          </li>
+        ))}
+      </ul>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" onClick={() => setRows((rs) => [...rs, blankRow()])} className="rounded-full border border-black/15 px-3 py-1.5 hover:bg-black/5">+ Add a cost</button>
-        <span className="ml-2 text-xs text-gray-500">Other size:</span>
+        <button type="button" onClick={() => setRows((rs) => [...rs, blankRow()])} className="min-h-[40px] rounded-full border border-black/15 px-4 hover:bg-black/5">+ Add a cost</button>
+        <span className="text-xs text-gray-500 sm:ml-2">Other size:</span>
         <input type="number" inputMode="numeric" min={1} aria-label="Add a size in ml" className={`${box} w-20`} placeholder="ml" value={extraSize} onChange={(e) => setExtraSize(e.target.value)} />
-        <button type="button" onClick={addSize} className="rounded-full border border-black/15 px-3 py-1.5 hover:bg-black/5">Add size</button>
+        <button type="button" onClick={addSize} className="min-h-[40px] rounded-full border border-black/15 px-4 hover:bg-black/5">Add size</button>
       </div>
-      <p className="mt-1 text-xs text-gray-500">Tip: double-click a size box to copy the amount from the size before it.</p>
+      <p className="mt-1 text-xs text-gray-500">Tip: double-click a size box to copy the amount from the size before it. Sizes are the same for every cost.</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-sm">My profit is
@@ -115,7 +116,7 @@ export function RecipeForm({ recipe, round, saving, locked, onSave }: { recipe: 
           ? <>Example: you paid ৳3,000 for 100 ml. Your cost for 5 ml is {formatTaka(Math.round(example))}, so 5 ml sells for {formatTaka(recipePrice(example, r, round))}.</>
           : "Fix the numbers above to see an example."}
       </p>
-      <button type="submit" disabled={saving || locked || !valid} className="mt-4 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">{saving ? "Saving…" : "Save"}</button>
+      <button type="submit" disabled={saving || locked || !valid} className="mt-4 min-h-[44px] w-full rounded-xl bg-[#1a1a1a] px-5 sm:w-auto text-sm font-medium text-white disabled:opacity-50">{saving ? "Saving…" : "Save"}</button>
     </form>
   );
 }

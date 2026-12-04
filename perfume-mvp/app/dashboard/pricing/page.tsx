@@ -122,9 +122,9 @@ export default function PricingPage() {
       <div className="mt-6 rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
         <h3 className="font-semibold">Optional · Price helper</h3>
         <p className="mt-1 text-xs text-gray-600">Pick how you work out your selling price. Simple is a quick rule. Detailed counts bottles, packaging and waste, and makes your profit numbers more accurate.</p>
-        <div role="tablist" className="mt-3 inline-flex rounded-full border border-black/10 bg-[#f8f7f3] p-1 text-sm">
+        <div role="tablist" className="mt-3 flex w-full rounded-full border border-black/10 bg-[#f8f7f3] p-1 text-sm sm:inline-flex sm:w-auto">
           {(["simple", "detailed"] as const).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-[36px] rounded-full px-4 capitalize ${tab === k ? "bg-[#1a1a1a] text-white" : "text-gray-700"}`}>{k}</button>
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-[40px] flex-1 rounded-full px-5 capitalize ${tab === k ? "bg-[#1a1a1a] text-white" : "text-gray-700"}`}>{k}</button>
           ))}
         </div>
       {tab === "simple" && <form onSubmit={(e) => { e.preventDefault(); if (marginOk) save.mutate(undefined); }} className="mt-3">
