@@ -67,13 +67,13 @@ export function RecipeForm({ recipe, round, saving, locked, onSave }: { recipe: 
         {rows.map((row) => (
           <li key={row.id} className="rounded-xl border border-black/10 p-3">
             <div className="flex flex-wrap items-end gap-3">
-              <label className="min-w-0 flex-1 basis-32 text-xs text-gray-500">Cost
+              <label className="min-w-0 flex-1 basis-24 text-xs text-gray-500">Cost
                 <input aria-label="Cost name" className={`${box} mt-1 w-full`} placeholder="e.g. Box" value={row.name} onChange={(e) => setRow(row.id, { name: e.target.value })} />
               </label>
-              <label className="w-28 text-xs text-gray-500">Same for all (৳)
+              <label className="w-24 text-xs text-gray-500">Same for all (৳)
                 <input type="number" inputMode="decimal" min={0} aria-label={`${row.name || "Cost"}, same for all`} className={`${box} mt-1 w-full`} value={row.def} onChange={(e) => setRow(row.id, { def: e.target.value })} />
               </label>
-              <button type="button" aria-label={`Remove ${row.name || "cost"}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== row.id))} className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600">✕</button>
+              <button type="button" aria-label={`Remove ${row.name || "cost"}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== row.id))} className="flex h-10 w-9 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600">✕</button>
             </div>
             <p className="mt-3 text-xs text-gray-500">Different for some sizes? Type it here. Blank = same as above.</p>
             <div className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
