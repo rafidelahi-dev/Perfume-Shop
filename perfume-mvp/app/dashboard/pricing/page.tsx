@@ -23,7 +23,7 @@ const box = "rounded-lg border border-black/10 bg-white px-3 py-2 text-sm";
 export default function PricingPage() {
   const qc = useQueryClient();
   const userId = useSessionUserId();
-  const { data: settings = DEFAULT_SETTINGS } = useQuery({ queryKey: ["seller-settings", userId], queryFn: fetchSettings, enabled: !!userId });
+  const { data: settings = DEFAULT_SETTINGS, isSuccess: settingsLoaded } = useQuery({ queryKey: ["seller-settings", userId], queryFn: fetchSettings, enabled: !!userId });
   const { data: costs = {} } = useQuery({ queryKey: ["seller-costs", userId], queryFn: fetchCosts, enabled: !!userId });
   const { data: listings = [] } = useQuery<L[]>({ queryKey: qk.userListings(userId), queryFn: fetchMyListings as never, enabled: !!userId });
 
@@ -143,7 +143,7 @@ export default function PricingPage() {
             <input type="number" inputMode="decimal" min={1} className={`${box} mt-1 w-full`} value={rate} onChange={(e) => setRate(e.target.value)} placeholder="optional" />
           </label>
         </div>
-        <button type="submit" disabled={save.isPending || !marginOk} className="mt-4 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">{save.isPending ? "Saving…" : "Save"}</button>
+        <button type="submit" disabled={save.isPending || !marginOk || !settingsLoaded} className="mt-4 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">{save.isPending ? "Saving…" : "Save"}</button>
       </form>}
         {tab === "detailed" && <>
           <label className="mt-3 block text-sm">Make prices end in
@@ -151,7 +151,7 @@ export default function PricingPage() {
               {[1, 5, 10, 50, 100].map((r) => <option key={r} value={r}>৳{r}</option>)}
             </select>
           </label>
-          <RecipeForm recipe={settings.cost_recipe} round={Number(round) || 1} saving={save.isPending} onSave={(r) => save.mutate(r)} />
+          <RecipeForm recipe={settings.cost_recipe} round={Number(round) || 1} saving={save.isPending} locked={!settingsLoaded} onSave={(r) => save.mutate(r)} />
         </>}
       </div>
 

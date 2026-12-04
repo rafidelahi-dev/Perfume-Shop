@@ -8,7 +8,7 @@ const box = "rounded-lg border border-black/10 bg-white px-3 py-2 text-sm";
 const EMPTY: CostRecipe = { waste_pct: 0, vials: {}, packaging: 0, margin_type: "pct", margin_value: 15 };
 
 /** Detailed pricing: waste, vial per size, packaging and margin. Calls onSave with a clean recipe. */
-export function RecipeForm({ recipe, round, saving, onSave }: { recipe: CostRecipe | null; round: number; saving: boolean; onSave: (r: CostRecipe) => void }) {
+export function RecipeForm({ recipe, round, saving, locked, onSave }: { recipe: CostRecipe | null; round: number; saving: boolean; locked: boolean; onSave: (r: CostRecipe) => void }) {
   const [waste, setWaste] = useState("0");
   const [pack, setPack] = useState("0");
   const [vials, setVials] = useState<Record<string, string>>({});
@@ -65,7 +65,7 @@ export function RecipeForm({ recipe, round, saving, onSave }: { recipe: CostReci
           ? <>Example: you paid ৳3,000 for 100 ml. Your cost for 5 ml is {formatTaka(Math.round(example))}, so 5 ml sells for {formatTaka(recipePrice(example, r, round))}.</>
           : "Fix the numbers above to see an example."}
       </p>
-      <button type="submit" disabled={saving || !valid} className="mt-4 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">{saving ? "Saving…" : "Save"}</button>
+      <button type="submit" disabled={saving || locked || !valid} className="mt-4 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">{saving ? "Saving…" : "Save"}</button>
     </form>
   );
 }
