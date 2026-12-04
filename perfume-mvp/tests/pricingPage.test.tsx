@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const RECIPE = { waste_pct: 10, vials: { "5": 40 }, packaging: 10, margin_type: "pct", margin_value: 15 };
+const RECIPE = { waste_pct: 10, margin_type: "pct", margin_value: 15, lines: [{ id: "bottle", name: "Bottle", default: 0, sizes: { "5": 40 } }, { id: "pack", name: "Packaging", default: 10, whole: true }] };
 const t = vi.hoisted(() => ({ saveSettings: vi.fn(async (_s: unknown) => {}), hang: false }));
 
 vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
@@ -52,5 +52,25 @@ describe("Pricing page save guard", () => {
     expect((screen.getByRole("button", { name: /^save$/i }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(screen.getByRole("tab", { name: /detailed/i }));
     expect((screen.getByRole("button", { name: /^save$/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("Detailed cost lines", () => {
+  it("saves per-size amounts and a custom cost line", async () => {
+    t.saveSettings.mockClear();
+    setup();
+    await waitFor(() => expect(screen.getByRole("tab", { name: /detailed/i }).getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect((screen.getByLabelText("Bottle for 5 ml") as HTMLInputElement).value).toBe("40"));
+    fireEvent.change(screen.getByLabelText("Bottle for 10 ml"), { target: { value: "55" } });
+    await userEvent.click(screen.getByRole("button", { name: "+ Add a cost" }));
+    const names = screen.getAllByLabelText("Cost name");
+    fireEvent.change(names[names.length - 1]!, { target: { value: "Gift card" } });
+    fireEvent.change(screen.getByLabelText("Gift card, same for all"), { target: { value: "5" } });
+    await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+    const saved = t.saveSettings.mock.calls[0]![0] as { pricing_mode: string; cost_recipe: { lines: { name: string; default: number; sizes?: Record<string, number> }[] } };
+    expect(saved.pricing_mode).toBe("detailed");
+    const byName = Object.fromEntries(saved.cost_recipe.lines.map((l) => [l.name, l]));
+    expect(byName["Bottle"]!.sizes).toEqual({ "5": 40, "10": 55 });
+    expect(byName["Gift card"]!.default).toBe(5);
   });
 });

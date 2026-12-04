@@ -36,10 +36,10 @@ export async function saveSettings(s: SellerSettings) {
 
 export async function fetchCosts(): Promise<Record<string, CostInfo>> {
   const userId = await getSessionUserId();
-  const { data, error } = await supabase.from("listing_costs").select("listing_id, cost_total, cost_bottle_ml").eq("user_id", userId);
+  const { data, error } = await supabase.from("listing_costs").select("listing_id, cost_total, cost_bottle_ml, line_overrides").eq("user_id", userId);
   if (error) throw error;
   return Object.fromEntries(
-    (data ?? []).map((r) => [r.listing_id as string, { cost_total: Number(r.cost_total), cost_bottle_ml: r.cost_bottle_ml == null ? null : Number(r.cost_bottle_ml) }])
+    (data ?? []).map((r) => [r.listing_id as string, { cost_total: Number(r.cost_total), cost_bottle_ml: r.cost_bottle_ml == null ? null : Number(r.cost_bottle_ml), line_overrides: r.line_overrides ?? null }])
   );
 }
 

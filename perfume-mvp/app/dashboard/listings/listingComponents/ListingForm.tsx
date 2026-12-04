@@ -13,7 +13,7 @@ import { bulkInsertListings, fetchListingById, fetchSettings, saveCost, DEFAULT_
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import ComboBox from "@/components/ComboBox";
 import { usePerfumeAutocomplete } from "@/lib/hooks/usePerfumeAutocomplete";
-import { DECANT_SIZES, decantCost, decantRowsFromRate, recipePrice, suggestPrice, wholeCost } from "@/lib/pricing";
+import { DECANT_SIZES, decantCost, decantRowsFromRate, lineAmount, recipePrice, suggestPrice, wholeCost, type LineOverrides } from "@/lib/pricing";
 
 type ListingType = "intact" | "partial" | "decant";
 type DecantRow = { ml: number; price: number | "" };
@@ -58,6 +58,9 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
   const [costTotal, setCostTotal] = useState<number | "">("");
   const [costMl, setCostMl] = useState<number | "">("");
   const [showCost, setShowCost] = useState(false);
+  const [overrides, setOverrides] = useState<LineOverrides>({}); // this listing's cost-line changes, size -> line -> ৳
+  const [openCosts, setOpenCosts] = useState<number | null>(null);
+  const [otherMl, setOtherMl] = useState("");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +122,8 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
     setDecants((rows) => {
       if (rows.some((r) => r.ml === ml)) return rows.filter((r) => r.ml !== ml);
       const rate = perMl === "" ? 0 : Number(perMl);
-      const price: number | "" = rate > 0 ? decantRowsFromRate([ml], rate, settings.round_to)[0].price : "";
+      const auto = recipePriceFor(ml, overrides);
+      const price: number | "" = auto ?? (rate > 0 && !recipe ? decantRowsFromRate([ml], rate, settings.round_to)[0].price : "");
       return [...rows, { ml, price }].sort((a, b) => a.ml - b.ml);
     });
   }
@@ -135,12 +139,34 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
   const margin = settings.default_margin_pct;
 
   const recipe = activeRecipe(settings);
+  useEffect(() => { if (recipe) setShowCost(true); }, [!!recipe]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Price for one decant size from the saved cost lines, or null until cost + bottle ml are known. */
+  function recipePriceFor(ml: number, ov: LineOverrides): number | null {
+    if (!recipe || !(Number(costTotal) > 0) || !(bottleForCost > 0)) return null;
+    const c = decantCost(recipe, { cost_total: Number(costTotal), cost_bottle_ml: bottleForCost, line_overrides: ov }, ml);
+    return c == null ? null : recipePrice(c, recipe, settings.round_to) || null;
+  }
+
+  function setOverride(ml: number, lineId: string, v: string) {
+    const next: LineOverrides = { ...overrides, [String(ml)]: { ...(overrides[String(ml)] ?? {}) } };
+    if (v === "") delete next[String(ml)][lineId]; else next[String(ml)][lineId] = Number(v);
+    setOverrides(next);
+    const p = recipePriceFor(ml, next);
+    if (p) setDecants((rows) => rows.map((r) => (r.ml === ml ? { ...r, price: p } : r)));
+  }
+
+  function addOtherSize() {
+    const ml = Number(otherMl);
+    setOtherMl("");
+    if (ml > 0 && Number.isFinite(ml) && !decants.some((d) => d.ml === ml)) toggleSize(ml);
+  }
 
   function suggestFromCost() {
     const cost = Number(costTotal);
     if (!(cost > 0)) return toast.error("Enter what you paid first.");
     if (recipe) {
-      const info = { cost_total: cost, cost_bottle_ml: bottleForCost > 0 ? bottleForCost : null };
+      const info = { cost_total: cost, cost_bottle_ml: bottleForCost > 0 ? bottleForCost : null, line_overrides: overrides };
       if (type !== "intact" && !(bottleForCost > 0)) return toast.error("Enter the bottle size you bought, in ml.");
       if (type === "decant") {
         if (!decants.length) return toast.error("Tap the sizes you sell first.");
@@ -189,6 +215,12 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
     return null;
   }
 
+  /** Overrides for sizes that are actually being sold, or null when there are none. */
+  function keptOverrides(): LineOverrides | null {
+    const out = Object.fromEntries(Object.entries(overrides).filter(([ml, v]) => decants.some((d) => String(d.ml) === ml) && Object.keys(v).length));
+    return Object.keys(out).length ? out : null;
+  }
+
   async function submit(keepForNext: boolean) {
     const err = validate();
     if (err) { setError(err); toast.error(err); return; }
@@ -203,14 +235,14 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
       const { ok, failed } = await bulkInsertListings([payload]);
       if (failed.length) throw new Error(failed[0].message);
       if (Number(costTotal) > 0) {
-        await saveCost(ok[0], { cost_total: Number(costTotal), cost_bottle_ml: bottleForCost > 0 ? bottleForCost : null }).catch(() => toast.error("Posted, but the cost could not be saved."));
+        await saveCost(ok[0], { cost_total: Number(costTotal), cost_bottle_ml: bottleForCost > 0 ? bottleForCost : null, ...(recipe && type === "decant" ? { line_overrides: keptOverrides() } : {}) }).catch(() => toast.error("Posted, but the cost could not be saved."));
       }
       qc.invalidateQueries({ queryKey: qk.userListings(userId) });
       qc.invalidateQueries({ queryKey: qk.dashboardListingStats(userId) });
       qc.invalidateQueries({ queryKey: ["seller-costs"] });
       toast.success(keepForNext ? "Posted. Same details kept, add the next photos." : "Posted! It's live now.");
       setImages([]);
-      setCostTotal(""); setCostMl("");
+      setCostTotal(""); setCostMl(""); setOverrides({}); setOpenCosts(null);
       if (!keepForNext) {
         setBrand(""); setSubBrand(""); setName(""); setBottleMl(""); setLeftMl(""); setPrice(""); setDecants([]);
         onPosted?.();
@@ -313,22 +345,43 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
           )}
           {type === "decant" && (
             <div className="space-y-3">
-              <label className="block text-sm font-medium">Your price per ml (৳)
+              {!recipe && <label className="block text-sm font-medium">Your price per ml (৳)
                 <input type="number" inputMode="decimal" min={1} className={`${input} mt-1 sm:w-48`} placeholder="e.g. 120" value={perMl} onChange={(e) => applyRate(n(e.target.value))} />
                 <span className="mt-1 block text-xs font-normal text-gray-500">Fills every size below. Change any price by hand if you like. Saved sizes use your rounding ({settings.round_to}).</span>
-              </label>
+              </label>}
+              {recipe && <p className="text-xs text-gray-500">Prices come from your cost lines. Fill in what you paid under &ldquo;Want to see your profit?&rdquo; below.</p>}
               <p className="text-sm font-medium">Tap the sizes you sell</p>
               <div className="flex flex-wrap gap-2">
-                {DECANT_SIZES.map((s) => <button key={s} type="button" className={chip(decants.some((d) => d.ml === s))} onClick={() => toggleSize(s)}>{s} ml</button>)}
+                {[...new Set([...DECANT_SIZES, ...decants.map((d) => d.ml)])].sort((a, b) => a - b).map((s) => <button key={s} type="button" className={chip(decants.some((d) => d.ml === s))} onClick={() => toggleSize(s)}>{s} ml</button>)}
+                <input type="number" inputMode="numeric" min={1} placeholder="Other ml" aria-label="Other size in ml, then press Enter"
+                  value={otherMl} onChange={(e) => setOtherMl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addOtherSize(); } }} onBlur={addOtherSize}
+                  className="min-h-[44px] w-28 rounded-full border border-black/10 bg-white px-4 text-sm" />
               </div>
               {decants.length > 0 && (
                 <div className="space-y-2">
                   {decants.map((r) => (
-                    <div key={r.ml} className="flex items-center gap-2">
+                    <div key={r.ml} className="space-y-1">
+                    <div className="flex items-center gap-2">
                       <span className="w-16 text-sm font-medium">{r.ml} ml</span>
                       <input type="number" inputMode="numeric" min={1} aria-label={`Price for ${r.ml} ml`} className={`${input} flex-1`} placeholder="Price ৳" value={r.price}
                         onChange={(e) => setDecants((rows) => rows.map((x) => (x.ml === r.ml ? { ...x, price: n(e.target.value) } : x)))} />
                       <span className="w-16 text-right text-xs text-gray-500">{perMlOf(r) ? `৳${perMlOf(r)}/ml` : ""}</span>
+                    </div>
+                    {recipe && recipe.lines.length > 0 && (
+                      <div className="pl-[4.5rem] text-xs">
+                        <button type="button" onClick={() => setOpenCosts(openCosts === r.ml ? null : r.ml)} className="text-gray-500 underline">{openCosts === r.ml ? "Hide costs" : "See / change costs"}</button>
+                        {openCosts === r.ml && (
+                          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {recipe.lines.map((l) => (
+                              <label key={l.id} className="text-gray-600">{l.name} (৳)
+                                <input type="number" inputMode="decimal" min={0} aria-label={`${l.name} for ${r.ml} ml`} className="mt-1 w-full rounded-lg border border-black/10 bg-white px-2 py-1.5 text-sm"
+                                  placeholder={String(lineAmount(l, r.ml))} value={overrides[String(r.ml)]?.[l.id] ?? ""} onChange={(e) => setOverride(r.ml, l.id, e.target.value)} />
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     </div>
                   ))}
                 </div>

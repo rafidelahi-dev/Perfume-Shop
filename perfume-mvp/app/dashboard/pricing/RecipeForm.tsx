@@ -5,54 +5,104 @@ import { DECANT_SIZES, decantCost, recipePrice, type CostRecipe } from "@/lib/pr
 import { formatTaka } from "@/lib/listingUtils";
 
 const box = "rounded-lg border border-black/10 bg-white px-3 py-2 text-sm";
-const EMPTY: CostRecipe = { waste_pct: 0, vials: {}, packaging: 0, margin_type: "pct", margin_value: 15 };
+const SUGGESTED = ["Bottle", "Box", "Wrapping", "Sticker", "Packaging"];
 
-/** Detailed pricing: waste, vial per size, packaging and margin. Calls onSave with a clean recipe. */
+type Row = { id: string; name: string; def: string; sizes: Record<string, string>; whole: boolean };
+const newId = () => `l${Math.random().toString(36).slice(2, 8)}`;
+const blankRow = (name = ""): Row => ({ id: newId(), name, def: "", sizes: {}, whole: false });
+
+/** Detailed pricing: waste, your own cost lines (each can differ per size), and profit. Calls onSave with a clean recipe. */
 export function RecipeForm({ recipe, round, saving, locked, onSave }: { recipe: CostRecipe | null; round: number; saving: boolean; locked: boolean; onSave: (r: CostRecipe) => void }) {
   const [waste, setWaste] = useState("0");
-  const [pack, setPack] = useState("0");
-  const [vials, setVials] = useState<Record<string, string>>({});
+  const [rows, setRows] = useState<Row[]>(() => SUGGESTED.map(blankRow));
+  const [sizes, setSizes] = useState<number[]>([...DECANT_SIZES]);
+  const [extraSize, setExtraSize] = useState("");
   const [mType, setMType] = useState<"pct" | "fixed">("pct");
   const [mVal, setMVal] = useState("15");
+
   useEffect(() => {
-    const r = recipe ?? EMPTY;
-    setWaste(String(r.waste_pct)); setPack(String(r.packaging)); setMType(r.margin_type); setMVal(String(r.margin_value));
-    setVials(Object.fromEntries(Object.entries(r.vials).map(([k, v]) => [k, String(v)])));
+    if (!recipe) return;
+    setWaste(String(recipe.waste_pct)); setMType(recipe.margin_type); setMVal(String(recipe.margin_value));
+    setRows(recipe.lines.map((l) => ({ id: l.id, name: l.name, def: String(l.default), whole: !!l.whole, sizes: Object.fromEntries(Object.entries(l.sizes ?? {}).map(([k, v]) => [k, String(v)])) })));
+    const used = recipe.lines.flatMap((l) => Object.keys(l.sizes ?? {}).map(Number));
+    setSizes([...new Set([...DECANT_SIZES, ...used])].sort((a, b) => a - b));
   }, [recipe]);
 
   const num = (s: string) => (s.trim() === "" ? 0 : Number(s));
+  const setRow = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   const build = (): CostRecipe => ({
-    waste_pct: num(waste), packaging: num(pack), margin_type: mType, margin_value: num(mVal),
-    vials: Object.fromEntries(Object.entries(vials).filter(([, v]) => v.trim() !== "").map(([k, v]) => [k, Number(v)])),
+    waste_pct: num(waste), margin_type: mType, margin_value: num(mVal),
+    lines: rows.filter((r) => r.name.trim()).map((r) => ({
+      id: r.id, name: r.name.trim(), default: num(r.def), ...(r.whole ? { whole: true } : {}),
+      sizes: Object.fromEntries(Object.entries(r.sizes).filter(([, v]) => v.trim() !== "").map(([k, v]) => [k, Number(v)])),
+    })),
   });
   const r = build();
-  const valid = [r.waste_pct, r.packaging, r.margin_value, ...Object.values(r.vials)].every((n) => Number.isFinite(n) && n >= 0) && (mType !== "pct" || r.margin_value <= 500);
+  const amounts = [r.waste_pct, r.margin_value, ...r.lines.flatMap((l) => [l.default, ...Object.values(l.sizes ?? {})])];
+  const valid = amounts.every((x) => Number.isFinite(x) && x >= 0) && r.waste_pct <= 100 && (mType !== "pct" || r.margin_value <= 500);
   const example = valid ? decantCost(r, { cost_total: 3000, cost_bottle_ml: 100 }, 5) : null;
+
+  function addSize() {
+    const v = Number(extraSize);
+    if (v > 0 && Number.isFinite(v)) setSizes((s) => [...new Set([...s, v])].sort((a, b) => a - b));
+    setExtraSize("");
+  }
+  function copyFromPrevious(rowId: string, ml: number) {
+    const i = sizes.indexOf(ml);
+    if (i < 1) return;
+    setRows((rs) => rs.map((x) => (x.id === rowId ? { ...x, sizes: { ...x.sizes, [String(ml)]: x.sizes[String(sizes[i - 1])] ?? x.def } } : x)));
+  }
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (valid) onSave(r); }} className="mt-3">
-      <p className="text-xs text-gray-600">We work out each decant like this: perfume cost (plus what gets wasted) + bottle + packaging, then your profit on top.</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">Wasted when pouring (%)
-          <input type="number" inputMode="decimal" min={0} className={`${box} mt-1 w-full`} value={waste} onChange={(e) => setWaste(e.target.value)} />
-          <span className="text-xs text-gray-500">Example: 10 means 5 ml costs the same as 5.5 ml of perfume.</span>
-        </label>
-        <label className="text-sm">Packaging per sale (৳)
-          <input type="number" inputMode="decimal" min={0} className={`${box} mt-1 w-full`} value={pack} onChange={(e) => setPack(e.target.value)} />
-        </label>
+      <p className="text-xs text-gray-600">
+        Each decant costs: the perfume (plus what you waste) + every cost below + your profit. Fill the <strong>Same for all</strong> column, then type a different amount only for sizes that differ (for example a bigger box for 15 ml). Leave a size blank to use the same amount.
+      </p>
+      <label className="mt-3 block text-sm sm:w-72">Wasted when pouring (%)
+        <input type="number" inputMode="decimal" min={0} max={100} className={`${box} mt-1 w-full`} value={waste} onChange={(e) => setWaste(e.target.value)} />
+        <span className="text-xs text-gray-500">Example: 10 means 5 ml costs the same as 5.5 ml of perfume.</span>
+      </label>
+
+      <div className="mt-4 overflow-x-auto rounded-xl border border-black/10">
+        <table className="w-full min-w-[560px] text-left text-sm">
+          <thead className="bg-[#f8f7f3] text-xs text-gray-500">
+            <tr>
+              <th className="p-2">My cost</th><th className="p-2">Same for all (৳)</th>
+              {sizes.map((ml) => <th key={ml} className="p-2">{ml} ml</th>)}
+              <th className="p-2" title="Also charge this on whole-bottle and partial sales">Bottles</th><th className="p-2"><span className="sr-only">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} className="border-t">
+                <td className="p-2"><input aria-label="Cost name" className={`${box} w-28`} placeholder="e.g. Box" value={row.name} onChange={(e) => setRow(row.id, { name: e.target.value })} /></td>
+                <td className="p-2"><input type="number" inputMode="decimal" min={0} aria-label={`${row.name || "Cost"}, same for all`} className={`${box} w-20`} value={row.def} onChange={(e) => setRow(row.id, { def: e.target.value })} /></td>
+                {sizes.map((ml) => (
+                  <td key={ml} className="p-2">
+                    <input type="number" inputMode="decimal" min={0} aria-label={`${row.name || "Cost"} for ${ml} ml`} placeholder={row.def || "0"} className={`${box} w-16`}
+                      value={row.sizes[String(ml)] ?? ""} onChange={(e) => setRow(row.id, { sizes: { ...row.sizes, [String(ml)]: e.target.value } })}
+                      onDoubleClick={() => copyFromPrevious(row.id, ml)} />
+                  </td>
+                ))}
+                <td className="p-2"><input type="checkbox" aria-label={`Also charge ${row.name || "this cost"} on whole bottles`} checked={row.whole} onChange={(e) => setRow(row.id, { whole: e.target.checked })} /></td>
+                <td className="p-2"><button type="button" aria-label={`Remove ${row.name || "cost"}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== row.id))} className="text-gray-400 hover:text-red-600">✕</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <p className="mt-4 text-sm">Empty bottle cost for each size (৳). Leave blank if you don&apos;t sell that size.</p>
-      <div className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-6">
-        {DECANT_SIZES.map((ml) => (
-          <label key={ml} className="text-xs text-gray-600">{ml} ml
-            <input type="number" inputMode="decimal" min={0} aria-label={`${ml} ml bottle cost`} className={`${box} mt-1 w-full`} value={vials[String(ml)] ?? ""} onChange={(e) => setVials((v) => ({ ...v, [String(ml)]: e.target.value }))} />
-          </label>
-        ))}
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        <button type="button" onClick={() => setRows((rs) => [...rs, blankRow()])} className="rounded-full border border-black/15 px-3 py-1.5 hover:bg-black/5">+ Add a cost</button>
+        <span className="ml-2 text-xs text-gray-500">Other size:</span>
+        <input type="number" inputMode="numeric" min={1} aria-label="Add a size in ml" className={`${box} w-20`} placeholder="ml" value={extraSize} onChange={(e) => setExtraSize(e.target.value)} />
+        <button type="button" onClick={addSize} className="rounded-full border border-black/15 px-3 py-1.5 hover:bg-black/5">Add size</button>
       </div>
+      <p className="mt-1 text-xs text-gray-500">Tip: double-click a size box to copy the amount from the size before it.</p>
+
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-sm">My profit is
           <select className={`${box} mt-1 w-full`} value={mType} onChange={(e) => setMType(e.target.value as "pct" | "fixed")}>
-            <option value="pct">a percent on top of my cost</option>
+            <option value="pct">a percent on top of my total cost</option>
             <option value="fixed">a fixed amount (৳) on every sale</option>
           </select>
         </label>

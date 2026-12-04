@@ -21,29 +21,33 @@ export function decantRowsFromRate(sizes: number[], perMl: number, step = 10) {
     .map((ml) => ({ ml, price: Math.max(step > 1 ? step : 1, roundTo(ml * perMl, step)) }));
 }
 
-export type CostInfo = { cost_total: number; cost_bottle_ml: number | null };
+/** Per-listing overrides of cost lines: size in ml -> line id -> amount. */
+export type LineOverrides = Record<string, Record<string, number>>;
+export type CostInfo = { cost_total: number; cost_bottle_ml: number | null; line_overrides?: LineOverrides | null };
 
-/** Detailed-mode cost recipe: what a decant costs beyond the liquid, and how profit is added. */
-export type CostRecipe = {
-  waste_pct: number;
-  vials: Record<string, number>; // vial/bottle price by size in ml; a missing size costs 0
-  packaging: number; // per sale
-  margin_type: "pct" | "fixed";
-  margin_value: number;
-};
+/** One named extra cost (bottle, box, sticker…). `sizes` overrides `default` for particular ml sizes. */
+export type CostLine = { id: string; name: string; default: number; sizes?: Record<string, number>; whole?: boolean };
 
-/** Cost of selling `ml` of a bottle: liquid (+ waste) + vial + packaging. Null when the bottle size is unknown. */
+/** Detailed-mode cost recipe: waste, extra cost lines, and how profit is added. */
+export type CostRecipe = { waste_pct: number; lines: CostLine[]; margin_type: "pct" | "fixed"; margin_value: number };
+
+/** Amount of a line for a size: this listing's override, else the line's size amount, else its default. */
+export function lineAmount(line: CostLine, ml: number, overrides?: LineOverrides | null): number {
+  return overrides?.[String(ml)]?.[line.id] ?? line.sizes?.[String(ml)] ?? line.default;
+}
+
+/** Cost of selling `ml` of a bottle: liquid (+ waste) + every cost line. Null when the bottle size is unknown. */
 export function decantCost(recipe: CostRecipe, cost: CostInfo, ml: number): number | null {
   if (!(cost.cost_total > 0) || !(cost.cost_bottle_ml && cost.cost_bottle_ml > 0) || !(ml > 0)) return null;
   const liquid = (cost.cost_total / cost.cost_bottle_ml) * ml * (1 + recipe.waste_pct / 100);
-  return liquid + (recipe.vials[String(ml)] ?? 0) + recipe.packaging;
+  return liquid + recipe.lines.reduce((a, l) => a + lineAmount(l, ml, cost.line_overrides), 0);
 }
 
-/** Cost of selling a whole bottle or a partial (prorated by `leftMl` when the bottle size is known) + packaging. */
+/** Cost of a whole bottle or partial (prorated by `leftMl` when the bottle size is known) + lines marked "whole". */
 export function wholeCost(recipe: CostRecipe, cost: CostInfo, leftMl?: number | null): number | null {
   if (!(cost.cost_total > 0)) return null;
   const base = leftMl && cost.cost_bottle_ml && cost.cost_bottle_ml > 0 ? (cost.cost_total / cost.cost_bottle_ml) * leftMl : cost.cost_total;
-  return base + recipe.packaging;
+  return base + recipe.lines.filter((l) => l.whole).reduce((a, l) => a + l.default, 0);
 }
 
 /** Selling price for a total cost: add the margin (% or fixed taka), then round to `step`. */

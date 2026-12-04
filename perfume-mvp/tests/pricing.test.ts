@@ -52,16 +52,24 @@ describe("saleProfit", () => {
   });
 });
 
-import { decantCost, wholeCost, recipePrice, type CostRecipe } from "@/lib/pricing";
+import { decantCost, lineAmount, wholeCost, recipePrice, type CostRecipe } from "@/lib/pricing";
 describe("cost recipe", () => {
   const cost = { cost_total: 3000, cost_bottle_ml: 100 };
-  const r: CostRecipe = { waste_pct: 10, vials: { "5": 40 }, packaging: 10, margin_type: "pct", margin_value: 15 };
+  const r: CostRecipe = { waste_pct: 10, margin_type: "pct", margin_value: 15, lines: [{ id: "bottle", name: "Bottle", default: 0, sizes: { "5": 40 } }, { id: "pack", name: "Packaging", default: 10, whole: true }] };
   const noWaste = { ...r, waste_pct: 0 };
   it("costs a decant: liquid + waste + vial + packaging", () => {
     expect(decantCost(r, cost, 5)).toBeCloseTo(215);
     expect(decantCost(noWaste, cost, 5)).toBe(200);
     expect(decantCost(r, cost, 10)).toBeCloseTo(340); // blank vial = 0
     expect(decantCost(r, { cost_total: 3000, cost_bottle_ml: null }, 5)).toBeNull();
+  });
+  it("a line's size amount beats its default, and a listing override beats both", () => {
+    const box = { id: "box", name: "Box", default: 10, sizes: { "15": 18 } };
+    expect(lineAmount(box, 5)).toBe(10);
+    expect(lineAmount(box, 15)).toBe(18);
+    expect(lineAmount(box, 15, { "15": { box: 25 } })).toBe(25);
+    expect(decantCost(r, { ...cost, line_overrides: { "5": { bottle: 60 } } }, 5)).toBeCloseTo(235);
+    expect(decantCost({ ...r, lines: [] }, cost, 5)).toBeCloseTo(165); // no lines = liquid only
   });
   it("prices from cost with % or fixed margin", () => {
     expect(recipePrice(200, noWaste, 1)).toBe(230);

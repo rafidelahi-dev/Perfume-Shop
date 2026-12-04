@@ -94,20 +94,41 @@ describe("ListingForm", () => {
     await waitFor(() => expect(cost).toHaveBeenCalledWith("new-id", { cost_total: 10000, cost_bottle_ml: 100 }));
   });
 
-  const detailed = { default_margin_pct: 20, round_to: 10, per_ml_rate: null, pricing_mode: "detailed", cost_recipe: { waste_pct: 10, vials: { "5": 40 }, packaging: 10, margin_type: "pct", margin_value: 15 } };
+  const detailed = { default_margin_pct: 20, round_to: 10, per_ml_rate: null, pricing_mode: "detailed", cost_recipe: { waste_pct: 10, margin_type: "pct", margin_value: 15, lines: [{ id: "bottle", name: "Bottle", default: 0, sizes: { "5": 40 } }, { id: "pack", name: "Packaging", default: 10, whole: true }] } };
 
-  it("detailed mode: suggest fills each selected decant size from the recipe", async () => {
+  it("detailed mode: cost entered first, then tapping sizes fills prices from the cost lines", async () => {
     st.settings = detailed;
     const { container } = setup();
     await addPhoto(container);
     await userEvent.click(screen.getByRole("radio", { name: /Decants/ }));
-    await userEvent.click(screen.getByRole("button", { name: "5 ml" }));
-    await userEvent.click(screen.getByRole("button", { name: /Want to see your profit/ }));
-    fireEvent.change(screen.getByLabelText(/What you paid/), { target: { value: "3000" } });
+    fireEvent.change(await screen.findByLabelText(/What you paid/), { target: { value: "3000" } });
     fireEvent.change(screen.getByLabelText(/Bottle size you bought/), { target: { value: "100" } });
-    await waitFor(() => expect(screen.getByRole("button", { name: /Suggest a price \(detailed\)/ })).toBeTruthy());
-    await userEvent.click(screen.getByRole("button", { name: /Suggest a price/ }));
+    await userEvent.click(screen.getByRole("button", { name: "5 ml" }));
     expect((screen.getByLabelText("Price for 5 ml") as HTMLInputElement).value).toBe("250");
+    // any ml size works, and it uses the line defaults (no bottle line for 7 ml): (30*7*1.1 + 10) * 1.15 = 275.4 -> 280
+    const other = screen.getByLabelText(/Other size in ml/);
+    fireEvent.change(other, { target: { value: "7" } });
+    fireEvent.keyDown(other, { key: "Enter" });
+    expect((screen.getByLabelText("Price for 7 ml") as HTMLInputElement).value).toBe("280");
+  });
+
+  it("detailed mode: changing a cost line for one size updates only that size's price and is saved with the listing", async () => {
+    st.settings = detailed;
+    const { container } = setup();
+    await addPhoto(container);
+    await userEvent.type(screen.getByPlaceholderText("Dior"), "Creed");
+    await userEvent.type(screen.getByPlaceholderText("Sauvage"), "Aventus");
+    await userEvent.click(screen.getByRole("radio", { name: /Decants/ }));
+    fireEvent.change(await screen.findByLabelText(/What you paid/), { target: { value: "3000" } });
+    fireEvent.change(screen.getByLabelText(/Bottle size you bought/), { target: { value: "100" } });
+    await userEvent.click(screen.getByRole("button", { name: "5 ml" }));
+    await userEvent.click(screen.getByRole("button", { name: "10 ml" }));
+    await userEvent.click(screen.getAllByRole("button", { name: "See / change costs" })[0]!);
+    fireEvent.change(screen.getByLabelText("Bottle for 5 ml"), { target: { value: "60" } }); // (165+60+10)*1.15 = 270.25 -> 270
+    expect((screen.getByLabelText("Price for 5 ml") as HTMLInputElement).value).toBe("270");
+    expect((screen.getByLabelText("Price for 10 ml") as HTMLInputElement).value).toBe("390"); // (330+10)*1.15 = 391 -> 390
+    await userEvent.click(screen.getByRole("button", { name: "Post listing" }));
+    await waitFor(() => expect(cost).toHaveBeenCalledWith("new-id", { cost_total: 3000, cost_bottle_ml: 100, line_overrides: { "5": { bottle: 60 } } }));
   });
 
   it("detailed mode: no bottle ml means no suggestion and no NaN", async () => {
@@ -116,9 +137,7 @@ describe("ListingForm", () => {
     await addPhoto(container);
     await userEvent.click(screen.getByRole("radio", { name: /Decants/ }));
     await userEvent.click(screen.getByRole("button", { name: "5 ml" }));
-    await userEvent.click(screen.getByRole("button", { name: /Want to see your profit/ }));
-    fireEvent.change(screen.getByLabelText(/What you paid/), { target: { value: "3000" } });
-    await waitFor(() => expect(screen.getByRole("button", { name: /Suggest a price \(detailed\)/ })).toBeTruthy());
+    fireEvent.change(await screen.findByLabelText(/What you paid/), { target: { value: "3000" } });
     await userEvent.click(screen.getByRole("button", { name: /Suggest a price/ }));
     expect((screen.getByLabelText("Price for 5 ml") as HTMLInputElement).value).toBe("");
   });
