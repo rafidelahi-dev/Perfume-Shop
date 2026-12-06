@@ -5,7 +5,8 @@ import { Cormorant_Garamond, Jost, Hind_Siliguri } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
 
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+// Measurement IDs are public. Default is production-only so local dev never pollutes real analytics; the env var still overrides.
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? (process.env.NODE_ENV === "production" ? "G-NECDVV4S4N" : undefined);
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
 const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
