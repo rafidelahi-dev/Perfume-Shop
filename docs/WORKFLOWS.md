@@ -473,6 +473,24 @@ flowchart TD
 
 Only https links are accepted. Email is always shown in the footer. Visitors can read the table; only the superadmin API can change it.
 
+## 13. Landing How-To Videos
+
+```mermaid
+flowchart TD
+  A[Visitor scrolls the home page] --> B[Learn in 30 seconds section]
+  B --> C{Pick a tab}
+  C -->|Sign up| D[Video: create account with phone or email + OTP]
+  C -->|Find a sell post| E[Video: search, filter, compare, message seller]
+  C -->|Post a perfume| F[Video: add one sell post]
+  C -->|Add many at once| G[Video: bulk import]
+  D --> H[Try it now -> /signup]
+  F --> H
+  G --> H
+  E --> I[Browse sell posts -> /perfumes]
+```
+
+Videos load only when the visitor presses play. They are Remotion animations (`npm run video:tutorials`), not recordings of the live site, so re-render them when the sign up, listing form or bulk import screens change.
+
 ## Workflow Changelog
 
 | Date | What changed | Diagram(s) affected |
@@ -485,6 +503,7 @@ Only https links are accepted. Email is always shown in the footer. Visitors can
 | 2026-10-06 | Log in / sign up with no real destination (navbar clicked on "/") now lands on /dashboard; mobile drawer shows dashboard links as a 2-column tile grid | Section 1 (entry point) |
 | 2026-10-06 | /dashboard overview redesigned as a seller business view: hero with asking value, KPIs (live listings, asking value, rating, collection), inventory mix, recent listings, shop-readiness checklist | Section 1 (entry point) |
 | 2026-12-06 | Superadmin "Social links" page manages footer icons (replaces hard-coded placeholders); new public /faq page; footer "Blog & Guides"/"The Journal" unified to "Blog" | Section 12 (new) |
+| 2026-12-06 | Home page "Learn in 30 seconds" section with 4 how-to videos (sign up, find a post, post a perfume, bulk import) | Section 13 (new) |
 
 **When adding a new workflow, role, or decision branch:** add a row here
 with the date and a one-line description, then either extend the
