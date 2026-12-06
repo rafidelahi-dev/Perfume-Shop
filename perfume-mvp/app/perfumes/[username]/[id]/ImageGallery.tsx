@@ -23,12 +23,12 @@ export default function ImageGallery({ images, perfumeName }: Props) {
   return (
     <div className="space-y-3">
       {/* Main image */}
-      <div className="relative rounded-xl overflow-hidden shadow-lg border border-gray-200 bg-gray-50">
+      <div className="relative rounded-2xl overflow-hidden shadow-md border border-black/5 bg-gray-50">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={images[selected]}
           alt={`${perfumeName} — image ${selected + 1}`}
-          className="w-full h-[400px] object-cover"
+          className="h-[340px] w-full object-cover sm:h-[460px]"
         />
 
         {/* Prev / Next arrows — only shown when multiple images */}
@@ -68,7 +68,7 @@ export default function ImageGallery({ images, perfumeName }: Props) {
 
       {/* Thumbnails — all images, clickable */}
       {images.length > 1 && (
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-5 gap-2">
           {images.map((src, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -76,7 +76,7 @@ export default function ImageGallery({ images, perfumeName }: Props) {
               src={src}
               alt={`${perfumeName} thumbnail ${i + 1}`}
               onClick={() => setSelected(i)}
-              className={`rounded-lg object-cover w-full h-20 cursor-pointer transition-all duration-150 ${
+              className={`rounded-lg object-cover w-full h-16 cursor-pointer transition-all duration-150 ${
                 i === selected
                   ? "ring-2 ring-[#d4af37] opacity-100"
                   : "opacity-70 hover:opacity-100"

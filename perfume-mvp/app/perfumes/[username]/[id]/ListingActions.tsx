@@ -9,6 +9,7 @@ import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import { isFollowingSeller, reportListing, setFollowSeller } from "@/lib/queries/engagement";
 
 type Props = {
+  variant: "share" | "follow" | "report";
   listingId: string;
   sellerId: string;
   url: string;
@@ -19,7 +20,7 @@ type Props = {
 const btn =
   "inline-flex min-h-[44px] items-center gap-2 rounded-full border border-black/10 bg-white px-4 text-sm font-medium text-[#1a1a1a] transition hover:border-[#d4af37] hover:bg-[#fffaf0] disabled:opacity-60";
 
-export default function ListingActions({ listingId, sellerId, url, shareText, returnTo }: Props) {
+export default function ListingActions({ variant, listingId, sellerId, url, shareText, returnTo }: Props) {
   const { isAuthenticated } = useAuthProfile();
   const userId = useSessionUserId();
   const [copied, setCopied] = useState(false);
@@ -81,94 +82,58 @@ export default function ListingActions({ listingId, sellerId, url, shareText, re
   const encoded = encodeURIComponent(url);
   const login = (path: string) => `${path}?next=${encodeURIComponent(returnTo)}`;
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Share this post">
-        <a
-          className={btn}
-          target="_blank"
-          rel="noreferrer"
-          href={`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${url}`)}`}
-        >
-          <MessageCircle className="h-4 w-4 text-green-600" aria-hidden="true" /> WhatsApp
+  const icon =
+    "inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white text-gray-600 transition hover:border-[#d4af37] hover:bg-[#fffaf0]";
+
+  if (variant === "share")
+    return (
+      <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label="Share this post">
+        <a className={icon} target="_blank" rel="noreferrer" title="Share on WhatsApp" aria-label="Share on WhatsApp"
+          href={`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${url}`)}`}>
+          <MessageCircle className="h-4 w-4 text-green-600" aria-hidden="true" />
         </a>
-        <a
-          className={btn}
-          target="_blank"
-          rel="noreferrer"
-          href={`https://www.facebook.com/sharer/sharer.php?u=${encoded}`}
-        >
-          <Facebook className="h-4 w-4 text-blue-700" aria-hidden="true" /> Facebook
+        <a className={icon} target="_blank" rel="noreferrer" title="Share on Facebook" aria-label="Share on Facebook"
+          href={`https://www.facebook.com/sharer/sharer.php?u=${encoded}`}>
+          <Facebook className="h-4 w-4 text-blue-700" aria-hidden="true" />
         </a>
-        <button type="button" className={btn} onClick={copyLink}>
+        <button type="button" className={icon} onClick={copyLink} title="Copy link" aria-label="Copy link">
           {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
-          {copied ? "Copied" : "Copy link"}
         </button>
       </div>
+    );
 
-      {!isOwnListing && (
-        <div className="flex flex-wrap items-center gap-2">
-          {isAuthenticated ? (
-            <button type="button" className={btn} onClick={toggleFollow} disabled={busy} aria-pressed={following}>
-              <Heart className={`h-4 w-4 ${following ? "fill-[#d4af37] text-[#d4af37]" : ""}`} aria-hidden="true" />
-              {following ? "Following seller" : "Follow seller"}
-            </button>
-          ) : (
-            <Link className={btn} href={login("/login")}>
-              <Heart className="h-4 w-4" aria-hidden="true" /> Follow seller
-            </Link>
-          )}
+  if (isOwnListing) return null;
 
-          {isAuthenticated ? (
-            <button
-              type="button"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-3 text-sm text-gray-500 hover:text-red-600"
-              onClick={() => setReporting((v) => !v)}
-              aria-expanded={reporting}
-            >
-              <Flag className="h-4 w-4" aria-hidden="true" /> Report this post
-            </button>
-          ) : (
-            <Link
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-3 text-sm text-gray-500 hover:text-red-600"
-              href={login("/login")}
-            >
-              <Flag className="h-4 w-4" aria-hidden="true" /> Report this post
-            </Link>
-          )}
-        </div>
+  if (variant === "follow") {
+    const cls = "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-black/10 px-3 text-xs font-medium text-[#1a1a1a] transition hover:border-[#d4af37] hover:bg-[#fffaf0] disabled:opacity-60";
+    const heart = <Heart className={`h-3.5 w-3.5 ${following ? "fill-[#d4af37] text-[#d4af37]" : ""}`} aria-hidden="true" />;
+    return isAuthenticated ? (
+      <button type="button" className={cls} onClick={toggleFollow} disabled={busy} aria-pressed={following}>{heart}{following ? "Following" : "Follow"}</button>
+    ) : (
+      <Link className={cls} href={login("/login")}>{heart} Follow</Link>
+    );
+  }
+
+  const reportCls = "inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-red-600";
+  return (
+    <div className="relative">
+      {isAuthenticated ? (
+        <button type="button" className={reportCls} onClick={() => setReporting((v) => !v)} aria-expanded={reporting}>
+          <Flag className="h-3.5 w-3.5" aria-hidden="true" /> Report
+        </button>
+      ) : (
+        <Link className={reportCls} href={login("/login")}><Flag className="h-3.5 w-3.5" aria-hidden="true" /> Report</Link>
       )}
-
       {reporting && (
-        <div className="rounded-2xl border border-red-100 bg-red-50/60 p-4">
-          <label htmlFor="report-reason" className="block text-sm font-medium text-[#1a1a1a]">
-            What is wrong with this post?
-          </label>
-          <textarea
-            id="report-reason"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            maxLength={300}
-            rows={3}
+        <div className="absolute bottom-full right-0 z-10 mb-2 w-72 rounded-2xl border border-red-100 bg-white p-4 shadow-xl">
+          <label htmlFor="report-reason" className="block text-sm font-medium text-[#1a1a1a]">What is wrong with this post?</label>
+          <textarea id="report-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={3}
             placeholder="Fake photos, wrong price, seller unreachable, already sold…"
-            className="mt-2 w-full rounded-xl border border-black/10 bg-white p-3 text-sm outline-none focus:border-[#d4af37]"
-          />
+            className="mt-2 w-full rounded-xl border border-black/10 bg-white p-3 text-sm outline-none focus:border-[#d4af37]" />
           <div className="mt-2 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={submitReport}
-              disabled={busy || !reason.trim()}
-              className="min-h-[44px] rounded-full bg-red-600 px-5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-            >
-              Send report
-            </button>
-            <button
-              type="button"
-              onClick={() => setReporting(false)}
-              className="min-h-[44px] rounded-full px-4 text-sm text-gray-600 hover:bg-white"
-            >
-              Cancel
-            </button>
+            <button type="button" onClick={submitReport} disabled={busy || !reason.trim()}
+              className="min-h-[40px] rounded-full bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">Send report</button>
+            <button type="button" onClick={() => setReporting(false)} className="min-h-[40px] rounded-full px-3 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
           </div>
         </div>
       )}

@@ -247,8 +247,8 @@ export default async function ListingDetailPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema) }} />
       <Header />
-      <main className="mx-auto max-w-6xl px-4 pb-12 pt-24">
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+      <main className="mx-auto max-w-6xl px-4 pb-12 pt-20 sm:pt-24">
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-10">
           
           {/* 1. Images Section (Left Column) */}
           <div className="lg:sticky lg:top-24">
@@ -265,8 +265,8 @@ export default async function ListingDetailPage({ params }: Props) {
           </div>
 
           {/* 2. Content & Seller Section (Right Column) */}
-          <div className="space-y-6">
-            
+          <div className="space-y-5">
+
             {isSold && (
               <div role="status" className="rounded-xl border border-gray-300 bg-gray-900 px-5 py-4 text-white">
                 <p className="font-semibold">This one is sold.</p>
@@ -283,152 +283,118 @@ export default async function ListingDetailPage({ params }: Props) {
               </div>
             )}
 
-            {/* Listing Details */}
-            <div className="p-6 bg-white rounded-xl shadow-md border border-gray-100 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <h1 className="text-3xl font-extrabold text-gray-900 leading-tight">
-                    {listing.brand}
-                  </h1>
-                  {listing.sub_brand && (
-                    <span className="text-lg font-medium text-gray-500">
-                      — {listing.sub_brand}
-                    </span>
-                  )}
-                </div>
-                <span className={`text-sm font-semibold px-3 py-1 rounded-full ${isDecant ? "bg-indigo-100 text-indigo-800" : "bg-teal-100 text-teal-800"}`}>
-                  {(listing.type ?? "").toUpperCase()}
-                </span>
+            {/* Title block: perfume name leads, brand is the small label above it */}
+            <div>
+              <div className="flex items-start justify-between gap-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8a6512]">
+                  {listing.brand}{listing.sub_brand ? ` · ${listing.sub_brand}` : ""}
+                </p>
+                <ListingActions variant="share" listingId={listing.id} sellerId={profile.id} url={pageUrl} shareText={shareText} returnTo={`/perfumes/${username}/${id}`} />
               </div>
-              
-              <p className="text-xl text-gray-700 font-light">{listing.perfume_name}</p>
-              <p className="border-b pb-4 text-sm text-gray-500">
-                {typeLabel(listing.type)}
-                {listing.type === "partial" && listing.partial_left_ml ? ` · ${listing.partial_left_ml} ml left` : ""}
-                {listing.type === "intact" && listing.bottle_size_ml ? ` · ${listing.bottle_size_ml} ml` : ""}
-                {posted ? ` · Posted ${posted}` : ""}
-              </p>
+              <h1 className="mt-1.5 font-serif text-3xl font-semibold leading-tight text-[#1a1a1a] sm:text-4xl">{listing.perfume_name}</h1>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-gray-600">
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isDecant ? "bg-indigo-100 text-indigo-800" : "bg-teal-100 text-teal-800"}`}>{typeLabel(listing.type)}</span>
+                {listing.type === "partial" && listing.partial_left_ml ? <span>{listing.partial_left_ml} ml left</span> : null}
+                {listing.type === "intact" && listing.bottle_size_ml ? <span>{listing.bottle_size_ml} ml</span> : null}
+                {posted ? <span className="text-gray-400">· Posted {posted}</span> : null}
+              </div>
+            </div>
 
-              <div className="pt-2">
-                <span className="text-4xl font-black text-[#d4af37]">
-                  {Number.isFinite(priceToShow) ? `TK${priceToShow.toFixed(2)}` : "Price on Contact"}
+            {/* Price + sizes */}
+            <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-4xl font-bold tracking-tight text-[#1a1a1a]">
+                  {Number.isFinite(priceToShow) ? `৳${priceToShow.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : "Price on contact"}
                 </span>
                 {isDecant && listing.min_price != null && (
-                  <span className="ml-3 text-sm text-gray-500">
-                    {listing.min_price === listing.price ? "Fixed Decant Price" : "Starting Price"}
-                  </span>
+                  <span className="text-sm text-gray-500">{listing.min_price === listing.price ? "fixed decant price" : "starting price"}</span>
                 )}
                 {ppm != null && (
-                  <p className="mt-1 text-sm text-[#8a6d00]">
-                    {isDecant ? "As low as" : "About"} ৳{ppm.toFixed(0)} per ml
-                  </p>
+                  <span className="text-sm font-medium text-[#8a6512]">{isDecant ? "from" : "about"} ৳{ppm.toFixed(0)} / ml</span>
                 )}
               </div>
-              
               {isDecant && Array.isArray(listing.decant_options) && listing.decant_options.length > 0 && (
-                <div className="pt-4 border-t mt-4">
-                  <h3 className="text-base font-semibold text-gray-700 mb-2">Available Decant Sizes:</h3>
-                  {/* DecantOptions component is assumed to handle the display of sizes/prices */}
+                <div className="mt-4 border-t border-black/5 pt-4">
+                  <h3 className="mb-2 text-sm font-semibold text-gray-700">Sizes</h3>
                   <DecantOptions options={listing.decant_options} maxInline={4} />
                 </div>
               )}
             </div>
 
-            {/* Seller Card & Contact Options */}
-            <div className="p-6 bg-white rounded-xl shadow-lg border border-gray-200">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Meet the Seller</h3>
-              
-              <div className="flex items-center gap-4 border-b pb-4 mb-4">
+            {/* Seller + contact: the one place to act */}
+            <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+              <div className="flex items-start gap-4">
                 {profile.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={profile.avatar_url} alt={profile.display_name ?? profile.username}
-                    className="h-16 w-16 rounded-full object-cover ring-2 ring-[#d4af37]/50" />
+                    className="h-14 w-14 rounded-full object-cover ring-2 ring-[#d4af37]/50" />
                 ) : (
-                  <div className="h-16 w-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-bold text-xl">
-                    {profile.display_name?.charAt(0).toUpperCase() ?? profile.username.charAt(0).toUpperCase()}
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gray-200 text-lg font-bold text-gray-500">
+                    {(profile.display_name ?? profile.username).charAt(0).toUpperCase()}
                   </div>
                 )}
-                <div>
-                  <div className="flex items-center gap-1.5 text-lg font-bold text-gray-900">
-                    {profile.display_name ?? profile.username}
-                    {profile.phone_verified && (
-                      <BadgeCheck className="h-5 w-5 text-[#8a6d00]" aria-label="Phone verified" />
-                    )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-lg font-semibold text-gray-900">
+                    <Link href={`/perfumes/${profile.username}`} className="truncate hover:text-[#8a6512]">{profile.display_name ?? profile.username}</Link>
+                    {profile.phone_verified && <BadgeCheck className="h-5 w-5 shrink-0 text-[#8a6d00]" aria-label="Phone verified" />}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
                     <SellerRatingBadge avg={sellerRatingAvg} count={sellerRatingCount} />
-                    {profile.phone_verified && <span className="font-medium text-[#8a6d00]">Phone verified</span>}
                     {typeof sellerPostCount === "number" && (
-                      <span className="inline-flex items-center gap-1">
-                        <Package className="h-3.5 w-3.5" aria-hidden="true" /> {sellerPostCount} sell post{sellerPostCount === 1 ? "" : "s"}
-                      </span>
+                      <span className="inline-flex items-center gap-1"><Package className="h-3.5 w-3.5" aria-hidden="true" /> {sellerPostCount} sell post{sellerPostCount === 1 ? "" : "s"}</span>
                     )}
                     {memberSince && (
-                      <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> Member since {memberSince}
-                      </span>
+                      <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> Since {memberSince}</span>
                     )}
                   </div>
-                  {profile.bio && <div className="text-sm text-gray-500 italic max-w-sm">{profile.bio}</div>}
-                  <a href={`/perfumes/${profile.username}`} className="text-sm text-blue-600 hover:text-blue-800 transition duration-150">
-                    View Other Listings &rarr;
-                  </a>
+                  {profile.bio && <p className="mt-1 line-clamp-2 text-sm italic text-gray-500">{profile.bio}</p>}
                 </div>
+                <ListingActions variant="follow" listingId={listing.id} sellerId={profile.id} url={pageUrl} shareText={shareText} returnTo={`/perfumes/${username}/${id}`} />
               </div>
 
-
-              {/* Contact buttons: using modern icons and better spacing */}
-              <div className="mt-4 flex flex-wrap gap-3">
-                {profile.whatsapp_number && (
-                  <a
-                    href={`https://wa.me/${profile.whatsapp_number}`}
-                    target="_blank" rel="noreferrer"
-                    className="flex items-center bg-green-500 text-white px-4 py-2 text-sm font-medium rounded-lg hover:bg-green-600 transition shadow-md"
-                  >
-                    <MessageCircle className="w-4 h-4 mr-2" /> WhatsApp
-                  </a>
-                )}
-                {profile.messenger_link && (
-                  <a href={profile.messenger_link} target="_blank" rel="noreferrer"
-                    className="flex items-center bg-blue-500 text-white px-4 py-2 text-sm font-medium rounded-lg hover:bg-blue-600 transition shadow-md">
-                    <MessageCircle className="w-4 h-4 mr-2" /> Messenger
-                  </a>
-                )}
-                {profile.facebook_link && (
-                  <a
-                    href={profile.facebook_link}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center bg-blue-700 text-white px-4 py-2 text-sm font-medium rounded-lg hover:bg-blue-800 transition shadow-md"
-                  >
-                    <Facebook className="w-4 h-4 mr-2" /> Facebook
-                  </a>
-                )}
-                {profile.contact_number && (
-                  <a href={`tel:${profile.contact_number}`}
-                    className="flex items-center bg-gray-800 text-white px-4 py-2 text-sm font-medium rounded-lg hover:bg-gray-900 transition shadow-md">
-                    <Phone className="w-4 h-4 mr-2" /> Call
-                  </a>
-                )}
-              </div>
-
-              {/* Warning/Safety Notice */}
-              {!hasAnyContact && (
-                <div className="mt-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-lg">
-                  <p className="font-bold">Caution:</p>
-                  <p className="text-sm">This seller hasn’t added any verifiable contact details yet. Please be cautious and avoid making commitments without proper verification. We recommend using a platform that provides seller verification.</p>
+              {hasAnyContact && (
+                <div className="mt-5 border-t border-black/5 pt-4">
+                  <p className="mb-2 text-sm font-semibold text-gray-700">Contact {(profile.display_name ?? profile.username).split(" ")[0]}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {profile.whatsapp_number && (
+                      <a href={`https://wa.me/${profile.whatsapp_number}`} target="_blank" rel="noreferrer"
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1fb857] sm:flex-none">
+                        <MessageCircle className="h-4 w-4" /> WhatsApp
+                      </a>
+                    )}
+                    {profile.messenger_link && (
+                      <a href={profile.messenger_link} target="_blank" rel="noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-black/10 px-4 text-sm font-medium text-gray-800 transition hover:border-[#d4af37] hover:bg-[#fffaf0]">
+                        <MessageCircle className="h-4 w-4 text-blue-500" /> Messenger
+                      </a>
+                    )}
+                    {profile.facebook_link && (
+                      <a href={profile.facebook_link} target="_blank" rel="noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-black/10 px-4 text-sm font-medium text-gray-800 transition hover:border-[#d4af37] hover:bg-[#fffaf0]">
+                        <Facebook className="h-4 w-4 text-blue-700" /> Facebook
+                      </a>
+                    )}
+                    {profile.contact_number && (
+                      <a href={`tel:${profile.contact_number}`}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-black/10 px-4 text-sm font-medium text-gray-800 transition hover:border-[#d4af37] hover:bg-[#fffaf0]">
+                        <Phone className="h-4 w-4" /> Call
+                      </a>
+                    )}
+                  </div>
                 </div>
               )}
-            </div>
 
-            <div className="p-6 bg-white rounded-xl shadow-sm border border-gray-100">
-              <ListingActions
-                listingId={listing.id}
-                sellerId={profile.id}
-                url={pageUrl}
-                shareText={shareText}
-                returnTo={`/perfumes/${username}/${id}`}
-              />
+              {!hasAnyContact && (
+                <div className="mt-5 rounded-lg border-l-4 border-red-500 bg-red-50 p-4 text-red-700">
+                  <p className="font-bold">Caution:</p>
+                  <p className="text-sm">This seller hasn&apos;t added any verifiable contact details yet. Please be cautious and avoid making commitments without proper verification.</p>
+                </div>
+              )}
+
+              <div className="mt-3 flex items-center justify-between border-t border-black/5 pt-3">
+                <Link href={`/perfumes/${profile.username}`} className="text-sm font-medium text-[#8a6512] hover:underline">See all {profile.display_name ?? profile.username}&apos;s posts &rarr;</Link>
+                <ListingActions variant="report" listingId={listing.id} sellerId={profile.id} url={pageUrl} shareText={shareText} returnTo={`/perfumes/${username}/${id}`} />
+              </div>
             </div>
 
           </div>
