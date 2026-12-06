@@ -62,9 +62,6 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
-  icons: {
-    icon: "/favicon.ico",
-  },
   ...((GOOGLE_SITE_VERIFICATION || BING_SITE_VERIFICATION) && {
     verification: {
       ...(GOOGLE_SITE_VERIFICATION && { google: GOOGLE_SITE_VERIFICATION }),
