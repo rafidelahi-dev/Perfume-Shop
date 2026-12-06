@@ -3,6 +3,7 @@
 import Link from "next/link";
 import CardImage from "./CardImage";
 import DecantOptions from "./DecantOptions";
+import DecantDial from "./DecantDial";
 import { supabase } from "@/lib/supabaseClient";
 import { BadgeCheck } from "lucide-react";
 import type { PerfumeListing } from "@/types/perfume";
@@ -14,6 +15,9 @@ type PerfumeGridProps = {
  isLoading: boolean;
   error: unknown | null;
 };
+
+// Switch to false to go back to the old "5 ml • TK335" chips instead of the slide-to-pick dial.
+const DECANT_DIAL = true;
 
 // ✅ Use min_price for decants; otherwise normal price
 function effectivePrice(p: PerfumeListing) {
@@ -110,15 +114,17 @@ export default function PerfumeGrid({
 
         return (
           <li key={p.id}>
-            <Link
-              href={`/perfumes/${p?.profiles?.username}/${p.id}`}
-              prefetch={false}
-              onClick={() => registerPerfumeClick(p.perfume_id)}
-              // Card Styling
-              className={`block group rounded-2xl border border-black/5 bg-white shadow-sm overflow-hidden transition-all duration-300 hover:shadow-xl hover:border-[#d4af37]/30 ${sold ? "opacity-70" : ""}`}
-            >
+            <div className={`relative block group rounded-2xl border border-black/5 bg-white shadow-sm overflow-hidden transition-all duration-300 hover:shadow-xl hover:border-[#d4af37]/30 ${sold ? "opacity-70" : ""}`}>
+              {/* stretched link: the whole card opens the post, except the dial which sits above it */}
+              <Link
+                href={`/perfumes/${p?.profiles?.username}/${p.id}`}
+                prefetch={false}
+                onClick={() => registerPerfumeClick(p.perfume_id)}
+                aria-label={`${p.brand ?? ""} ${p.perfume_name ?? ""}`.trim()}
+                className="absolute inset-0 z-10 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d4af37]"
+              />
               {/* ---------------- Image ---------------- */}
-              <div className="aspect-[3/4] relative bg-[#f9f6ef] overflow-hidden">
+              <div className="aspect-[3/4] relative bg-[#f9f6ef] overflow-hidden pointer-events-none">
                 <CardImage
                   images={Array.isArray(p.images) ? p.images : []}
                   alt={p.perfume_name || "Perfume"}
@@ -139,46 +145,38 @@ export default function PerfumeGrid({
               </div>
 
               {/* ---------------- Content ---------------- */}
-              <div className="p-4">
+              <div className="p-4 pointer-events-none">
                 {/* Brand */}
                 <p className="text-xs uppercase tracking-wider font-medium text-gray-500 truncate mb-1">
                   {p.brand} {p.sub_brand && <span className="text-[#d4af37]"> • </span>} {p.sub_brand}
                 </p>
 
                 {/* Perfume Name - Serif Font */}
-                <h3 className="text-lg font-serif font-semibold text-[#1a1a1a] truncate group-hover:text-[#d4af37] transition">
+                <h3 className="text-xl font-serif font-semibold leading-tight text-[#1a1a1a] truncate group-hover:text-[#d4af37] transition">
                   {p.perfume_name}
                 </h3>
 
                 {/* Price & Type */}
-                <div className="mt-2">
-                  <p className="text-[#1a1a1a] font-bold text-lg">
-                    {Number.isFinite(priceToShow)
-                      ? `TK${priceToShow.toFixed(2)}`
-                      : "—"}
-                  </p>
-                  
-                  {ppm != null && !sold && (
-                    <p className="text-xs text-[#8a6d00]">≈ ৳{ppm.toFixed(0)}/ml</p>
-                  )}
-
-                  {/* The badge for Intact/Partial */}
-                  {badge && (p.type ?? "").toLowerCase() !== "decant" && (
-                    <span className="mt-1 inline-block text-[11px] rounded-full bg-[#f9f6ef] border border-gray-100 px-2.5 py-0.5 text-[#555] font-medium">
-                      {badge}
-                    </span>
-                  )}
-                  
-                  {/* Decant Options component */}
-                  {(p.type ?? "").toLowerCase() === "decant" &&
-                    Array.isArray(p.decant_options) &&
-                    p.decant_options.length > 0 && (
-                      <DecantOptions
-                        options={p.decant_options}
-                        maxInline={3}
-                      />
-                    )}
-                </div>
+                {(() => {
+                  const isDecant = (p.type ?? "").toLowerCase() === "decant";
+                  const dialOpts = (Array.isArray(p.decant_options) ? p.decant_options : [])
+                    .filter((o) => o && Number(o.ml) > 0 && Number(o.price) > 0)
+                    .map((o) => ({ ml: Number(o.ml), price: Number(o.price) }));
+                  if (DECANT_DIAL && isDecant && !sold && dialOpts.length > 0) return <DecantDial options={dialOpts} />;
+                  return (
+                    <div className="mt-2">
+                      <p className="text-[#1a1a1a] font-bold text-lg tabular-nums">
+                        {Number.isFinite(priceToShow) ? `৳${priceToShow.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : "—"}
+                      </p>
+                      {/* per-ml only for partials and decants (never a full bottle); pricePerMl already returns null for intact */}
+                      {ppm != null && !sold && <p className="text-xs text-[#8a6d00]">≈ ৳{ppm.toFixed(0)}/ml</p>}
+                      {badge && !isDecant && (
+                        <span className="mt-1 inline-block text-[11px] rounded-full bg-[#f9f6ef] border border-gray-100 px-2.5 py-0.5 text-[#555] font-medium">{badge}</span>
+                      )}
+                      {isDecant && dialOpts.length > 0 && <DecantOptions options={dialOpts} maxInline={3} />}
+                    </div>
+                  );
+                })()}
 
                 {/* Seller Info */}
                 {p.profiles && (
@@ -195,7 +193,7 @@ export default function PerfumeGrid({
                   </p>
                 )}
               </div>
-            </Link>
+            </div>
           </li>
         );
       })}
