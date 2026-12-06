@@ -9,6 +9,7 @@ import TrendingSection from "@/components/TrendingSection";
 import HeroVideo from "@/components/HeroVideo";
 import HeroIntro from "@/components/motion/HeroIntro";
 import HowItWorks from "@/components/HowItWorks";
+import HowToVideos from "@/components/HowToVideos";
 import BrandMarquee from "@/components/BrandMarquee";
 import LatestArticles from "@/components/LatestArticles";
 import JustDropped from "@/components/JustDropped";
@@ -121,6 +122,7 @@ export default async function Home() {
       </section>
 
       <HowItWorks />
+      <HowToVideos />
 
       {/* Freshest sell posts, so phone visitors see real stock under the banner */}
       <JustDropped />
