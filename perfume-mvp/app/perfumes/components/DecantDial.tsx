@@ -24,10 +24,27 @@ export default function DecantDial({ options }: { options: DialOption[] }) {
   const drag = useRef<{ y: number; start: number; moved: boolean } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const lastTick = useRef(0);
+  const [dragging, setDragging] = useState(false);
+  const [mounted, setMounted] = useState(false); // wheel stays in the DOM briefly so it can fade out
+  const [entered, setEntered] = useState(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const live = frac ?? idx;
   const shown = opts[Math.max(0, Math.min(n - 1, Math.round(live)))];
   const open = frac !== null || sticky;
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      const r = requestAnimationFrame(() => setEntered(true));
+      return () => cancelAnimationFrame(r);
+    }
+    setEntered(false);
+    const t = setTimeout(() => setMounted(false), 220);
+    return () => clearTimeout(t);
+  }, [open]);
+
+  useEffect(() => () => clearTimeout(settleTimer.current), []);
 
   useEffect(() => {
     if (!sticky) return;
@@ -38,7 +55,16 @@ export default function DecantDial({ options }: { options: DialOption[] }) {
 
   const clamp = (v: number) => Math.max(0, Math.min(n - 1, v));
 
+  /** Glide the wheel onto size `r`, then commit it and close. */
+  function settleTo(r: number) {
+    setDragging(false);
+    setFrac(r);
+    clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => { setIdx(r); setFrac(null); setSticky(false); }, 260);
+  }
+
   function down(e: React.PointerEvent) {
+    clearTimeout(settleTimer.current);
     drag.current = { y: e.clientY, start: idx, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -48,6 +74,7 @@ export default function DecantDial({ options }: { options: DialOption[] }) {
     const dy = d.y - e.clientY; // thumb up => later (bigger) sizes, like scrolling a list
     if (!d.moved && Math.abs(dy) < MOVE_THRESHOLD) return;
     d.moved = true;
+    setDragging(true);
     const f = clamp(d.start + dy / ROW);
     setFrac(f);
     const r = Math.round(f);
@@ -57,18 +84,12 @@ export default function DecantDial({ options }: { options: DialOption[] }) {
     const d = drag.current;
     drag.current = null;
     if (!d) return;
-    if (d.moved && frac !== null) {
-      setIdx(Math.round(frac));
-      setFrac(null);
-      setSticky(false);
-      return;
-    }
+    if (d.moved && frac !== null) { settleTo(Math.round(frac)); return; }
     if (!sticky) { setSticky(true); return; }
     // tap while the wheel is open: pick the row under the finger (wheel centre = pill centre)
     const rect = root.current!.getBoundingClientRect();
     const rows = Math.round((e.clientY - (rect.top + rect.height / 2)) / ROW);
-    setIdx(clamp(idx + rows));
-    setSticky(false);
+    settleTo(clamp(idx + rows));
   }
   function key(e: React.KeyboardEvent) {
     if (e.key === "ArrowUp" || e.key === "ArrowRight") { e.preventDefault(); setIdx((i) => clamp(i + 1)); }
@@ -99,19 +120,22 @@ export default function DecantDial({ options }: { options: DialOption[] }) {
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
-            onPointerCancel={() => { drag.current = null; setFrac(null); }}
+            onPointerCancel={() => { drag.current = null; setDragging(false); setFrac(null); }}
             onKeyDown={key}
             onContextMenu={(e) => e.preventDefault()}
             className="pointer-events-auto relative mt-2 select-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#d4af37]"
             style={{ height: ROW, touchAction: "none", WebkitTouchCallout: "none", cursor: "ns-resize" }}
           >
             <div className="flex h-full items-center justify-between rounded-full border border-[#d4af37]/60 bg-[#fffaf2] pl-4 pr-3 text-sm font-semibold text-[#6b5600]">
-              <span className="tabular-nums">{shown.ml} ml</span>
+              <span key={shown.ml} className="price-pop tabular-nums">{shown.ml} ml</span>
               <ChevronsUpDown className="h-4 w-4 text-[#d4af37]" aria-hidden="true" />
             </div>
 
-            {open && (
-              <div className="absolute inset-x-0 z-30 overflow-hidden rounded-2xl border border-[#d4af37]/50 bg-[#1a1a1a]/95 shadow-2xl backdrop-blur" style={{ top: -ROW, height: ROW * 3 }}>
+            {mounted && (
+              <div
+                className="absolute inset-x-0 z-30 overflow-hidden rounded-2xl border border-[#d4af37]/50 bg-[#1a1a1a]/95 shadow-2xl backdrop-blur"
+                style={{ top: -ROW, height: ROW * 3, opacity: entered ? 1 : 0, transform: entered ? "scale(1)" : "scale(.92)", transformOrigin: "center", transition: "opacity .2s ease-out, transform .22s cubic-bezier(.22,1,.36,1)" }}
+              >
                 <div className="pointer-events-none absolute inset-x-1.5 rounded-xl border border-[#d4af37]/70 bg-[#d4af37]/10" style={{ top: ROW, height: ROW }} />
                 {opts.map((o, i) => {
                   const d = i - live;
@@ -127,7 +151,7 @@ export default function DecantDial({ options }: { options: DialOption[] }) {
                         opacity: Math.max(0.15, 1 - a * 0.55),
                         transform: `scale(${1 - Math.min(0.3, a * 0.16)})`,
                         color: a < 0.5 ? "#f3dc8a" : "#ffffff",
-                        transition: frac === null ? "all .18s ease-out" : "none",
+                        transition: dragging ? "none" : "top .24s cubic-bezier(.22,1,.36,1), opacity .24s ease-out, transform .24s cubic-bezier(.22,1,.36,1), color .2s",
                       }}
                     >
                       <span>{o.ml} ml</span>
