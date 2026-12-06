@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import HeroCarousel from "@/components/HeroCarousel";
 
 type NavConn = { saveData?: boolean; effectiveType?: string; type?: string };
 
 /**
- * Remotion hero loop (public/videos/hero.*) plays on Wi-Fi/ethernet only. Mobile data, Save-Data and
- * reduced-motion get the static poster (one ~30KB image) so BD visitors on cellular never pay for video.
+ * Remotion hero loop (public/videos/hero.*) plays on Wi-Fi/ethernet only. Everyone else gets the image
+ * shuffle (HeroCarousel, loads one slide at a time) so there is always motion; only Save-Data and
+ * reduced-motion get the single static poster (~30KB).
  * shortcut: iOS/Firefox hide connection.type, so touch devices without it count as cellular; desktops (fine pointer) count as Wi-Fi unless the API says slow.
  */
 export default function HeroVideo() {
-  const [mode, setMode] = useState<"poster" | "video">("poster");
+  const [mode, setMode] = useState<"poster" | "video" | "shuffle">("shuffle");
 
   useEffect(() => {
     const c = (navigator as Navigator & { connection?: NavConn }).connection;
@@ -18,8 +20,10 @@ export default function HeroVideo() {
     const desktop = window.matchMedia("(pointer: fine)").matches;
     const slow = c?.effectiveType ? /^(slow-2g|2g|3g)$/.test(c.effectiveType) : false;
     const onWifi = c?.type ? c.type === "wifi" || c.type === "ethernet" : desktop && !slow;
-    setMode(onWifi && !c?.saveData && !reduced ? "video" : "poster");
+    setMode(reduced || c?.saveData ? "poster" : onWifi ? "video" : "shuffle");
   }, []);
+
+  if (mode === "shuffle") return <HeroCarousel />;
 
   return (
     <div className="absolute inset-0 z-0">
