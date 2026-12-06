@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
-import { Users, List, FileText, Droplet, MessageSquare, Leaf, Menu, X, LogOut, Mail } from 'lucide-react'
+import { Users, List, FileText, Droplet, MessageSquare, Leaf, Menu, X, LogOut, Mail, Share2 } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
 import { withTimeout } from '@/lib/queries/auth'
 import { useAdminSellers, useAdminReviews } from '@/lib/queries/admin'
@@ -18,6 +18,7 @@ const NAV = [
   { href: '/superadmin/perfumes', label: 'Perfumes', icon: Droplet },
   { href: '/superadmin/notes',    label: 'Notes',    icon: Leaf },
   { href: '/superadmin/reminders', label: 'Seller reminders', icon: Mail },
+  { href: '/superadmin/socials', label: 'Social links', icon: Share2 },
 ]
 
 export default function AdminSidebar() {

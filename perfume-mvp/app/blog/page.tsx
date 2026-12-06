@@ -63,7 +63,7 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
       <main className="min-h-screen bg-[#fdfbf7] pt-28 pb-20 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-10">
-            <p className="text-xs uppercase tracking-widest text-[#d4af37] font-semibold mb-2">Journal</p>
+            <p className="text-xs uppercase tracking-widest text-[#d4af37] font-semibold mb-2">Blog</p>
             <h1 className="text-4xl font-serif font-bold text-[#1a1a1a]">Fragrance Blog</h1>
           </div>
 
