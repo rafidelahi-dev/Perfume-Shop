@@ -160,7 +160,7 @@ export default function Header({
                 priority
               />
             </div>
-            <span className={`font-serif font-bold text-xl tracking-tight transition-opacity duration-300 ${scrolled ? 'opacity-100' : 'opacity-0 md:opacity-100'}`}>
+            <span className={`font-serif font-bold text-2xl tracking-tight transition-opacity duration-300 ${scrolled ? 'opacity-100' : 'opacity-0 md:opacity-100'}`}>
               Cloud<span className="text-[#d4af37]">Perfume</span>
             </span>
           </Link>

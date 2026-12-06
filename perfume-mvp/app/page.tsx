@@ -100,7 +100,7 @@ export default async function Home() {
             <span className="block mt-2 font-serif italic text-[#d4af37] drop-shadow-sm">Signature Scent</span>
           </h1>
 
-          <p data-hero className="mt-2 text-lg sm:text-xl text-[#111] max-w-2xl mx-auto leading-relaxed font-light">
+          <p data-hero className="mt-2 text-lg sm:text-xl text-[#111] max-w-2xl mx-auto leading-relaxed font-normal">
             {"Bangladesh's first community driven marketplace. Every sell post in one place: decants, partials and full bottles. Know what's worth your money and compare real prices."}
           </p>
 

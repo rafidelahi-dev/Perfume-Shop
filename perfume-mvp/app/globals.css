@@ -6,9 +6,18 @@
 html, body {
   height: 100%;
   color: #1a1a1a;             /* deep charcoal */
-  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Inter, Roboto, "Helvetica Neue", Arial;
+  font-family: var(--font-body), var(--font-bn), system-ui, sans-serif;
 }
 
+
+/* Page titles share one display face; utility classes (font-sans etc.) still override. */
+@layer base {
+  h1, h2 { font-family: var(--font-display), var(--font-bn), Georgia, serif; letter-spacing: -0.01em; }
+}
+
+/* Brief lift when a number changes (decant dial price) */
+@keyframes pricePop { from { opacity: .35; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.price-pop { animation: pricePop .18s ease-out; }
 
 /* your global styles here */
 :root {

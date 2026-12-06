@@ -1,6 +1,7 @@
 // app/layout.tsx
 import type { Metadata } from "next";
 import Script from "next/script";
+import { Cormorant_Garamond, Jost, Hind_Siliguri } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
 
@@ -70,9 +71,14 @@ export const metadata: Metadata = {
   }),
 };
 
+// Display serif for headings/prices-as-titles, geometric sans for UI text, Hind Siliguri only loads when Bangla text appears.
+const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], style: ["normal", "italic"], variable: "--font-display", display: "swap" });
+const body = Jost({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const bangla = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "500", "600", "700"], variable: "--font-bn", display: "swap" });
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="scroll-smooth selection:bg-[#d4af37] selection:text-white">
+    <html lang="en" className={`${display.variable} ${body.variable} ${bangla.variable} scroll-smooth selection:bg-[#d4af37] selection:text-white`}>
       {GTM_ID && (
         <Script id="gtm" strategy="beforeInteractive">
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
