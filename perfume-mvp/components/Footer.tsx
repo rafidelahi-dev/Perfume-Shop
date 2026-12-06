@@ -1,8 +1,7 @@
 // components/Footer.tsx
 import React from 'react'
 import Link from 'next/link'
-import { Facebook, Instagram, Mail } from 'lucide-react'
-import { SOCIAL_LINKS, SUPPORT_EMAIL } from '@/lib/site'
+import FooterSocials from '@/components/FooterSocials'
 
 const Footer = () => {
   const currentYear = new Date().getFullYear()
@@ -12,6 +11,7 @@ const Footer = () => {
   ]
 
   const customerServiceLinks = [
+    { href: '/faq', label: 'FAQ' },
     { href: '/help-center', label: 'Help Center' },
     { href: '/contact-us', label: 'Contact Us' }
   ]
@@ -20,12 +20,6 @@ const Footer = () => {
     { href: '/privacy-policy', label: 'Privacy Policy' },
     { href: '/terms', label: 'Terms of Service' },
   ]
-
-  const socialLinks = [
-    { icon: Facebook, href: SOCIAL_LINKS.facebook, label: 'Facebook' },
-    { icon: Instagram, href: SOCIAL_LINKS.instagram, label: 'Instagram' },
-    { icon: Mail, href: `mailto:${SUPPORT_EMAIL}`, label: 'Email' }
-  ].filter((s) => s.href)
 
   return (
     <footer className="bg-[#111] text-white border-t border-[#333]">
@@ -42,9 +36,9 @@ const Footer = () => {
               and experience the world&apos;s finest perfumes.
             </p>
             
-            {/* Journal CTA */}
+            {/* Blog CTA */}
             <div className="max-w-sm mx-auto sm:mx-0">
-               <h4 className="text-xs font-bold uppercase tracking-widest text-[#d4af37] mb-3">The Journal</h4>
+               <h4 className="text-xs font-bold uppercase tracking-widest text-[#d4af37] mb-3">From the Blog</h4>
                <p className="text-gray-400 text-sm mb-4">
                  Guides, honest reviews, and decant price checks for perfume lovers in Bangladesh.
                </p>
@@ -52,7 +46,7 @@ const Footer = () => {
                  href="/blog"
                  className="inline-block bg-[#d4af37] text-[#111] px-5 py-2 rounded-md text-sm font-bold hover:bg-[#b8941f] transition-colors"
                >
-                 Read Articles
+                 Read the Blog
                </Link>
             </div>
           </div>
@@ -66,7 +60,7 @@ const Footer = () => {
                 <li><Link href="/perfumes" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Sell Posts</Link></li>
                 <li><Link href="/fragrances" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Fragrance Directory</Link></li>
                 <li><Link href="/wanted" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Wanted Perfumes</Link></li>
-                <li><Link href="/blog" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Blog & Guides</Link></li>
+                <li><Link href="/blog" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Blog</Link></li>
                 <li><Link href="/dashboard/listings" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Sell Perfume</Link></li>
               </ul>
             </div>
@@ -87,16 +81,7 @@ const Footer = () => {
             {/* Socials */}
             <div>
                <h3 className="text-sm font-bold uppercase tracking-widest text-white mb-4">Follow Us</h3>
-               <div className="flex gap-4">
-                 {socialLinks.map((social) => {
-                   const Icon = social.icon;
-                   return (
-                     <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer" aria-label={social.label} className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-[#d4af37] hover:text-[#111] transition-all duration-300">
-                       <Icon size={18} />
-                     </a>
-                   )
-                 })}
-               </div>
+               <FooterSocials />
             </div>
           </div>
 

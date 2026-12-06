@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { createClient } from '@supabase/supabase-js';
 
 export const runtime = 'edge';
-export const alt = 'Cloud PerfumeBD Journal';
+export const alt = 'Cloud PerfumeBD Blog';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -21,7 +21,7 @@ export default async function Image({ params }: Props) {
     .eq('status', 'published')
     .single();
 
-  const title = post?.title ?? 'Cloud PerfumeBD Journal';
+  const title = post?.title ?? 'Cloud PerfumeBD Blog';
 
   return new ImageResponse(
     (
@@ -39,7 +39,7 @@ export default async function Image({ params }: Props) {
         }}
       >
         <div style={{ fontSize: 28, letterSpacing: 4, textTransform: 'uppercase', color: '#d4af37', marginBottom: 24 }}>
-          The Journal
+          The Blog
         </div>
         <div style={{ fontSize: 56, fontWeight: 700, lineHeight: 1.2, maxWidth: 980 }}>
           {title}

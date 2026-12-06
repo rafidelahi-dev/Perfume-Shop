@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Reveal from "@/components/motion/Reveal";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -11,147 +12,113 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://www.cloudperfumebd.com/about" },
 };
 
+const PILLARS = [
+  { n: "01", t: "Accessibility", d: "Buy or sell decants, partials and full bottles at fair, community-driven prices." },
+  { n: "02", t: "Discovery", d: "Explore hundreds of authentic fragrances with detailed notes, reviews and photos." },
+  { n: "03", t: "Transparency", d: "Every seller gives a way to reach them (WhatsApp, Facebook or phone), so you can confirm details before you buy. Be wary of anyone who hides their contact or doesn't reply." },
+  { n: "04", t: "Accountability", d: "Review and rate sellers. Those who give better service and quality rise, so everyone gets a fair chance based on performance." },
+];
+
+const STATS = [
+  { v: "Decants", d: "Try before you commit" },
+  { v: "Partials", d: "Great bottles, fair prices" },
+  { v: "Full bottles", d: "From real collectors" },
+];
+
 export default function AboutPage() {
   return (
     <>
-    <Header />
-    <div className="max-w-5xl mx-auto px-6 pt-28 pb-16 space-y-16">
-      {/* HERO SECTION */}
-      <section className="text-center space-y-6">
-        <h1 className="text-4xl font-semibold text-[#1a1a1a]">
-          About <span className="text-[#d4af37]">Cloud PerfumeBD</span>
-        </h1>
-        <p className="text-lg text-[#555] max-w-2xl mx-auto">
-          A modern fragrance marketplace built for collectors, connoisseurs,
-          and curious explorers. Discover, share, and trade perfumes with
-          confidence.
-        </p>
-        <div className="relative w-full h-64 rounded-3xl overflow-hidden shadow-lg">
-          <Image
-            src="/About/bangladesh.webp"
-            alt="Perfume bottles"
-            fill
-            className="object-cover"
-          />
-        </div>
-      </section>
+      <Header />
 
-      {/* PURPOSE SECTION */}
-      <section className="space-y-8">
-        <h2 className="text-3xl font-light text-[#1a1a1a]">Our Purpose</h2>
-
-        <div className="space-y-6 text-[#444] leading-relaxed">
-          <p>
-            Cloud PerfumeBD is built to make all types of fragrances accessible,
-            transparent, and enjoyable for everyone. We eliminate the exaustion of searching for perfume/decant sellers
-            and cost variation traditionally associated with exploring perfumes.
+      {/* HERO */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#f3ead0] to-[#f8f7f3] px-6 pb-24 pt-36 text-center">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-[480px] w-[480px] -translate-x-1/2 rounded-full bg-[#d4af37]/25 blur-[120px]" />
+        <Reveal className="relative mx-auto max-w-3xl">
+          <p data-reveal className="text-xs font-semibold uppercase tracking-[0.3em] text-[#d4af37]">About us</p>
+          <h1 data-reveal className="mt-5 font-serif text-5xl font-light leading-tight text-[#1a1a1a] sm:text-7xl">
+            Perfume is meant <span className="italic text-[#d4af37]">to be shared</span>
+          </h1>
+          <p data-reveal className="mx-auto mt-6 max-w-2xl text-lg font-light leading-relaxed text-[#444]">
+            Cloud PerfumeBD is a fragrance marketplace built for collectors, connoisseurs and curious explorers in Bangladesh.
+            Discover, share and trade perfumes with confidence.
           </p>
-
-          <ul className="space-y-4 list-disc pl-6">
-            <li>
-              <strong>Accessibility:</strong> Buy or sell decants, partials,
-              and full bottles at fair community-driven prices.
-            </li>
-            <li>
-              <strong>Discovery:</strong> Explore hundreds of authentic
-              fragrances with detailed information and photos.
-            </li>
-            <li>
-              <strong>Transparency:</strong> Each seller must provide some sort of 
-              option to reach out to them. Either via whatsapp or facebook or personal number.
-              That way the buyer can confirm any details before going through with the purchase with them. 
-              <i>Please do not approach who limits their contact options or doesn't repond properly</i>
-            </li>
-          </ul>
-        </div>
+        </Reveal>
       </section>
 
-      {/* WHY IT WORKS */}
-      <section className="space-y-10">
-        <h2 className="text-3xl font-light text-[#1a1a1a]">
-          Why Cloud PerfumeBD Works
-        </h2>
+      <div className="bg-[#f8f7f3]">
+        {/* IMAGE + STATS, overlapping the hero */}
+        <div className="mx-auto -mt-12 max-w-5xl px-6">
+          <div className="relative h-64 overflow-hidden rounded-3xl shadow-2xl ring-1 ring-black/5 sm:h-80">
+            <Image src="/About/bangladesh.webp" alt="Perfume bottles" fill sizes="(min-width: 1024px) 1024px, 100vw" className="object-cover" priority />
+          </div>
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {STATS.map((s) => (
+              <div key={s.v} className="rounded-2xl border border-black/5 bg-white p-5 text-center shadow-sm">
+                <p className="font-serif text-2xl text-[#1a1a1a]">{s.v}</p>
+                <p className="mt-1 text-sm text-[#666]">{s.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {[
-            {
-              title: "Built for Enthusiasts",
-              desc: "Every feature—from filters to listing types—is designed for perfume lovers.",
-            },
-            {
-              title: "Community Powered",
-              desc: "Buy directly from real collectors with transparent listings and authentic scents.",
-            },
-            {
-              title: "Precision Discovery",
-              desc: "Search by brand, price, type, or name to find exactly what fits your style.",
-            },
-            {
-              title: "Review and Rate Sellers",
-              desc: "Always promote those who are better in terms of service and quality. The platform gives everyone a fair chance to be noticed based on their performance.",
-            },
-          ].map((box) => (
-            <div
-              key={box.title}
-              className="rounded-2xl p-6 bg-[#fffdf7] border border-black/5 shadow-sm"
-            >
-              <h3 className="font-semibold text-[#1a1a1a] mb-2 text-lg">
-                {box.title}
-              </h3>
-              <p className="text-sm text-[#555]">{box.desc}</p>
+        {/* PURPOSE */}
+        <section className="mx-auto max-w-3xl px-6 py-20 text-center">
+          <Reveal>
+            <h2 data-reveal className="font-serif text-3xl text-[#1a1a1a] sm:text-4xl">Our purpose</h2>
+            <p data-reveal className="mt-6 text-lg font-light leading-relaxed text-[#444]">
+              We exist to make every kind of fragrance accessible, transparent and enjoyable. We remove the exhaustion of
+              hunting for perfume and decant sellers, and the wild price differences that come with it.
+            </p>
+          </Reveal>
+        </section>
+
+        {/* PILLARS */}
+        <section className="mx-auto max-w-6xl px-6 pb-20">
+          <Reveal className="grid gap-5 sm:grid-cols-2">
+            {PILLARS.map((p) => (
+              <div data-reveal key={p.n} className="rounded-3xl border border-black/5 bg-white p-8 shadow-sm transition-shadow hover:shadow-lg">
+                <span className="font-serif text-4xl text-[#d4af37]">{p.n}</span>
+                <h3 className="mt-4 text-xl font-semibold text-[#1a1a1a]">{p.t}</h3>
+                <p className="mt-2 leading-relaxed text-[#555]">{p.d}</p>
+              </div>
+            ))}
+          </Reveal>
+        </section>
+
+        {/* VISION + FOUNDER */}
+        <section className="bg-[#14110c] px-6 py-20">
+          <Reveal className="mx-auto grid max-w-5xl gap-12 md:grid-cols-2">
+            <div data-reveal>
+              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#d4af37]">Our vision</p>
+              <p className="mt-4 font-serif text-2xl font-light leading-snug text-white">
+                To become Bangladesh&apos;s largest fragrance discovery platform, empowering everyone to explore new scents,
+                share their collections and connect with the wider community.
+              </p>
             </div>
-          ))}
-        </div>
-      </section>
+            <div data-reveal className="border-t border-white/10 pt-8 md:border-l md:border-t-0 md:pl-12 md:pt-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#d4af37]">Founder&apos;s note</p>
+              <p className="mt-4 font-light leading-relaxed text-white/70">
+                Many collectors own bottles that sit untouched, beautiful scents waiting to be appreciated. Cloud PerfumeBD exists to
+                give those fragrances new life and to help people find their signature scent with confidence.
+              </p>
+            </div>
+          </Reveal>
+        </section>
 
-      {/* IMAGE SECTION */}
-      <section className="relative w-full h-72 rounded-3xl overflow-hidden shadow-lg">
-        <Image
-          src="/About/community1.webp"
-          alt="Fragrance community"
-          fill
-          className="object-cover"
-        />
-      </section>
+        {/* CTA */}
+        <section className="px-6 py-20 text-center">
+          <Reveal className="mx-auto max-w-xl">
+            <h2 data-reveal className="font-serif text-3xl text-[#1a1a1a] sm:text-4xl">Join the fragrance community</h2>
+            <p data-reveal className="mt-4 text-[#555]">Explore new scents, share your collection and connect with perfume lovers across Bangladesh.</p>
+            <div data-reveal className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link href="/perfumes" className="rounded-full bg-[#1a1a1a] px-8 py-3 text-sm font-medium text-white hover:bg-black">Browse sell posts</Link>
+              <Link href="/signup" className="rounded-full border border-[#d4af37] px-8 py-3 text-sm font-medium text-[#1a1a1a] hover:bg-[#d4af37]">Start selling</Link>
+            </div>
+          </Reveal>
+        </section>
+      </div>
 
-      {/* VISION */}
-      <section className="space-y-6">
-        <h2 className="text-3xl font-light text-[#1a1a1a]">Our Vision</h2>
-        <p className="text-[#444] leading-relaxed">
-          We aim to become the Bangladesh's largest fragrance discovery platform—
-          empowering everyone to explore new scents, share their collections,
-          and connect with the vast community of fragrance enthusiasts.
-        </p>
-      </section>
-
-      {/* FOUNDER MESSAGE */}
-      <section className="space-y-4">
-        <h2 className="text-2xl font-light text-[#1a1a1a]">Founder’s Note</h2>
-        <p className="text-[#444] leading-relaxed">
-          Perfume is meant to be shared. Many collectors own bottles that sit
-          untouched, beautiful scents waiting for appreciation. Cloud PerfumeBD exists to breathe new life into these fragrances and help
-          people discover their signature scent with confidence.
-        </p>
-      </section>
-
-      {/* FINAL CTA */}
-      <section className="text-center space-y-4 mt-10">
-        <h2 className="text-3xl font-light text-[#1a1a1a]">
-          Join the Fragrance Community
-        </h2>
-        <p className="text-[#555] max-w-xl mx-auto">
-          Explore new scents, share your collection, and connect with perfume
-          lovers around the world.
-        </p>
-        <Link
-          href="/perfumes"
-          className="inline-block rounded-full bg-[#1a1a1a] text-white px-8 py-3 text-sm hover:opacity-90"
-        >
-          Explore the Collection
-        </Link>
-      </section>
-    </div>
-    <Footer/>
+      <Footer />
     </>
   );
 }

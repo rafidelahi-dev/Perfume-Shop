@@ -459,6 +459,20 @@ flowchart TD
 
 Nothing is sent until the superadmin confirms. Sellers who qualified are re-checked at send time.
 
+## 12. Footer Social Links (Superadmin)
+
+```mermaid
+flowchart TD
+  A[Superadmin opens Social links] --> B[One row per platform: Facebook, Instagram, YouTube, TikTok, Threads, X]
+  B --> C{Link box}
+  C -->|Paste https:// link, Save| D[Stored in site_socials]
+  C -->|Clear box, Save| E[Row deleted]
+  D --> F[Icon appears in site footer; link added to home page sameAs schema]
+  E --> G[Icon disappears from footer]
+```
+
+Only https links are accepted. Email is always shown in the footer. Visitors can read the table; only the superadmin API can change it.
+
 ## Workflow Changelog
 
 | Date | What changed | Diagram(s) affected |
@@ -470,6 +484,7 @@ Nothing is sent until the superadmin confirms. Sellers who qualified are re-chec
 | 2026-10-05 | New /partials page + navbar "Drop your partials" link; "Drop yours here" CTA funnels visitors into signup then the partial listing form; signup now honors ?next (phone OTP, email confirmation link, Google) | Section 4 (new) |
 | 2026-10-06 | Log in / sign up with no real destination (navbar clicked on "/") now lands on /dashboard; mobile drawer shows dashboard links as a 2-column tile grid | Section 1 (entry point) |
 | 2026-10-06 | /dashboard overview redesigned as a seller business view: hero with asking value, KPIs (live listings, asking value, rating, collection), inventory mix, recent listings, shop-readiness checklist | Section 1 (entry point) |
+| 2026-12-06 | Superadmin "Social links" page manages footer icons (replaces hard-coded placeholders); new public /faq page; footer "Blog & Guides"/"The Journal" unified to "Blog" | Section 12 (new) |
 
 **When adding a new workflow, role, or decision branch:** add a row here
 with the date and a one-line description, then either extend the

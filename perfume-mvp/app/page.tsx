@@ -12,7 +12,7 @@ import HowItWorks from "@/components/HowItWorks";
 import BrandMarquee from "@/components/BrandMarquee";
 import LatestArticles from "@/components/LatestArticles";
 import JustDropped from "@/components/JustDropped";
-import { SITE_URL, SUPPORT_EMAIL, SOCIAL_LINKS } from "@/lib/site";
+import { SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
 
 export const revalidate = 60;
 
@@ -59,20 +59,21 @@ const websiteSchema = {
   },
 };
 
-const organizationSchema = {
+const organizationSchema = (sameAs: string[]) => ({
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Cloud PerfumeBD",
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
   email: SUPPORT_EMAIL,
-  ...([SOCIAL_LINKS.facebook, SOCIAL_LINKS.instagram].filter(Boolean).length > 0 && {
-    sameAs: [SOCIAL_LINKS.facebook, SOCIAL_LINKS.instagram].filter(Boolean),
-  }),
-};
+  ...(sameAs.length > 0 && { sameAs }),
+});
 
 export default async function Home() {
   const initialTrending = await fetchInitialTrending();
+  const { data: socials } = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
+    .from("site_socials").select("url");
+  const sameAs = (socials ?? []).map((r) => r.url as string);
 
   return (
     <>
@@ -82,7 +83,7 @@ export default async function Home() {
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(organizationSchema) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(organizationSchema(sameAs)) }}
       />
       <Header />
 
