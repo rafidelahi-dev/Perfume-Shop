@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -240,6 +241,7 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
       qc.invalidateQueries({ queryKey: qk.userListings(userId) });
       qc.invalidateQueries({ queryKey: qk.dashboardListingStats(userId) });
       qc.invalidateQueries({ queryKey: ["seller-costs"] });
+      track("listing_posted", { listing_type: type, count: 1, source: "form" }, { name: "ListingPosted", custom: true, params: { listing_type: type } });
       toast.success(keepForNext ? "Posted. Same details kept, add the next photos." : "Posted! It's live now.");
       setImages([]);
       setCostTotal(""); setCostMl(""); setOverrides({}); setOpenCosts(null);

@@ -155,3 +155,19 @@ knows what to set without seeing secrets.
    "Notify me / Request a decant" demand capture.
 3. **Trust/brand** — verified-buyer badges, named reviewer profiles,
    real review seeding, business paperwork tracking.
+
+## Tracking events (added 2026-12-08)
+
+One helper, `perfume-mvp/lib/analytics.ts` → `track()`, sends each event to GA4 (`G-NECDVV4S4N`) and, where listed, to the Meta Pixel. No names, emails or phone numbers are sent.
+
+| GA4 event | Meta event | Fires when | Mark as GA4 key event? |
+|---|---|---|---|
+| `contact_seller` (method, listing_type, listing_id) | `Contact` | Buyer taps WhatsApp / Messenger / Facebook / Call on a sell post | **Yes** (the lead) |
+| `sign_up` (method) | `CompleteRegistration` (browser + CAPI, existing) | Account created | **Yes** |
+| `listing_posted` (listing_type or count, source) | `ListingPosted` (custom) | Seller posts from the form or publishes a bulk import | **Yes** |
+| `view_item` (BDT value, item) | `ViewContent` | A sell post page opens | No |
+| `share` (method) | `Share` (custom) | Share icon or copy link on a sell post | No |
+| `follow_seller` | `FollowSeller` (custom) | Buyer follows a seller | No |
+| `select_decant_size` (ml) | none | Decant dial settles on a new size | No |
+
+**Microsoft Clarity** loads only when `NEXT_PUBLIC_CLARITY_ID` is set on Vercel (Project → Settings → Environment Variables), then redeploy.

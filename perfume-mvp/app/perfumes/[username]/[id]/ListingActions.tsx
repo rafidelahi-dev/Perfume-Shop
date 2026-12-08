@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useAuthProfile } from "@/lib/hooks/useAuthProfile";
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import { isFollowingSeller, reportListing, setFollowSeller } from "@/lib/queries/engagement";
+import { track } from "@/lib/analytics";
 
 type Props = {
   variant: "share" | "follow" | "report";
@@ -41,7 +42,10 @@ export default function ListingActions({ variant, listingId, sellerId, url, shar
     };
   }, [isAuthenticated, isOwnListing, sellerId]);
 
+  const shared = (method: string) => track("share", { method, content_type: "listing", item_id: listingId }, { name: "Share", custom: true, params: { method } });
+
   async function copyLink() {
+    shared("copy_link");
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -55,6 +59,7 @@ export default function ListingActions({ variant, listingId, sellerId, url, shar
     setBusy(true);
     try {
       await setFollowSeller(sellerId, !following);
+      if (!following) track("follow_seller", {}, { name: "FollowSeller", custom: true });
       setFollowing(!following);
       toast.success(following ? "Unfollowed." : "Following. New posts show in your dashboard.");
     } catch (e) {
@@ -88,11 +93,11 @@ export default function ListingActions({ variant, listingId, sellerId, url, shar
   if (variant === "share")
     return (
       <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label="Share this post">
-        <a className={icon} target="_blank" rel="noreferrer" title="Share on WhatsApp" aria-label="Share on WhatsApp"
+        <a className={icon} onClick={() => shared("whatsapp")} target="_blank" rel="noreferrer" title="Share on WhatsApp" aria-label="Share on WhatsApp"
           href={`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${url}`)}`}>
           <MessageCircle className="h-4 w-4 text-green-600" aria-hidden="true" />
         </a>
-        <a className={icon} target="_blank" rel="noreferrer" title="Share on Facebook" aria-label="Share on Facebook"
+        <a className={icon} onClick={() => shared("facebook")} target="_blank" rel="noreferrer" title="Share on Facebook" aria-label="Share on Facebook"
           href={`https://www.facebook.com/sharer/sharer.php?u=${encoded}`}>
           <Facebook className="h-4 w-4 text-blue-700" aria-hidden="true" />
         </a>
