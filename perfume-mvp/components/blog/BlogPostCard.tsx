@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import BlogCover from './BlogCover'
 
 type Props = {
   slug: string
@@ -8,40 +9,41 @@ type Props = {
   cover_image_url: string | null
   published_at: string | null
   category?: string | null
+  featured?: boolean
 }
 
-export default function BlogPostCard({ slug, title, excerpt, cover_image_url, published_at, category }: Props) {
+export default function BlogPostCard({ slug, title, excerpt, cover_image_url, published_at, category, featured }: Props) {
+  const media = featured ? 'h-56 sm:h-full sm:min-h-[320px] sm:w-3/5' : 'h-44 w-full'
   return (
     <Link
       href={`/blog/${slug}`}
-      className="group flex flex-col rounded-2xl border border-black/5 bg-white overflow-hidden shadow-sm hover:shadow-md hover:border-[#d4af37]/30 transition-all"
+      className={`group flex flex-col overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm transition-all hover:border-[#d4af37]/30 hover:shadow-md ${featured ? 'sm:flex-row' : ''}`}
     >
       {cover_image_url ? (
-        <div className="relative h-44 w-full overflow-hidden">
+        <div className={`relative overflow-hidden ${media}`}>
           <Image
             src={cover_image_url}
             alt={title}
             fill
+            sizes={featured ? '(max-width: 640px) 100vw, 680px' : '(max-width: 640px) 100vw, 360px'}
+            priority={featured}
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         </div>
       ) : (
-        <div className="h-44 w-full bg-gradient-to-br from-[#d4af37]/10 to-[#d4af37]/5 flex items-center justify-center">
-          <span className="text-[#d4af37] text-3xl">✦</span>
-        </div>
+        <BlogCover title={title} category={category} seed={slug} className={media} />
       )}
-      <div className="flex flex-col flex-1 p-4">
-        {category && (
-          <span className="mb-2 inline-block text-xs font-semibold uppercase tracking-widest text-[#d4af37]">
-            {category}
-          </span>
+      <div className={`flex flex-1 flex-col p-4 ${featured ? 'sm:justify-center sm:p-8' : ''}`}>
+        {featured && <span className="mb-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-gray-400">Latest</span>}
+        {category && cover_image_url && (
+          <span className="mb-2 inline-block text-xs font-semibold uppercase tracking-widest text-[#d4af37]">{category}</span>
         )}
-        <h3 className="font-serif font-semibold text-[#1a1a1a] text-base leading-snug mb-2 line-clamp-2">
+        <h3 className={`${cover_image_url ? '' : 'sr-only '}mb-2 font-serif font-semibold leading-snug text-[#1a1a1a] ${featured ? 'text-2xl sm:text-3xl' : 'line-clamp-2 text-base'}`}>
           {title}
         </h3>
-        <p className="text-sm text-gray-500 line-clamp-2 flex-1">{excerpt}</p>
+        <p className={`flex-1 text-sm text-gray-500 ${featured ? 'line-clamp-3 sm:text-base' : 'line-clamp-2'}`}>{excerpt}</p>
         <div className="mt-3 flex items-center justify-between text-xs text-gray-400">
-          <span />
+          {featured ? <span className="font-medium text-[#1a1a1a] group-hover:underline">Read the article →</span> : <span />}
           {published_at && (
             <span>
               {new Date(published_at).toLocaleDateString('en-BD', { day: 'numeric', month: 'short', year: 'numeric' })}

@@ -64,11 +64,12 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
         <div className="mx-auto max-w-6xl">
           <div className="mb-10">
             <p className="text-xs uppercase tracking-widest text-[#d4af37] font-semibold mb-2">Blog</p>
-            <h1 className="text-4xl font-serif font-bold text-[#1a1a1a]">Fragrance Blog</h1>
+            <h1 className="text-4xl font-serif font-bold text-[#1a1a1a] sm:text-5xl">Fragrance Blog</h1>
+            <p className="mt-3 max-w-xl text-gray-500">Honest guides for buying, testing and wearing perfume in Bangladesh: heat, humidity, budgets and fakes included.</p>
           </div>
 
           {/* Filters */}
-          {(categories.length > 0 || tags.length > 0) && (
+          {(categories.length > 0 || tag) && (
             <div className="flex flex-wrap gap-2 mb-8">
               <Link
                 href="/blog"
@@ -76,6 +77,9 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
               >
                 All
               </Link>
+              {tag && (
+                <span className="rounded-full border border-[#1a1a1a]/30 bg-[#1a1a1a]/10 px-3 py-1 text-sm font-medium text-[#1a1a1a]">#{tags.find((t: any) => t.slug === tag)?.name ?? tag}</span>
+              )}
               {(categories as any[]).map((c) => (
                 <Link
                   key={c.id}
@@ -83,15 +87,6 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
                   className={`px-3 py-1 rounded-full text-sm font-medium border transition-colors ${category === c.slug ? 'bg-[#d4af37] text-[#1a1a1a] border-[#d4af37]' : 'border-gray-300 text-gray-600 hover:border-[#d4af37]'}`}
                 >
                   {c.name}
-                </Link>
-              ))}
-              {(tags as any[]).map((t) => (
-                <Link
-                  key={t.id}
-                  href={`/blog?tag=${t.slug}`}
-                  className={`px-3 py-1 rounded-full text-sm font-medium border transition-colors ${tag === t.slug ? 'bg-[#1a1a1a]/10 text-[#1a1a1a] border-[#1a1a1a]/30' : 'border-gray-200 text-gray-500 hover:border-gray-400'}`}
-                >
-                  #{t.name}
                 </Link>
               ))}
             </div>
@@ -103,9 +98,15 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filtered.map((post: any) => {
+              {filtered.map((post: any, i: number) => {
+                const featured = i === 0 && !category && !tag
                 const cat = post.blog_post_categories?.[0]?.blog_categories?.name ?? null
-                return (
+                return featured ? (
+                  <div key={post.id} className="sm:col-span-2 lg:col-span-3">
+                    <BlogPostCard slug={post.slug} title={post.title} excerpt={post.excerpt}
+                      cover_image_url={post.cover_image_url} published_at={post.published_at} category={cat} featured />
+                  </div>
+                ) : (
                   <BlogPostCard
                     key={post.id}
                     slug={post.slug}
