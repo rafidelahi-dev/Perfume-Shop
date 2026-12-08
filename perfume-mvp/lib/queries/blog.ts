@@ -31,6 +31,7 @@ export type BlogPost = {
   status: BlogPostStatus
   author_id: string
   rejection_note: string | null
+  view_count?: number
   published_at: string | null
   created_at: string
   updated_at: string

@@ -72,14 +72,15 @@ export default function AdminBlogPage() {
 
       {!isLoading && filtered.length > 0 && (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-          <div className="grid grid-cols-[2fr_120px_100px_140px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
+          <div className="grid grid-cols-[2fr_120px_70px_100px_140px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
             <span>Post</span>
             <span>Author</span>
+            <span className="text-right">Views</span>
             <span>Status</span>
             <span>Actions</span>
           </div>
           {filtered.map((post) => (
-            <div key={post.id} className="grid grid-cols-[2fr_120px_100px_140px] gap-4 px-6 py-4 items-center border-b border-gray-100 hover:bg-gray-50">
+            <div key={post.id} className="grid grid-cols-[2fr_120px_70px_100px_140px] gap-4 px-6 py-4 items-center border-b border-gray-100 hover:bg-gray-50">
               <div>
                 <p className="text-sm font-medium text-gray-900 line-clamp-1">{post.title}</p>
                 <p className="text-xs text-gray-400 mt-0.5">
@@ -87,6 +88,9 @@ export default function AdminBlogPage() {
                 </p>
               </div>
               <p className="text-xs text-gray-600">{(post as any).profiles?.display_name ?? '—'}</p>
+              <p className="text-right text-sm tabular-nums text-gray-700">
+                {post.status === 'published' ? (post.view_count ?? 0).toLocaleString('en-BD') : '—'}
+              </p>
               <BlogStatusBadge status={post.status} />
               <div className="flex items-center gap-2">
                 <Link

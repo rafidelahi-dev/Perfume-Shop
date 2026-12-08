@@ -13,6 +13,7 @@ import Underline from '@tiptap/extension-underline'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import BlogPostCard from '@/components/blog/BlogPostCard'
 import BlogShare from '@/components/blog/BlogShare'
+import BlogViewPing from '@/components/blog/BlogViewPing'
 import { enhanceArticleHtml, readMinutes } from '@/lib/blogHtml'
 import type { FaqItem } from '@/lib/blogPostExtras'
 
@@ -233,6 +234,7 @@ export default async function BlogPostPage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: jsonLd(faqSchema) }}
         />
       )}
+      <BlogViewPing slug={post.slug} />
       <Header />
       <main className="min-h-screen bg-[#fdfbf7] pt-24 pb-20">
         <article lang={articleLang} className="mx-auto max-w-3xl px-4 sm:px-6">

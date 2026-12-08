@@ -12,7 +12,7 @@ export async function GET() {
     .from('blog_posts')
     .select(`
       id, slug, title, excerpt, meta_title, meta_description, cover_image_url, status,
-      author_id, rejection_note, published_at, created_at, updated_at,
+      author_id, rejection_note, published_at, created_at, updated_at, view_count,
       profiles(display_name, username),
       blog_post_categories(blog_categories(id, name, slug)),
       blog_post_tags(blog_tags(id, name, slug))

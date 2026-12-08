@@ -511,6 +511,8 @@ flowchart TD
   I -->|No| K[Edit or leave as draft]
 ```
 
+Each published post counts views (one per browser session, automated browsers skipped); superadmin sees them in the Views column of /superadmin/blog. GA4 remains the source of truth.
+
 The script never publishes. Local images in the draft are uploaded to the `blog-images` bucket. On the article page an H2 called "Key takeaways" (or "মূল কথা") followed by a list becomes a highlighted box, and 3+ other H2s produce an "In this article" contents list.
 
 ## Workflow Changelog
@@ -550,3 +552,4 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-04 | Seller cost standard: Simple / Detailed pricing tabs on My profit; Detailed = named cost lines (per-size amounts, any ml size), waste and profit, used for decant prices and profit; per-listing overrides stored on the cost row | Section 10 |
 | 2026-12-03 | Superadmin Seller reminders page: preview who is stuck, send to one person or to everyone, with confirm | Section 11 |
 | 2026-12-08 | Blog redesign (featured latest post, title covers for posts without a photo, contents list, Key takeaways box, perfumes-with-prices near the top, share buttons, buy/sell next-step cards) and draft import script: drafts are saved by script and only a superadmin publishes | Section 14 (new) |
+| 2026-12-08 | Blog view counter: Views column in /superadmin/blog (one per browser session, from the day it shipped) | Section 14 |
