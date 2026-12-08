@@ -12,6 +12,8 @@ import TiptapLink from '@tiptap/extension-link'
 import Underline from '@tiptap/extension-underline'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import BlogPostCard from '@/components/blog/BlogPostCard'
+import BlogShare from '@/components/blog/BlogShare'
+import { enhanceArticleHtml, readMinutes } from '@/lib/blogHtml'
 import type { FaqItem } from '@/lib/blogPostExtras'
 
 export const revalidate = 3600
@@ -95,7 +97,7 @@ async function fetchFeatured(supabase: Sb, slugs: string[]) {
 }
 
 type RelatedPost = {
-  slug: string; title: string; excerpt: string; cover_image_url: string | null; published_at: string | null
+  slug: string; title: string; excerpt: string; cover_image_url: string | null; published_at: string | null; category?: string | null
 }
 
 async function fetchRelated(
@@ -105,7 +107,7 @@ async function fetchRelated(
     .from('blog_posts')
     .select(`
       id, slug, title, excerpt, cover_image_url, published_at, fragrance_slugs,
-      blog_post_categories(blog_categories(slug)),
+      blog_post_categories(blog_categories(slug, name)),
       blog_post_tags(blog_tags(slug))
     `)
     .eq('status', 'published')
@@ -120,7 +122,7 @@ async function fetchRelated(
       pf.filter((s) => fragSlugs.includes(s)).length * 3 +
       pt.filter((s) => tagSlugs.includes(s)).length * 2 +
       pc.filter((s) => catSlugs.includes(s)).length
-    return { p: p as RelatedPost, score }
+    return { p: { ...p, category: p.blog_post_categories?.[0]?.blog_categories?.name ?? null } as RelatedPost, score }
   })
   return scored.filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.p)
 }
@@ -143,13 +145,15 @@ export default async function BlogPostPage({ params }: Props) {
 
   if (!post) notFound()
 
-  const html = renderToHTMLString({
+  const rawHtml = renderToHTMLString({
     content: post.content as any,
     extensions: [StarterKit, Image, TiptapLink, Underline, Table, TableRow, TableHeader, TableCell],
   })
 
+  const { html, toc } = enhanceArticleHtml(rawHtml)
   const plainText = html.replace(/<[^>]+>/g, ' ')
-  const readMinutes = Math.max(1, Math.round(plainText.split(/\s+/).filter(Boolean).length / 200))
+  const minutes = readMinutes(html)
+  const postUrl = `${SITE_URL}/blog/${post.slug}`
   const articleLang = /[ঀ-৿]/.test(`${post.title} ${plainText}`) ? 'bn' : 'en'
 
   const categories: { name: string; slug: string }[] =
@@ -248,10 +252,10 @@ export default async function BlogPostPage({ params }: Props) {
               {post.title}
             </h1>
             <div className="flex items-center gap-3 text-sm text-gray-500">
-              {author?.display_name && <span>By {author.display_name}</span>}
+              <span>By {author?.display_name || 'Cloud PerfumeBD'}</span>
               {post.published_at && (
                 <>
-                  {author?.display_name && <span>·</span>}
+                  <span>·</span>
                   <time dateTime={post.published_at}>
                     {new Date(post.published_at).toLocaleDateString('en-BD', {
                       day: 'numeric', month: 'long', year: 'numeric',
@@ -260,7 +264,7 @@ export default async function BlogPostPage({ params }: Props) {
                 </>
               )}
               <span>·</span>
-              <span>{readMinutes} min read</span>
+              <span>{minutes} min read</span>
             </div>
             {showUpdated && updatedAt && (
               <p className="mt-2 text-xs text-gray-400">
@@ -270,6 +274,7 @@ export default async function BlogPostPage({ params }: Props) {
                 </time>
               </p>
             )}
+            <div className="mt-4"><BlogShare url={postUrl} title={post.title} slug={post.slug} /></div>
           </div>
 
           {/* Cover */}
@@ -286,9 +291,43 @@ export default async function BlogPostPage({ params }: Props) {
             </div>
           )}
 
+          {/* Contents */}
+          {toc.length >= 3 && (
+            <nav aria-label="Contents" className="mb-8 rounded-2xl border border-gray-200 bg-white p-5">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gray-400">In this article</p>
+              <ol className="space-y-1.5 text-sm">
+                {toc.map((t, i) => (
+                  <li key={t.id} className="flex gap-2">
+                    <span className="w-5 shrink-0 text-[#d4af37]">{i + 1}.</span>
+                    <a href={`#${t.id}`} className="text-gray-700 hover:text-[#1a1a1a] hover:underline">{t.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+
+          {/* Perfumes in this article, near the top so readers see live prices early */}
+          {featured.length > 0 && (
+            <section className="mb-8">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gray-400">Perfumes in this article</p>
+              <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+                {featured.map((f) => (
+                  <a key={f.slug} href={`/fragrance/${f.slug}`}
+                    className="w-56 shrink-0 snap-start rounded-xl border border-gray-200 bg-white p-3 transition-colors hover:border-[#d4af37]">
+                    <p className="text-[11px] uppercase tracking-widest text-gray-400">{f.brand}</p>
+                    <p className="truncate font-serif font-semibold text-[#1a1a1a]">{f.name}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">
+                      {f.count > 0 ? `${f.count} listing${f.count > 1 ? 's' : ''} from ৳${f.lowest.toLocaleString('en-BD')}` : 'No listings yet'}
+                    </p>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Content */}
           <div
-            className="prose prose-gray max-w-none prose-headings:font-serif prose-a:text-[#d4af37] prose-img:rounded-xl prose-table:w-full prose-th:border prose-th:border-gray-200 prose-th:bg-gray-50 prose-th:px-3 prose-th:py-2 prose-td:border prose-td:border-gray-200 prose-td:px-3 prose-td:py-2"
+            className="prose prose-gray max-w-none prose-headings:font-serif prose-a:text-[#d4af37] prose-img:rounded-xl prose-table:w-full prose-th:border prose-th:border-gray-200 prose-th:bg-gray-50 prose-th:px-3 prose-th:py-2 prose-td:border prose-td:border-gray-200 prose-td:px-3 prose-td:py-2 prose-h2:scroll-mt-24"
             dangerouslySetInnerHTML={{ __html: html }}
           />
 
@@ -307,26 +346,21 @@ export default async function BlogPostPage({ params }: Props) {
             </section>
           )}
 
-          {/* Featured fragrances */}
-          {featured.length > 0 && (
-            <section className="mt-12">
-              <h2 className="mb-4 font-serif text-2xl font-bold text-[#1a1a1a]">Featured fragrances</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {featured.map((f) => (
-                  <a key={f.slug} href={`/fragrance/${f.slug}`}
-                    className="rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:border-[#d4af37]">
-                    <p className="text-xs uppercase tracking-widest text-gray-400">{f.brand}</p>
-                    <p className="font-serif font-semibold text-[#1a1a1a]">{f.name}</p>
-                    <p className="mt-1 text-sm text-gray-500">
-                      {f.count > 0
-                        ? `${f.count} listing${f.count > 1 ? 's' : ''} from ৳${f.lowest.toLocaleString('en-BD')}`
-                        : 'No active listings'}
-                    </p>
-                  </a>
-                ))}
-              </div>
-            </section>
-          )}
+          {/* Next step */}
+          <section className="mt-12 grid gap-3 sm:grid-cols-2">
+            <a href="/perfumes" className="rounded-2xl bg-[#1a1a1a] p-5 text-white transition-opacity hover:opacity-90">
+              <p className="text-xs uppercase tracking-widest text-[#d4af37]">Try before a full bottle</p>
+              <p className="mt-1 font-serif text-lg">Browse decants and bottles from sellers in Bangladesh →</p>
+            </a>
+            <a href="/join" className="rounded-2xl border border-[#d4af37]/40 bg-white p-5 transition-colors hover:border-[#d4af37]">
+              <p className="text-xs uppercase tracking-widest text-[#d4af37]">Have bottles to sell?</p>
+              <p className="mt-1 font-serif text-lg text-[#1a1a1a]">Post them free on Cloud PerfumeBD →</p>
+            </a>
+          </section>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <span className="text-sm text-gray-500">Found it useful? Share it:</span>
+            <BlogShare url={postUrl} title={post.title} slug={post.slug} />
+          </div>
 
           {/* Tags */}
           {tags.length > 0 && (
@@ -341,6 +375,13 @@ export default async function BlogPostPage({ params }: Props) {
           )}
 
           {/* Author */}
+          {!author?.display_name && (
+            <aside className="mt-12 rounded-2xl border border-gray-200 bg-white p-5">
+              <p className="text-xs uppercase tracking-widest text-gray-400">Written by</p>
+              <p className="font-serif text-lg font-semibold text-[#1a1a1a]">The Cloud PerfumeBD team</p>
+              <p className="mt-1 text-sm text-gray-600">Fragrance buyers and sellers in Bangladesh, writing about what actually works in our heat, humidity and budgets.</p>
+            </aside>
+          )}
           {author?.display_name && (
             <aside className="mt-12 rounded-2xl border border-gray-200 bg-white p-5">
               <p className="text-xs uppercase tracking-widest text-gray-400">Written by</p>
@@ -360,7 +401,7 @@ export default async function BlogPostPage({ params }: Props) {
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((r) => (
                 <BlogPostCard key={r.slug} slug={r.slug} title={r.title} excerpt={r.excerpt}
-                  cover_image_url={r.cover_image_url} published_at={r.published_at} />
+                  cover_image_url={r.cover_image_url} published_at={r.published_at} category={r.category} />
               ))}
             </div>
           </section>

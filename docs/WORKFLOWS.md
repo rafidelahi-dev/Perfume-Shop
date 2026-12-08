@@ -494,6 +494,25 @@ flowchart TD
 
 Videos load only when the visitor presses play. They are Remotion animations (`npm run video:tutorials`), not recordings of the live site, so re-render them when the sign up, listing form or bulk import screens change.
 
+## 14. Blog Drafts Written Outside the Editor
+
+```mermaid
+flowchart TD
+  A[Owner gives topic + own notes or voice note] --> B[Claude writes Markdown draft with JSON front matter]
+  B --> C[node scripts/blog/upsert-draft.mjs file.md]
+  C --> D{Slug already exists?}
+  D -->|No| E[Insert as draft]
+  D -->|Yes, still draft| F[Update the draft]
+  D -->|Yes, published| G[Refuse unless --force, which turns it back into a draft]
+  E --> H[Superadmin opens /superadmin/blog/id/edit]
+  F --> H
+  H --> I{Approve?}
+  I -->|Yes| J[Publish -> live on /blog]
+  I -->|No| K[Edit or leave as draft]
+```
+
+The script never publishes. Local images in the draft are uploaded to the `blog-images` bucket. On the article page an H2 called "Key takeaways" (or "মূল কথা") followed by a list becomes a highlighted box, and 3+ other H2s produce an "In this article" contents list.
+
 ## Workflow Changelog
 
 | Date | What changed | Diagram(s) affected |
@@ -530,3 +549,4 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-02 | Seller tools part 2: import drafts (saved without photos), private sales log with real decant-size profit, seller re-engagement email endpoint (dry run by default) | Section 10 |
 | 2026-12-04 | Seller cost standard: Simple / Detailed pricing tabs on My profit; Detailed = named cost lines (per-size amounts, any ml size), waste and profit, used for decant prices and profit; per-listing overrides stored on the cost row | Section 10 |
 | 2026-12-03 | Superadmin Seller reminders page: preview who is stuck, send to one person or to everyone, with confirm | Section 11 |
+| 2026-12-08 | Blog redesign (featured latest post, title covers for posts without a photo, contents list, Key takeaways box, perfumes-with-prices near the top, share buttons, buy/sell next-step cards) and draft import script: drafts are saved by script and only a superadmin publishes | Section 14 (new) |

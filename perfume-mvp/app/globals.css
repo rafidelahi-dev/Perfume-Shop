@@ -210,3 +210,9 @@ a:focus-visible {
   .anim-star-pop, .anim-star-ring, .anim-check-pop, .anim-tile-pulse, .gold-sweep { animation: none; }
   .bar-grow { transition: none; }
 }
+
+/* Blog: "Key takeaways" box (built by lib/blogHtml.ts) */
+.prose .takeaways { margin: 0 0 2rem; padding: 1.25rem 1.5rem; border-radius: 1rem; background: #fff; border: 1px solid rgba(212, 175, 55, 0.45); box-shadow: inset 4px 0 0 #d4af37; }
+.prose .takeaways-title { margin: 0 0 0.5rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #a8862a; }
+.prose .takeaways ul, .prose .takeaways ol { margin: 0; }
+.prose .takeaways li { margin: 0.35rem 0; }
