@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -132,6 +133,7 @@ export default function ImportPage() {
       setResult({ ok: ok.length, failed: failed.map((f) => ({ name: ready[f.index].perfume_name, message: f.message })) });
       qc.invalidateQueries({ queryKey: qk.userListings(userId) });
       qc.invalidateQueries({ queryKey: qk.dashboardListingStats(userId) });
+      if (ok.length) track("listing_posted", { count: ok.length, source: "bulk_import" }, { name: "ListingPosted", custom: true, params: { count: ok.length, source: "bulk_import" } });
       if (ok.length) toast.success(`${ok.length} listing${ok.length === 1 ? "" : "s"} are live!`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Import failed. Nothing was lost; try again.");

@@ -11,6 +11,8 @@ import Footer from "@/components/Footer";
 import DecantOptions from "../../components/DecantOptions";
 import ImageGallery from "./ImageGallery";
 import ListingActions from "./ListingActions";
+import TrackedLink from "@/components/TrackedLink";
+import TrackView from "@/components/TrackView";
 import { listingUrl, pricePerMl, timeAgo, typeLabel } from "@/lib/listingUtils";
 
 export const revalidate = 60;
@@ -246,6 +248,8 @@ export default async function ListingDetailPage({ params }: Props) {
     <div className="min-h-screen bg-gray-50">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema) }} />
+      <TrackView event={["view_item", { currency: "BDT", value: Number.isFinite(priceToShow) ? priceToShow : undefined, items: [{ item_id: listing.id, item_name: listing.perfume_name, item_brand: listing.brand, item_category: listing.type }] },
+        { name: "ViewContent", params: { content_ids: [listing.id], content_type: "product", content_name: `${listing.brand} ${listing.perfume_name}`, content_category: listing.type, value: Number.isFinite(priceToShow) ? priceToShow : undefined, currency: "BDT" } }]} />
       <Header />
       <main className="mx-auto max-w-6xl px-4 pb-12 pt-20 sm:pt-24">
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-10">
@@ -357,28 +361,28 @@ export default async function ListingDetailPage({ params }: Props) {
                   <p className="mb-2 text-sm font-semibold text-gray-700">Contact {(profile.display_name ?? profile.username).split(" ")[0]}</p>
                   <div className="flex flex-wrap gap-2">
                     {profile.whatsapp_number && (
-                      <a href={`https://wa.me/${profile.whatsapp_number}`} target="_blank" rel="noreferrer"
+                      <TrackedLink event={["contact_seller", { method: "whatsapp", listing_type: listing.type, listing_id: listing.id }, { name: "Contact", params: { content_category: listing.type, content_ids: [listing.id] } }]} href={`https://wa.me/${profile.whatsapp_number}`} target="_blank" rel="noreferrer"
                         className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1fb857] sm:flex-none">
                         <MessageCircle className="h-4 w-4" /> WhatsApp
-                      </a>
+                      </TrackedLink>
                     )}
                     {profile.messenger_link && (
-                      <a href={profile.messenger_link} target="_blank" rel="noreferrer"
+                      <TrackedLink event={["contact_seller", { method: "messenger", listing_type: listing.type, listing_id: listing.id }, { name: "Contact", params: { content_category: listing.type, content_ids: [listing.id] } }]} href={profile.messenger_link} target="_blank" rel="noreferrer"
                         className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-black/10 px-4 text-sm font-medium text-gray-800 transition hover:border-[#d4af37] hover:bg-[#fffaf0]">
                         <MessageCircle className="h-4 w-4 text-blue-500" /> Messenger
-                      </a>
+                      </TrackedLink>
                     )}
                     {profile.facebook_link && (
-                      <a href={profile.facebook_link} target="_blank" rel="noreferrer"
+                      <TrackedLink event={["contact_seller", { method: "facebook", listing_type: listing.type, listing_id: listing.id }, { name: "Contact", params: { content_category: listing.type, content_ids: [listing.id] } }]} href={profile.facebook_link} target="_blank" rel="noreferrer"
                         className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-black/10 px-4 text-sm font-medium text-gray-800 transition hover:border-[#d4af37] hover:bg-[#fffaf0]">
                         <Facebook className="h-4 w-4 text-blue-700" /> Facebook
-                      </a>
+                      </TrackedLink>
                     )}
                     {profile.contact_number && (
-                      <a href={`tel:${profile.contact_number}`}
+                      <TrackedLink event={["contact_seller", { method: "call", listing_type: listing.type, listing_id: listing.id }, { name: "Contact", params: { content_category: listing.type, content_ids: [listing.id] } }]} href={`tel:${profile.contact_number}`}
                         className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-black/10 px-4 text-sm font-medium text-gray-800 transition hover:border-[#d4af37] hover:bg-[#fffaf0]">
                         <Phone className="h-4 w-4" /> Call
-                      </a>
+                      </TrackedLink>
                     )}
                   </div>
                 </div>

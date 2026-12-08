@@ -7,6 +7,8 @@ export function fireCompleteRegistration(userData: { email?: string; phone?: str
 
   const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq;
   fbq?.("track", "CompleteRegistration", {}, { eventID: eventId });
+  // GA4 only: Meta already got CompleteRegistration above (browser + CAPI, deduped)
+  (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag?.("event", "sign_up", { method: userData.phone ? "phone" : "email" });
 
   fetch("/api/capi/complete-registration", {
     method: "POST",

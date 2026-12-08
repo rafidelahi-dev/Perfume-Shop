@@ -25,7 +25,7 @@ function Section({ id, title, children }:SectionProps){
 }
 
 export default function Page() {
-  const lastUpdated = "December 23, 2025";
+  const lastUpdated = "December 8, 2026";
 
   const sections = [
     { id: "overview", label: "Overview"},
@@ -202,6 +202,17 @@ export default function Page() {
                 logged in, remember preferences, and understand which parts of the
                 site are most helpful. You can disable cookies in your browser, but
                 some features may not work correctly.
+              </p>
+              <p className="mt-3">
+                We use these measurement tools to understand how the site is used and to improve it:
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li><b>Google Analytics</b>: counts visits and actions such as opening a sell post or tapping a contact button.</li>
+                <li><b>Meta Pixel</b>: measures sign-ups and contact taps so we can show relevant ads on Facebook and Instagram.</li>
+                <li><b>Microsoft Clarity</b>: records anonymous page interactions (clicks, scrolls, taps) as heatmaps and session replays. It hides what you type in forms.</li>
+              </ul>
+              <p className="mt-3">
+                We never send your name, email or phone number to these tools as part of these events. You can block them with your browser&apos;s privacy settings or an ad blocker.
               </p>
             </Section>
 

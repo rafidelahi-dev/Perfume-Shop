@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronsUpDown } from "lucide-react";
+import { track } from "@/lib/analytics";
 
 export type DialOption = { ml: number; price: number };
 
@@ -61,6 +62,7 @@ export default function DecantDial({ options }: { options: DialOption[] }) {
     setFrac(r);
     clearTimeout(settleTimer.current);
     settleTimer.current = setTimeout(() => { setIdx(r); setFrac(null); setSticky(false); }, 260);
+    if (r !== idx) track("select_decant_size", { ml: opts[r].ml });
   }
 
   function down(e: React.PointerEvent) {
