@@ -8,7 +8,7 @@
   "author": "rafidelahi",
   "categories": ["fragrance-101"],
   "tags": ["beginners", "decants"],
-  "fragrance_slugs": ["calvin-klein-ck-one-shock-for-him", "nautica-voyage"],
+  "fragrance_slugs": ["calvin-klein-ck-one-shock-for-him", "maison-alhambra-tabac", "khadlaj-shiyaaka-red", "nautica-voyage"],
   "faq": [
     { "q": "How long should I wait before smelling a perfume after spraying?", "a": "At least 30 seconds to a minute, so the alcohol can evaporate. For a fair judgement, smell it again after 10-15 minutes and once more after an hour or two." },
     { "q": "Is a paper strip (blotter) good enough to judge a perfume?", "a": "It's fine for ruling out scents you clearly hate, but not for deciding to buy. Paper has no skin warmth or oils, so the perfume develops differently. Test on your own skin, over a few days." },
@@ -19,7 +19,7 @@
 ---
 You walk into a shop, the salesperson sprays a paper strip or the back of your hand, you sniff it right away, and something feels off. Maybe it smells harsh. Maybe it smells fine but nothing like what you expected. You hand it back and move on.
 
-This happens to almost everyone, and it has happened to me more times than I can count. Calvin Klein's CK One Shock, Nautica Voyage, a few Maison Alhambra releases: perfumes I ended up liking a lot, but whose first sniff left me thinking, "something is wrong with this one."
+This happens to almost everyone, and it has happened to me more times than I can count. Calvin Klein CK One Shock, Maison Alhambra Tabac, Khadlaj Shiyaaka Red, even a fresh, easy scent like Nautica Voyage: perfumes I ended up liking a lot, but whose first sniff left me thinking, "something is wrong with this one."
 
 Usually nothing is wrong with the perfume. What's wrong is the test.
 
