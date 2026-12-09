@@ -34,6 +34,17 @@ const nextConfig = {
     remotePatterns,
     minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days — reduces repeated fetches to Supabase storage
   },
+  // One canonical host: the apex served 200 alongside www, splitting what Google indexes.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "cloudperfumebd.com" }],
+        destination: "https://www.cloudperfumebd.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   experimental: {
     optimizePackageImports: ["@supabase/supabase-js"],
   },

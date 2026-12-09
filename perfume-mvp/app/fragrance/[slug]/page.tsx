@@ -124,6 +124,20 @@ async function fetchListings(perfume: PerfumeProfile): Promise<FragranceListing[
   );
 }
 
+const FRESH_ACCORDS = ['citrus', 'aquatic', 'fresh', 'green', 'marine', 'aromatic'];
+const HEAVY_ACCORDS = ['oud', 'amber', 'vanilla', 'gourmand', 'sweet', 'smoky', 'tobacco', 'leather', 'balsamic', 'warm spicy'];
+
+/** One honest, accord-driven line on how the scent behaves in Bangladesh's heat and humidity. */
+function climateNote(accords: string[]): string | null {
+  const a = accords.map((x) => x.toLowerCase());
+  const fresh = a.some((x) => FRESH_ACCORDS.includes(x));
+  const heavy = a.some((x) => HEAVY_ACCORDS.includes(x));
+  if (heavy && !fresh) return 'Its rich, warm profile is best for the cooler months (November to February), evenings and air-conditioned rooms. In Dhaka\'s summer humidity, go easy on the sprays.';
+  if (fresh && !heavy) return 'Its fresh, bright profile suits Bangladesh\'s hot and humid months, though fresh scents tend to fade faster in the heat, so reapply during the day.';
+  if (heavy && fresh) return 'It mixes fresh and warm sides, so it can work in both seasons: lighter sprays in summer, more in winter.';
+  return null;
+}
+
 export default async function FragrancePage({ params }: Props) {
   const { slug } = await params;
   const perfume = await fetchPerfumeBySlug(slug);
@@ -275,6 +289,24 @@ export default async function FragrancePage({ params }: Props) {
             base={perfume.base_notes}
             info={noteInfo}
           />
+        </section>
+
+        <section className="mb-12 rounded-2xl border border-black/5 bg-white p-6">
+          <h2 className="mb-3 text-lg font-serif font-semibold text-[#1a1a1a]">
+            {perfume.name} in Bangladesh
+          </h2>
+          <div className="space-y-2 text-sm text-gray-600">
+            <p>
+              {perfume.brand} {perfume.name} is sold in Bangladesh as a decant (5ml, 10ml, 30ml) or a full bottle
+              {listings.length > 0
+                ? `. ${listings.length} verified seller${listings.length > 1 ? 's' : ''} listed it here, with prices in BDT (৳).`
+                : '. No seller has listed it here yet. Use the request button below to tell sellers you want it, and we will show prices in BDT (৳) as soon as one lists it.'}
+            </p>
+            {climateNote(perfume.accords) && <p>{climateNote(perfume.accords)}</p>}
+            <p>
+              Buy from a seller with a profile and reviews, and ask for the batch code to check authenticity before you pay.
+            </p>
+          </div>
         </section>
 
         <div className="mb-12 rounded-2xl border border-black/5 bg-white p-6">
