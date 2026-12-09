@@ -235,6 +235,8 @@ export default function ListingForm({ onPosted }: { onPosted?: () => void }) {
           : { ...base, decant_options: [], price: Number(price), bottle_size_ml: type === "intact" ? Number(bottleMl) : null, partial_left_ml: type === "partial" ? Number(leftMl) : null };
       const { ok, failed } = await bulkInsertListings([payload]);
       if (failed.length) throw new Error(failed[0].message);
+      // Fire-and-forget: tell search engines about the new page. Never blocks or fails the post.
+      fetch("/api/indexnow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: ok[0] }) }).catch(() => {});
       if (Number(costTotal) > 0) {
         await saveCost(ok[0], { cost_total: Number(costTotal), cost_bottle_ml: bottleForCost > 0 ? bottleForCost : null, ...(recipe && type === "decant" ? { line_overrides: keptOverrides() } : {}) }).catch(() => toast.error("Posted, but the cost could not be saved."));
       }

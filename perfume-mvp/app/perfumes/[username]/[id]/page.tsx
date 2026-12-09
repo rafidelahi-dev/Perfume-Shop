@@ -70,8 +70,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? `Decant${sizeStr ? ` ${sizeStr}` : ""}`
     : (listing.type ?? "").charAt(0).toUpperCase() + (listing.type ?? "").slice(1);
 
-  const title = `${listing.brand} ${listing.perfume_name} in Bangladesh — ${typeLabel}`;
-  const description = `Buy ${listing.brand} ${listing.perfume_name} ${typeLabel.toLowerCase()} in Bangladesh from ${displayName}. Starting ${priceText}. Authentic fragrance.`.slice(0, 150);
+  // "price" + "decant" are the words people actually search; keep them in the title.
+  const titlePrice = Number.isFinite(priceNum) ? ` (৳${priceNum.toFixed(0)})` : "";
+  const title = `${listing.brand} ${listing.perfume_name} Price in Bangladesh${titlePrice} — ${typeLabel}`;
+  const description = `${listing.brand} ${listing.perfume_name} ${typeLabel.toLowerCase()} price in Bangladesh: ${Number.isFinite(priceNum) ? `from ${priceText}` : priceText}, sold by ${displayName}. Contact the seller directly.`.slice(0, 158);
   const image = Array.isArray(listing.images) && listing.images[0]
     ? (listing.images as string[])[0]
     : undefined;
@@ -131,7 +133,7 @@ export default async function ListingDetailPage({ params }: Props) {
   // Community reviews come from the perfume catalog entry matching this listing.
   const { data: catalogPerfume } = await supabase
     .from("perfumes")
-    .select("id")
+    .select("id, slug, name, top_notes, heart_notes, base_notes")
     .ilike("brand", listing.brand ?? "")
     .ilike("name", listing.perfume_name ?? "")
     .limit(1)
@@ -402,6 +404,29 @@ export default async function ListingDetailPage({ params }: Props) {
             </div>
 
           </div>
+        </section>
+
+        {/* Crawlable text: gives the page real content for "price in Bangladesh" searches and links up to the hub page. */}
+        <section className="mt-8 rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+          <h2 className="font-serif text-xl font-semibold text-[#1a1a1a]">
+            {listing.brand} {listing.perfume_name} price in Bangladesh
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-gray-700">
+            {profile.display_name ?? profile.username} lists {listing.brand} {listing.perfume_name} as a {typeLabel(listing.type).toLowerCase()}
+            {Number.isFinite(priceToShow) ? ` from ৳${priceToShow.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : ""}.
+            {isDecant ? " Decants let you try the scent before buying a full bottle." : ""} Ask the seller for the batch code and real photos before you pay.
+          </p>
+          {catalogPerfume && (() => {
+            const notes = [...(catalogPerfume.top_notes ?? []), ...(catalogPerfume.heart_notes ?? []), ...(catalogPerfume.base_notes ?? [])] as string[];
+            return (
+              <p className="mt-2 text-sm leading-relaxed text-gray-700">
+                {notes.length > 0 ? `Notes: ${notes.slice(0, 8).join(", ")}. ` : ""}
+                <Link href={`/fragrance/${catalogPerfume.slug}`} className="font-medium text-[#8a6512] hover:underline">
+                  Compare all {catalogPerfume.name} sellers and prices in Bangladesh &rarr;
+                </Link>
+              </p>
+            );
+          })()}
         </section>
       </main>
       <Footer />
