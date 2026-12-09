@@ -12,6 +12,7 @@
     "video:hero:webm": "remotion render remotion/index.ts HeroLoop public/videos/hero.webm --config=remotion/remotion.config.ts --codec=vp9 --crf=38 --muted",
     "video:how": "remotion render remotion/index.ts HowItWorks public/videos/how-it-works.mp4 --config=remotion/remotion.config.ts --crf=28 --codec=h264 --muted",
     "video:tutorials": "node scripts/render-tutorials.mjs",
+    "video:auth": "remotion render remotion/index.ts AuthLoop public/videos/auth.mp4 --config=remotion/remotion.config.ts --crf=30 --codec=h264 --muted && remotion still remotion/index.ts AuthLoop public/videos/auth-poster.jpg --frame=150 --config=remotion/remotion.config.ts --image-format=jpeg --jpeg-quality=80",
     "video:studio": "remotion studio remotion/index.ts --config=remotion/remotion.config.ts",
     "video:all": "npm run video:hero && npm run video:hero:webm && npm run video:how"
   },

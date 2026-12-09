@@ -3,7 +3,7 @@
 import PasswordInput from "@/components/auth/PasswordInput";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import AuthShell, { AuthError, GoogleButton, OrDivider, authInput, authLabel, authPrimary } from "@/components/auth/AuthShell";
 import { supabase } from "@/lib/supabaseClient";
 import { normalizeBdPhone, isValidBdPhone } from "@/lib/queries/client/auth";
 import { withTimeout } from "@/lib/queries/auth";
@@ -13,9 +13,6 @@ import PasswordChecklist from "@/components/auth/PasswordChecklist";
 
 type Props = { nextPath: string };
 type Mode = "phone" | "email";
-
-const input =
-  "w-full border border-gray-300 rounded-lg px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all";
 
 /**
  * Sign up with Google, or a phone/email plus password. The phone/email is
@@ -114,167 +111,140 @@ export default function SignupClient({ nextPath }: Props) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-12">
-      <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="bg-[#1a1a1a] p-6 text-center">
-          <h1 className="text-2xl font-bold text-white mb-1">Create your account</h1>
-          <p className="text-gray-400 text-sm">
-            {step === "code" ? "Check your " + (mode === "phone" ? "messages" : "inbox") : "Join the community in a minute"}
-          </p>
-        </div>
+    <AuthShell mode="signup" nextPath={nextPath} step={step === "form" ? 0 : 1}>
+      {step === "form" ? (
+        <>
+          <GoogleButton onClick={google} busy={googleBusy} />
+          <OrDivider />
 
-        <div className="p-6 space-y-5">
-          {step === "form" ? (
-            <>
+          {/* Phone / Email switch with a sliding thumb */}
+          <div className="relative mb-5 grid grid-cols-2 rounded-xl bg-[#efe8dc] p-1" role="tablist" aria-label="Sign up with">
+            <span
+              aria-hidden
+              className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-lg bg-white shadow-sm transition-transform duration-300 ease-out ${
+                mode === "email" ? "translate-x-full" : ""
+              }`}
+            />
+            {(["phone", "email"] as const).map((m) => (
               <button
-                onClick={google}
-                disabled={googleBusy}
-                className="w-full flex items-center justify-center gap-3 border border-gray-300 rounded-lg p-3 hover:bg-gray-50 transition-colors disabled:opacity-50 text-sm font-medium"
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => {
+                  setMode(m);
+                  setError(null);
+                }}
+                className={`relative h-10 rounded-lg text-sm font-medium transition-colors ${mode === m ? "text-[#1a1a1a]" : "text-[#8a8178]"}`}
               >
-                {googleBusy ? "Connecting..." : "Continue with Google"}
+                {m === "phone" ? "Phone" : "Email"}
               </button>
+            ))}
+          </div>
 
-              <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-gray-200" />
-                <span className="text-xs text-gray-400">or</span>
-                <div className="h-px flex-1 bg-gray-200" />
-              </div>
-
-              <div className="flex border border-gray-200 rounded-lg overflow-hidden" role="tablist">
-                {(["phone", "email"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === m}
-                    onClick={() => {
-                      setMode(m);
-                      setError(null);
-                    }}
-                    className={`flex-1 p-2.5 text-sm font-medium transition-colors ${
-                      mode === m ? "bg-gray-900 text-white" : "bg-white text-gray-600 hover:bg-gray-50"
-                    }`}
-                  >
-                    {m === "phone" ? "Phone" : "Email"}
-                  </button>
-                ))}
-              </div>
-
-              <form onSubmit={submit} className="space-y-3">
-                {mode === "phone" ? (
+          <form onSubmit={submit} className="space-y-4">
+            {mode === "phone" ? (
+              <div>
+                <label htmlFor="su-phone" className={authLabel}>
+                  Phone number
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[15px] text-[#8a8178]">+88</span>
                   <input
-                    className={input}
-                    placeholder="Phone number (01XXXXXXXXX)"
+                    id="su-phone"
+                    className={`${authInput} pl-14`}
+                    placeholder="01XXXXXXXXX"
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
-                    aria-label="Phone number"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     required
                   />
-                ) : (
-                  <input
-                    className={input}
-                    placeholder="Email address"
-                    type="email"
-                    autoComplete="email"
-                    aria-label="Email address"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                )}
-                <PasswordInput
-                  className={input}
-                  placeholder="Create a password"
-                  autoComplete="new-password"
-                  aria-label="Password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label htmlFor="su-email" className={authLabel}>
+                  Email
+                </label>
+                <input
+                  id="su-email"
+                  className={authInput}
+                  placeholder="you@example.com"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                 />
-                <PasswordChecklist password={password} />
-                <button
-                  disabled={busy || !isStrongPassword(password)}
-                  className="w-full bg-[#1a1a1a] text-white rounded-lg py-3 text-sm font-medium hover:bg-[#333] disabled:opacity-60"
-                  type="submit"
-                >
-                  {busy ? "Sending code…" : `Send code to my ${mode}`}
-                </button>
-              </form>
-            </>
-          ) : (
-            <form onSubmit={verify} className="space-y-3">
-              <p className="text-sm text-gray-600">
-                Enter the 6-digit code sent to <strong className="break-all">{target}</strong>.
-              </p>
-              <input
-                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-gray-900"
-                placeholder="------"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                aria-label="6-digit code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              </div>
+            )}
+            <div>
+              <label htmlFor="su-password" className={authLabel}>
+                Password
+              </label>
+              <PasswordInput
+                id="su-password"
+                className={authInput}
+                placeholder="Create a password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 required
               />
-              <button
-                disabled={busy || code.length < 6}
-                className="w-full bg-[#1a1a1a] text-white rounded-lg py-3 text-sm font-medium hover:bg-[#333] disabled:opacity-60"
-                type="submit"
-              >
-                {busy ? "Checking…" : "Verify and create account"}
-              </button>
-              <div className="flex justify-between text-xs text-gray-500">
-                <button type="button" onClick={resend} className="hover:text-gray-900">
-                  Resend code
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep("form");
-                    setCode("");
-                    setError(null);
-                    setNote(null);
-                  }}
-                  className="hover:text-gray-900"
-                >
-                  Change {mode}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {note && <p className="text-sm text-green-700">{note}</p>}
-          {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg" role="alert">
-              <p className="text-sm text-red-700">{error}</p>
+              {password && (
+                <div className="mt-3">
+                  <PasswordChecklist password={password} />
+                </div>
+              )}
             </div>
-          )}
-
-          <p className="text-center text-sm text-gray-600">
-            Already have an account?{" "}
-            <Link
-              href={`/login?next=${encodeURIComponent(nextPath)}`}
-              className="font-medium text-gray-900 hover:underline"
+            <button disabled={busy || !isStrongPassword(password)} className={authPrimary} type="submit">
+              {busy ? "Sending code…" : `Send code to my ${mode}`}
+            </button>
+          </form>
+        </>
+      ) : (
+        <form onSubmit={verify} className="space-y-4">
+          <p className="text-[15px] leading-relaxed text-[#3a342d]">
+            We sent a 6-digit code to <strong className="break-all">{target}</strong>. Enter it to finish.
+          </p>
+          <input
+            className={`${authInput} h-14 text-center font-serif text-3xl tracking-[0.5em]`}
+            placeholder="······"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            aria-label="6-digit code"
+            autoFocus
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            required
+          />
+          <button disabled={busy || code.length < 6} className={authPrimary} type="submit">
+            {busy ? "Checking…" : "Verify and create account"}
+          </button>
+          <div className="flex justify-between text-sm text-[#6f675d]">
+            <button type="button" onClick={resend} className="underline-offset-4 hover:text-[#1a1a1a] hover:underline">
+              Resend code
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStep("form");
+                setCode("");
+                setError(null);
+                setNote(null);
+              }}
+              className="underline-offset-4 hover:text-[#1a1a1a] hover:underline"
             >
-              Log in
-            </Link>
-          </p>
-          <p className="text-center text-xs text-gray-400">
-            By continuing you agree to the{" "}
-            <Link href="/terms" className="underline">
-              Terms
-            </Link>{" "}
-            and{" "}
-            <Link href="/privacy-policy" className="underline">
-              Privacy Policy
-            </Link>
-            .
-          </p>
-        </div>
-      </div>
-    </div>
+              Change {mode}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {note && <p className="mt-4 text-sm text-emerald-700">{note}</p>}
+      {error && <AuthError>{error}</AuthError>}
+    </AuthShell>
   );
 }

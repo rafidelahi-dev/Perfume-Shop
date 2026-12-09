@@ -16,6 +16,7 @@ html, body {
 }
 
 /* Brief lift when a number changes (decant dial price) */
+@keyframes authRise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @keyframes pricePop { from { opacity: .35; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .price-pop { animation: pricePop .18s ease-out; }
 
