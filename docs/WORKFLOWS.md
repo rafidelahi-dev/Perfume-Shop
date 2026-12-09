@@ -433,7 +433,10 @@ flowchart TD
   I --> J
   J --> K[Inline price edit, duplicate, bulk mark sold / relist / % price change / delete]
   J --> L[Stale after 14 days: overview nudge -> filtered list]
-  J --> M[Pricing and profit: margin rule, cost per listing, profit view]
+  J --> M[Pricing and profit: Simple margin rule or Detailed cost recipe, cost per listing, profit view]
+  M --> M2{Pricing mode}
+  M2 -->|Simple| M3[Flat per-ml rate + margin on cost, as before]
+  M2 -->|Detailed| M4[Cost lines set once in My profit: bottle, box, sticker, own lines, each can differ per size, plus waste % and profit. Listing form fills decant prices from it; per-listing, per-size changes allowed]
   J --> N[Mark sold logs the sale; decants: Log a sale by size, qty, price]
   N --> M
   O[Stalled seller: no listing, drafts waiting, or 14 days idle] --> P[Re-engagement email via /api/seller-nudge, dry run unless send=true, 14 day cooldown, unsubscribe link]
@@ -512,6 +515,24 @@ Each published post counts views (one per browser session, automated browsers sk
 
 The script never publishes. Local images in the draft are uploaded to the `blog-images` bucket. On the article page an H2 called "Key takeaways" (or "মূল কথা") followed by a list becomes a highlighted box, and 3+ other H2s produce an "In this article" contents list.
 
+## 15. Superadmin Dashboard Home and Live Event Feed
+
+```mermaid
+flowchart TD
+  V[Visitor browses site] --> P[PageViewTracker + track calls]
+  P -->|anonymous tab id, path, event, tiny meta| E[POST /api/events, rate limited]
+  E --> T[(site_events, kept 90 days)]
+  A[Superadmin logs in] --> D[/superadmin dashboard/]
+  D -->|every 30s| API[GET /api/admin/dashboard]
+  API --> T
+  API --> S[(profiles, listings, reviews, blog, perfumes)]
+  API --> D
+  D --> N{Needs attention?}
+  N -->|Flagged reviews, pending blog, unverified perfumes, empty notes| L[Click chip to open that admin page]
+```
+
+The dashboard is the landing page for /superadmin (Sellers is now one sidebar item). It shows visitors now/today/7 days, top pages, what people did, signups, new listings and a live event feed, all in Asia/Dhaka time. The first-party counts can differ from GA4 because ad blockers hide GA4 but not our own log. Search Console and Bing data are not pulled in yet.
+
 ## Workflow Changelog
 
 | Date | What changed | Diagram(s) affected |
@@ -525,6 +546,7 @@ The script never publishes. Local images in the draft are uploaded to the `blog-
 | 2026-10-06 | /dashboard overview redesigned as a seller business view: hero with asking value, KPIs (live listings, asking value, rating, collection), inventory mix, recent listings, shop-readiness checklist | Section 1 (entry point) |
 | 2026-12-06 | Superadmin "Social links" page manages footer icons (replaces hard-coded placeholders); new public /faq page; footer "Blog & Guides"/"The Journal" unified to "Blog" | Section 12 (new) |
 | 2026-12-06 | Home page "Learn in 30 seconds" section with 4 how-to videos (sign up, find a post, post a perfume, bulk import) | Section 13 (new) |
+| 2026-12-09 | /superadmin now opens a dashboard (stats, attention chips, live feed) instead of redirecting to Sellers; first-party `site_events` log added | Section 15 (new) |
 
 **When adding a new workflow, role, or decision branch:** add a row here
 with the date and a one-line description, then either extend the
@@ -546,6 +568,7 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-02 | Landing redesign, no new role or decision path: Remotion-rendered hero loop (`perfume-mvp/remotion`, `npm run video:all` → `public/videos`), GSAP reveals/count-up/marquee, "New to perfumes?" trust video band, brand marquee, Trending restyled as dark ranked rail | Section 1 (entry point), visual only |
 | 2026-12-02 | Seller tools: fast listing form (photo first, type chips, per-ml decant pricing), bulk import (xlsx/csv/paste), inline price edit, duplicate, bulk actions, stale nudge, private cost + margin tracking at /dashboard/pricing | Section 10 (new) |
 | 2026-12-02 | Seller tools part 2: import drafts (saved without photos), private sales log with real decant-size profit, seller re-engagement email endpoint (dry run by default) | Section 10 |
+| 2026-12-04 | Seller cost standard: Simple / Detailed pricing tabs on My profit; Detailed = named cost lines (per-size amounts, any ml size), waste and profit, used for decant prices and profit; per-listing overrides stored on the cost row | Section 10 |
 | 2026-12-03 | Superadmin Seller reminders page: preview who is stuck, send to one person or to everyone, with confirm | Section 11 |
 | 2026-12-08 | Blog redesign (featured latest post, title covers for posts without a photo, contents list, Key takeaways box, perfumes-with-prices near the top, share buttons, buy/sell next-step cards) and draft import script: drafts are saved by script and only a superadmin publishes | Section 14 (new) |
 | 2026-12-08 | Blog view counter: Views column in /superadmin/blog (one per browser session, from the day it shipped) | Section 14 |

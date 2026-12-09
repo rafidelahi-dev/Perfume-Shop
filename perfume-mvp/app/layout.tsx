@@ -4,6 +4,7 @@ import Script from "next/script";
 import { Cormorant_Garamond, Jost, Hind_Siliguri } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
+import PageViewTracker from "@/components/PageViewTracker";
 
 // Measurement IDs are public. Default is production-only so local dev never pollutes real analytics; the env var still overrides.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? (process.env.NODE_ENV === "production" ? "G-NECDVV4S4N" : undefined);
@@ -141,6 +142,7 @@ fbq('track', 'PageView');`}
         </div>
 
         <Providers>
+          <PageViewTracker />
           {children}
         </Providers>
 

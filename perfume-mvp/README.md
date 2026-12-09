@@ -68,7 +68,7 @@ Public pages (`/perfumes`, `/blog`, `/fragrance/[slug]`, sitemap, `LatestArticle
 - `/dashboard/profile` — profile + phone OTP verification flow.
 
 ### Admin `/superadmin/*` (`(admin)` group) — ⚠️ **NO AUTH GUARD AT ALL** (see §7)
-- `/superadmin` → redirects to `/superadmin/sellers`.
+- `/superadmin` → dashboard home (stats, attention chips, live event feed from `site_events`).
 - `sellers` — flag/ban sellers (new accounts are active immediately) (ban cascades `is_hidden` onto their listings).
 - `listings` — hide/unhide/delete any listing.
 - `blog`, `blog/new`, `blog/[id]/edit`, `blog/categories`, `blog/tags` — full blog CMS; admin-created posts publish immediately.

@@ -161,13 +161,6 @@ export default async function FragrancePage({ params }: Props) {
         ...(highPrice !== null && { highPrice: highPrice.toFixed(2) }),
       },
     }),
-    ...(listings.length === 0 && {
-      offers: {
-        '@type': 'Offer',
-        priceCurrency: 'BDT',
-        availability: 'https://schema.org/OutOfStock',
-      },
-    }),
     ...(aggregate.review_count >= MIN_REVIEWS_FOR_SCHEMA && aggregate.rating_avg != null && {
       aggregateRating: {
         '@type': 'AggregateRating',
@@ -232,10 +225,13 @@ export default async function FragrancePage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(productSchema) }}
-      />
+      {/* Google rejects a Product with no price/rating, so only emit it once there is a real offer or rating. */}
+      {('offers' in productSchema || 'aggregateRating' in productSchema) && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd(productSchema) }}
+        />
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema) }}

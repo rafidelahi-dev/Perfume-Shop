@@ -6,9 +6,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { qk } from "@/lib/queries/key";
 import { fetchMyListings } from "@/lib/queries/listings";
-import { DEFAULT_SETTINGS, deleteSale, fetchCosts, fetchSales, fetchSettings, saveCost, saveSettings } from "@/lib/queries/sellerTools";
+import { RecipeForm } from "./RecipeForm";
+import { DEFAULT_SETTINGS, activeRecipe, deleteSale, fetchCosts, fetchSales, fetchSettings, saveCost, saveSettings } from "@/lib/queries/sellerTools";
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
-import { listingMargin, saleProfit, suggestPrice } from "@/lib/pricing";
+import { listingMargin, saleProfit, suggestPrice, type CostRecipe } from "@/lib/pricing";
 import { formatTaka } from "@/lib/listingUtils";
 
 type L = {
@@ -22,7 +23,7 @@ const box = "rounded-lg border border-black/10 bg-white px-3 py-2 text-sm";
 export default function PricingPage() {
   const qc = useQueryClient();
   const userId = useSessionUserId();
-  const { data: settings = DEFAULT_SETTINGS } = useQuery({ queryKey: ["seller-settings", userId], queryFn: fetchSettings, enabled: !!userId });
+  const { data: settings = DEFAULT_SETTINGS, isSuccess: settingsLoaded } = useQuery({ queryKey: ["seller-settings", userId], queryFn: fetchSettings, enabled: !!userId });
   const { data: costs = {} } = useQuery({ queryKey: ["seller-costs", userId], queryFn: fetchCosts, enabled: !!userId });
   const { data: listings = [] } = useQuery<L[]>({ queryKey: qk.userListings(userId), queryFn: fetchMyListings as never, enabled: !!userId });
 
@@ -30,23 +31,28 @@ export default function PricingPage() {
   const [margin, setMargin] = useState("20");
   const [round, setRound] = useState("10");
   const [rate, setRate] = useState("");
+  const [tab, setTab] = useState<"simple" | "detailed">("simple");
   useEffect(() => {
+    setTab(settings.pricing_mode);
     setMargin(String(settings.default_margin_pct)); setRound(String(settings.round_to)); setRate(settings.per_ml_rate ? String(settings.per_ml_rate) : "");
   }, [settings]);
 
   const save = useMutation({
-    mutationFn: () => saveSettings({ default_margin_pct: Number(margin), round_to: Number(round), per_ml_rate: rate ? Number(rate) : null }),
+    mutationFn: (recipe?: CostRecipe) => saveSettings(recipe
+      ? { ...settings, round_to: Number(round), pricing_mode: "detailed", cost_recipe: recipe }
+      : { ...settings, default_margin_pct: Number(margin), round_to: Number(round), per_ml_rate: rate ? Number(rate) : null, pricing_mode: "simple" }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["seller-settings", userId] }); toast.success("Saved. New listings will use this."); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save."),
   });
   const marginOk = Number(margin) >= 0 && Number(margin) <= 500;
 
-  const rows = useMemo(() => listings.map((l) => ({ l, cost: costs[l.id], m: listingMargin(l, costs[l.id]) })), [listings, costs]);
+  const recipe = activeRecipe(settings);
+  const rows = useMemo(() => listings.map((l) => ({ l, cost: costs[l.id], m: listingMargin(l, costs[l.id], recipe) })), [listings, costs, recipe]);
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const byId = useMemo(() => new Map(listings.map((l) => [l.id, l])), [listings]);
   const monthSales = sales.filter((x) => new Date(x.sold_at) >= monthStart);
   const monthRevenue = monthSales.reduce((a, x) => a + x.price * x.qty, 0);
-  const realised = monthSales.reduce((a, x) => a + (saleProfit(x, x.listing_id ? byId.get(x.listing_id) : undefined, x.listing_id ? costs[x.listing_id] : null)?.profit ?? 0), 0);
+  const realised = monthSales.reduce((a, x) => a + (saleProfit(x, x.listing_id ? byId.get(x.listing_id) : undefined, x.listing_id ? costs[x.listing_id] : null, recipe)?.profit ?? 0), 0);
   const unknownCost = monthSales.filter((x) => !(x.listing_id && costs[x.listing_id])).length;
   const potential = rows.filter((r) => r.l.status !== "sold" && r.m && r.l.type !== "decant").reduce((a, r) => a + (r.m?.profit ?? 0), 0);
   const withCost = rows.filter((r) => r.cost).length;
@@ -113,8 +119,15 @@ export default function PricingPage() {
         </table>
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); if (marginOk) save.mutate(); }} className="mt-6 rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
+      <div className="mt-6 rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
         <h3 className="font-semibold">Optional · Price helper</h3>
+        <p className="mt-1 text-xs text-gray-600">Pick how you work out your selling price. Simple is a quick rule. Detailed counts bottles, packaging and waste, and makes your profit numbers more accurate.</p>
+        <div role="tablist" className="mt-3 flex w-full rounded-full border border-black/10 bg-[#f8f7f3] p-1 text-sm sm:inline-flex sm:w-auto">
+          {(["simple", "detailed"] as const).map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-[40px] flex-1 rounded-full px-5 capitalize ${tab === k ? "bg-[#1a1a1a] text-white" : "text-gray-700"}`}>{k}</button>
+          ))}
+        </div>
+      {tab === "simple" && <form onSubmit={(e) => { e.preventDefault(); if (marginOk) save.mutate(undefined); }} className="mt-3">
         <p className="mt-1 text-xs text-gray-600">When you add a listing and enter what you paid, we can suggest a selling price. Set how much extra you usually add on top.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <label className="text-sm">Extra I add on top of my cost (%)
@@ -130,8 +143,17 @@ export default function PricingPage() {
             <input type="number" inputMode="decimal" min={1} className={`${box} mt-1 w-full`} value={rate} onChange={(e) => setRate(e.target.value)} placeholder="optional" />
           </label>
         </div>
-        <button type="submit" disabled={save.isPending || !marginOk} className="mt-4 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">{save.isPending ? "Saving…" : "Save"}</button>
-      </form>
+        <button type="submit" disabled={save.isPending || !marginOk || !settingsLoaded} className="mt-4 min-h-[44px] rounded-xl bg-[#1a1a1a] px-5 text-sm font-medium text-white disabled:opacity-50">{save.isPending ? "Saving…" : "Save"}</button>
+      </form>}
+        {tab === "detailed" && <>
+          <label className="mt-3 block text-sm">Make prices end in
+            <select className={`${box} mt-1 w-full sm:w-48`} value={round} onChange={(e) => setRound(e.target.value)}>
+              {[1, 5, 10, 50, 100].map((r) => <option key={r} value={r}>৳{r}</option>)}
+            </select>
+          </label>
+          <RecipeForm recipe={settings.cost_recipe} round={Number(round) || 1} saving={save.isPending} locked={!settingsLoaded} onSave={(r) => save.mutate(r)} />
+        </>}
+      </div>
 
       {sales.length > 0 && (
         <div className="mt-6 rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
@@ -140,7 +162,7 @@ export default function PricingPage() {
           <ul className="mt-2 divide-y text-sm">
             {sales.slice(0, 8).map((x) => {
               const l = x.listing_id ? byId.get(x.listing_id) : undefined;
-              const pr = saleProfit(x, l, x.listing_id ? costs[x.listing_id] : null);
+              const pr = saleProfit(x, l, x.listing_id ? costs[x.listing_id] : null, recipe);
               return (
                 <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                   <span className="min-w-0 flex-1 truncate">{l?.perfume_name ?? "Deleted listing"}{x.size_ml ? ` · ${x.size_ml}ml` : ""}{x.qty > 1 ? ` × ${x.qty}` : ""}</span>

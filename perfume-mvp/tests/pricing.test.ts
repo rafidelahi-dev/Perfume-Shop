@@ -51,3 +51,47 @@ describe("saleProfit", () => {
     expect(saleProfit({ price: 100, qty: 1, size_ml: null }, undefined, null)).toBeNull();
   });
 });
+
+import { decantCost, lineAmount, wholeCost, recipePrice, type CostRecipe } from "@/lib/pricing";
+describe("cost recipe", () => {
+  const cost = { cost_total: 3000, cost_bottle_ml: 100 };
+  const r: CostRecipe = { waste_pct: 10, margin_type: "pct", margin_value: 15, lines: [{ id: "bottle", name: "Bottle", default: 0, sizes: { "5": 40 } }, { id: "pack", name: "Packaging", default: 10, whole: true }] };
+  const noWaste = { ...r, waste_pct: 0 };
+  it("costs a decant: liquid + waste + vial + packaging", () => {
+    expect(decantCost(r, cost, 5)).toBeCloseTo(215);
+    expect(decantCost(noWaste, cost, 5)).toBe(200);
+    expect(decantCost(r, cost, 10)).toBeCloseTo(340); // blank vial = 0
+    expect(decantCost(r, { cost_total: 3000, cost_bottle_ml: null }, 5)).toBeNull();
+  });
+  it("a line's size amount beats its default, and a listing override beats both", () => {
+    const box = { id: "box", name: "Box", default: 10, sizes: { "15": 18 } };
+    expect(lineAmount(box, 5)).toBe(10);
+    expect(lineAmount(box, 15)).toBe(18);
+    expect(lineAmount(box, 15, { "15": { box: 25 } })).toBe(25);
+    expect(decantCost(r, { ...cost, line_overrides: { "5": { bottle: 60 } } }, 5)).toBeCloseTo(235);
+    expect(decantCost({ ...r, lines: [] }, cost, 5)).toBeCloseTo(165); // no lines = liquid only
+  });
+  it("prices from cost with % or fixed margin", () => {
+    expect(recipePrice(200, noWaste, 1)).toBe(230);
+    expect(recipePrice(215, r, 1)).toBe(247);
+    expect(recipePrice(215, r, 10)).toBe(250);
+    expect(recipePrice(215, { ...r, margin_type: "fixed", margin_value: 30 }, 1)).toBe(245);
+    expect(recipePrice(0, r, 1)).toBe(0);
+  });
+  it("whole-bottle cost adds packaging only", () => {
+    expect(wholeCost(r, { cost_total: 10000, cost_bottle_ml: null })).toBe(10010);
+    expect(wholeCost(r, { cost_total: 10000, cost_bottle_ml: 100 }, 50)).toBe(5010);
+  });
+  it("profit uses the recipe only when given", () => {
+    const s = { price: 250, qty: 2, size_ml: 5 };
+    const withR = saleProfit(s, undefined, cost, r);
+    expect(withR?.revenue).toBe(500);
+    expect(withR?.cost).toBeCloseTo(430);
+    expect(withR?.profit).toBeCloseTo(70);
+    expect(saleProfit(s, undefined, cost)?.cost).toBe(300);
+    expect(saleProfit(s, undefined, cost, null)).toEqual(saleProfit(s, undefined, cost));
+    expect(profitFor(250, cost, 5, null)).toEqual(profitFor(250, cost, 5));
+    expect(listingMargin({ type: "decant", decant_options: [{ ml: 5, price: 250 }] }, cost, r)?.profit).toBeCloseTo(35);
+    expect(saleProfit(s, undefined, { cost_total: 3000, cost_bottle_ml: null }, r)).toBeNull();
+  });
+});

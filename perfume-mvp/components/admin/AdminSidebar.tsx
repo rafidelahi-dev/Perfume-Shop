@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
-import { Users, List, FileText, Droplet, MessageSquare, Leaf, Menu, X, LogOut, Mail, Share2 } from 'lucide-react'
+import { LayoutDashboard, Users, List, FileText, Droplet, MessageSquare, Leaf, Menu, X, LogOut, Mail, Share2 } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
 import { withTimeout } from '@/lib/queries/auth'
 import { useAdminSellers, useAdminReviews } from '@/lib/queries/admin'
@@ -11,6 +11,7 @@ import { useAdminBlogPosts } from '@/lib/queries/blog'
 import { useAdminPerfumes } from '@/lib/queries/adminPerfumes'
 
 const NAV = [
+  { href: '/superadmin',          label: 'Dashboard', icon: LayoutDashboard },
   { href: '/superadmin/sellers',  label: 'Sellers',  icon: Users },
   { href: '/superadmin/listings', label: 'Listings', icon: List },
   { href: '/superadmin/reviews',  label: 'Reviews',  icon: MessageSquare },
@@ -78,7 +79,7 @@ export default function AdminSidebar() {
       </div>
       <nav className="px-3 py-4 space-y-1">
         {NAV.map(({ href, label, icon: Icon }) => {
-          const active = pathname.startsWith(href)
+          const active = href === '/superadmin' ? pathname === href : pathname.startsWith(href)
           return (
             <Link
               key={href}
