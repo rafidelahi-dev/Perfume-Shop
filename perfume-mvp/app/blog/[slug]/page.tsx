@@ -281,7 +281,7 @@ export default async function BlogPostPage({ params }: Props) {
 
           {/* Cover */}
           {post.cover_image_url && (
-            <div className="relative w-full h-72 sm:h-96 rounded-2xl overflow-hidden mb-8">
+            <div className="relative w-full aspect-[1200/630] rounded-2xl overflow-hidden mb-8">
               <NextImage
                 src={post.cover_image_url}
                 alt={post.title}

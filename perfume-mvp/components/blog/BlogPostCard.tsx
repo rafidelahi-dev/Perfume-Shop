@@ -13,7 +13,8 @@ type Props = {
 }
 
 export default function BlogPostCard({ slug, title, excerpt, cover_image_url, published_at, category, featured }: Props) {
-  const media = featured ? 'h-56 sm:h-full sm:min-h-[320px] sm:w-3/5' : 'h-44 w-full'
+  // Covers are 1200x630 (same as social share cards); keep that ratio so nothing gets cropped.
+  const media = featured ? 'w-full aspect-[1200/630] sm:w-3/5 sm:self-center' : 'w-full aspect-[1200/630]'
   return (
     <Link
       href={`/blog/${slug}`}

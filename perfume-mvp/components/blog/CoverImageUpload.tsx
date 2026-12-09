@@ -37,8 +37,11 @@ export default function CoverImageUpload({ value, onChange, postId }: Props) {
   return (
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-1">Cover image</label>
+      <p className="text-xs text-gray-500 mb-2">
+        Best size: <strong>1200 × 630 px</strong> (landscape, about 1.9:1). Other shapes get cropped to fit. The preview shows exactly how it will look.
+      </p>
       {value ? (
-        <div className="relative w-full h-48 rounded-lg overflow-hidden border border-gray-200">
+        <div className="relative w-full aspect-[1200/630] rounded-lg overflow-hidden border border-gray-200">
           <Image src={value} alt="Cover" fill className="object-cover" />
           <button
             type="button"
