@@ -515,6 +515,24 @@ Each published post counts views (one per browser session, automated browsers sk
 
 The script never publishes. Local images in the draft are uploaded to the `blog-images` bucket. On the article page an H2 called "Key takeaways" (or "মূল কথা") followed by a list becomes a highlighted box, and 3+ other H2s produce an "In this article" contents list.
 
+## 15. Superadmin Dashboard Home and Live Event Feed
+
+```mermaid
+flowchart TD
+  V[Visitor browses site] --> P[PageViewTracker + track calls]
+  P -->|anonymous tab id, path, event, tiny meta| E[POST /api/events, rate limited]
+  E --> T[(site_events, kept 90 days)]
+  A[Superadmin logs in] --> D[/superadmin dashboard/]
+  D -->|every 30s| API[GET /api/admin/dashboard]
+  API --> T
+  API --> S[(profiles, listings, reviews, blog, perfumes)]
+  API --> D
+  D --> N{Needs attention?}
+  N -->|Flagged reviews, pending blog, unverified perfumes, empty notes| L[Click chip to open that admin page]
+```
+
+The dashboard is the landing page for /superadmin (Sellers is now one sidebar item). It shows visitors now/today/7 days, top pages, what people did, signups, new listings and a live event feed, all in Asia/Dhaka time. The first-party counts can differ from GA4 because ad blockers hide GA4 but not our own log. Search Console and Bing data are not pulled in yet.
+
 ## Workflow Changelog
 
 | Date | What changed | Diagram(s) affected |
@@ -528,6 +546,7 @@ The script never publishes. Local images in the draft are uploaded to the `blog-
 | 2026-10-06 | /dashboard overview redesigned as a seller business view: hero with asking value, KPIs (live listings, asking value, rating, collection), inventory mix, recent listings, shop-readiness checklist | Section 1 (entry point) |
 | 2026-12-06 | Superadmin "Social links" page manages footer icons (replaces hard-coded placeholders); new public /faq page; footer "Blog & Guides"/"The Journal" unified to "Blog" | Section 12 (new) |
 | 2026-12-06 | Home page "Learn in 30 seconds" section with 4 how-to videos (sign up, find a post, post a perfume, bulk import) | Section 13 (new) |
+| 2026-12-09 | /superadmin now opens a dashboard (stats, attention chips, live feed) instead of redirecting to Sellers; first-party `site_events` log added | Section 15 (new) |
 
 **When adding a new workflow, role, or decision branch:** add a row here
 with the date and a one-line description, then either extend the
