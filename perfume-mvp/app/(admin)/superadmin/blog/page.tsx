@@ -72,7 +72,7 @@ export default function AdminBlogPage() {
 
       {!isLoading && filtered.length > 0 && (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-          <div className="grid grid-cols-[2fr_120px_70px_100px_140px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
+          <div className="hidden md:grid grid-cols-[2fr_120px_70px_100px_140px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
             <span>Post</span>
             <span>Author</span>
             <span className="text-right">Views</span>
@@ -80,19 +80,19 @@ export default function AdminBlogPage() {
             <span>Actions</span>
           </div>
           {filtered.map((post) => (
-            <div key={post.id} className="grid grid-cols-[2fr_120px_70px_100px_140px] gap-4 px-6 py-4 items-center border-b border-gray-100 hover:bg-gray-50">
-              <div>
-                <p className="text-sm font-medium text-gray-900 line-clamp-1">{post.title}</p>
+            <div key={post.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 md:grid md:grid-cols-[2fr_120px_70px_100px_140px] md:gap-4 md:px-6 border-b border-gray-100 hover:bg-gray-50">
+              <div className="w-full min-w-0 md:w-auto">
+                <p className="text-sm font-medium text-gray-900 line-clamp-2 md:line-clamp-1">{post.title}</p>
                 <p className="text-xs text-gray-400 mt-0.5">
                   {new Date(post.created_at).toLocaleDateString('en-BD')}
                 </p>
               </div>
               <p className="text-xs text-gray-600">{(post as any).profiles?.display_name ?? '—'}</p>
-              <p className="text-right text-sm tabular-nums text-gray-700">
-                {post.status === 'published' ? (post.view_count ?? 0).toLocaleString('en-BD') : '—'}
+              <p className={`text-sm tabular-nums text-gray-700 md:text-right ${post.status === 'published' ? '' : 'hidden md:block'}`}>
+                {post.status === 'published' ? <>{(post.view_count ?? 0).toLocaleString('en-BD')}<span className="md:hidden"> views</span></> : '—'}
               </p>
               <BlogStatusBadge status={post.status} />
-              <div className="flex items-center gap-2">
+              <div className="flex w-full items-center gap-2 md:w-auto">
                 <Link
                   href={`/superadmin/blog/${post.id}/edit`}
                   className="px-2.5 py-1 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg"

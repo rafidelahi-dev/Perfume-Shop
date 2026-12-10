@@ -91,14 +91,14 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         <Card title="On the site now (5 min)"><Stat label="visitors" value={live.visitors5m} sub={`${traffic.source === 'ga' ? 'Google Analytics' : 'own tracker (GA not connected)'}${live.visitors30m != null ? ` · ${live.visitors30m} in 30 min` : ''}`} /></Card>
         <Card title="Visitors today"><Stat label="unique visitors" value={traffic.visitorsToday} sub={`${fmt(traffic.pageviewsToday)} page views · ${traffic.source === 'ga' ? 'GA' : 'tracker'}`} /></Card>
         <Card title="New signups"><Stat label="today" value={people.usersToday} sub={`${fmt(people.usersWeek)} this week · ${fmt(people.usersTotal)} total`} /></Card>
         <Card title="New listings"><Stat label="today" value={marketplace.listingsToday} sub={`${fmt(marketplace.listingsWeek)} this week · ${fmt(marketplace.listingsTotal)} active`} /></Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card title="Visitors, last 7 days" className="md:col-span-2">
           <div className="flex h-32 items-end gap-2">
             {traffic.daily.map((d) => (
@@ -114,7 +114,7 @@ export default function AdminDashboard() {
         <Card title="Pages being viewed now"><Rows items={live.pagesNow} empty="Nobody in the last 5 minutes" /></Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card title="Is today's traffic real?">
           <ul className="space-y-1 text-sm">
             <li className="flex justify-between"><span className="text-gray-700">Sessions (tabs)</span><b>{fmt(traffic.quality.sessions)}</b></li>
@@ -139,7 +139,7 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card title="Top pages today"><Rows items={traffic.topPagesToday} /></Card>
         <Card title="What people did today"><Rows items={traffic.actionsToday} empty="No actions yet" /></Card>
         <Card title="Top blog posts (views)">
@@ -151,7 +151,7 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card title="Newest members">
           <ul className="space-y-1 text-sm">
             {people.newestUsers.map((u, i) => <li key={i} className="flex justify-between gap-3"><span className="truncate text-gray-700">{u.display_name || u.username || 'New user'}</span><span className="text-xs text-gray-400">{ago(u.created_at)}</span></li>)}

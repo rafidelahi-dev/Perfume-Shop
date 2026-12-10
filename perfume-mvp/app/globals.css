@@ -217,3 +217,8 @@ a:focus-visible {
 .prose .takeaways-title { margin: 0 0 0.5rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #a8862a; }
 .prose .takeaways ul, .prose .takeaways ol { margin: 0; }
 .prose .takeaways li { margin: 0.35rem 0; }
+/* Article tables: scroll sideways on phones, keep the first column visible. */
+.prose .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1.5rem 0; border-radius: 0.75rem; border: 1px solid #e5e7eb; }
+.prose .table-scroll table { margin: 0; min-width: 34rem; font-size: 0.875rem; }
+.prose .table-scroll th:first-child, .prose .table-scroll td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 #e5e7eb; font-weight: 600; }
+.prose .table-scroll th:first-child { background: #f9fafb; }

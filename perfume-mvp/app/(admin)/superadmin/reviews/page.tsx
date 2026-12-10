@@ -85,7 +85,7 @@ export default function ReviewsPage() {
 
       {!isLoading && !isError && filtered.length > 0 && (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-          <div className="grid grid-cols-[1.5fr_100px_2fr_100px_90px_200px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
+          <div className="hidden md:grid grid-cols-[1.5fr_100px_2fr_100px_90px_200px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
             <span>Perfume</span>
             <span>Rating</span>
             <span>Review</span>
@@ -97,9 +97,9 @@ export default function ReviewsPage() {
           {filtered.map((review) => (
             <div
               key={review.id}
-              className="grid grid-cols-[1.5fr_100px_2fr_100px_90px_200px] gap-4 px-6 py-4 items-center border-b border-gray-100 hover:bg-gray-50 transition-colors"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 md:grid md:grid-cols-[1.5fr_100px_2fr_100px_90px_200px] md:gap-4 md:px-6 border-b border-gray-100 hover:bg-gray-50 transition-colors"
             >
-              <div>
+              <div className="w-full md:w-auto">
                 <p className="text-sm font-medium text-gray-900">{review.perfume_name}</p>
                 <p className="text-xs text-gray-400">{review.brand}</p>
                 <p className="text-xs text-gray-400 mt-0.5">
@@ -111,13 +111,13 @@ export default function ReviewsPage() {
                 {review.rating ? RATING_LABEL[review.rating] : '—'}
               </span>
 
-              <p className="text-xs text-gray-600 line-clamp-2">{review.review_text ?? '—'}</p>
+              <p className="w-full text-xs text-gray-600 line-clamp-2 md:w-auto">{review.review_text ?? '—'}</p>
 
-              <span className="text-xs text-gray-500">{review.owns_bottle ? 'Yes' : 'No'}</span>
+              <span className="text-xs text-gray-500"><span className="md:hidden">Owns bottle: </span>{review.owns_bottle ? 'Yes' : 'No'}</span>
 
               <StatusBadge status={reviewStatus(review)} />
 
-              <div className="flex items-center gap-2">
+              <div className="flex w-full items-center gap-2 md:w-auto">
                 {!review.is_hidden && (
                   !review.is_flagged ? (
                     <button

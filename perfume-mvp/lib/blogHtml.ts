@@ -26,6 +26,8 @@ export function enhanceArticleHtml(html: string): { html: string; toc: TocItem[]
     /<h2 data-takeaways[^>]*>([\s\S]*?)<\/h2>\s*(<(ul|ol)\b[^>]*>[\s\S]*?<\/\3>)/,
     '<aside class="takeaways"><p class="takeaways-title">$1</p>$2</aside>'
   )
+  // Wide tables scroll sideways inside their own box instead of squeezing or stretching the page on phones.
+  out = out.replace(/<table\b[\s\S]*?<\/table>/g, (t) => `<div class="table-scroll">${t}</div>`)
   return { html: out, toc }
 }
 

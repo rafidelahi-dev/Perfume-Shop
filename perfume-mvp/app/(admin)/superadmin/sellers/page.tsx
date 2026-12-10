@@ -46,7 +46,7 @@ export default function SellersPage() {
 
       {!isLoading && !isError && filtered.length > 0 && (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-          <div className="grid grid-cols-[1.5fr_1fr_1fr_60px_100px_32px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
+          <div className="hidden md:grid grid-cols-[1.5fr_1fr_1fr_60px_100px_32px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
             <span>Seller</span>
             <span>Contact</span>
             <span>Signed up</span>
@@ -59,9 +59,9 @@ export default function SellersPage() {
             <div key={seller.id}>
               <button
                 onClick={() => setExpandedId(expandedId === seller.id ? null : seller.id)}
-                className="w-full grid grid-cols-[1.5fr_1fr_1fr_60px_100px_32px] gap-4 px-6 py-4 items-center border-b border-gray-100 hover:bg-gray-50 transition-colors text-left"
+                className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 md:grid md:grid-cols-[1.5fr_1fr_1fr_60px_100px_32px] md:gap-4 md:px-6 border-b border-gray-100 hover:bg-gray-50 transition-colors text-left"
               >
-                <div>
+                <div className="min-w-0 flex-1 md:flex-none">
                   <p className="font-medium text-gray-900 text-sm">{seller.display_name ?? '—'}</p>
                   <p className="text-xs text-gray-400">@{seller.username ?? '—'}</p>
                 </div>
@@ -75,7 +75,7 @@ export default function SellersPage() {
                   {new Date(seller.created_at).toLocaleDateString()}
                 </span>
                 <span className="text-sm font-medium text-gray-900 tabular-nums">
-                  {seller.listing_count}
+                  {seller.listing_count}<span className="md:hidden"> listings</span>
                 </span>
                 <StatusBadge status={seller.status} />
                 <span className="text-gray-400">

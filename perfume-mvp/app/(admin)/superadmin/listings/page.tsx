@@ -90,7 +90,7 @@ export default function ListingsPage() {
 
       {!isLoading && !isError && filtered.length > 0 && (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-          <div className="grid grid-cols-[2fr_1fr_80px_80px_90px_140px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
+          <div className="hidden md:grid grid-cols-[2fr_1fr_80px_80px_90px_140px] gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-500 uppercase tracking-wider">
             <span>Perfume</span>
             <span>Seller</span>
             <span>Price</span>
@@ -102,9 +102,9 @@ export default function ListingsPage() {
           {filtered.map((listing) => (
             <div
               key={listing.id}
-              className="grid grid-cols-[2fr_1fr_80px_80px_90px_140px] gap-4 px-6 py-4 items-center border-b border-gray-100 hover:bg-gray-50 transition-colors"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 md:grid md:grid-cols-[2fr_1fr_80px_80px_90px_140px] md:gap-4 md:px-6 border-b border-gray-100 hover:bg-gray-50 transition-colors"
             >
-              <div>
+              <div className="w-full md:w-auto">
                 <a
                   href={`/perfumes/${listing.profiles?.username}/${listing.id}`}
                   target="_blank"
@@ -128,7 +128,7 @@ export default function ListingsPage() {
 
               <StatusBadge status={listingStatus(listing)} />
 
-              <div className="flex items-center gap-2">
+              <div className="flex w-full items-center gap-2 md:w-auto">
                 {!listing.is_hidden && (
                   !listing.is_flagged ? (
                     <button
