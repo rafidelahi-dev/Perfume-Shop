@@ -45,6 +45,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const seoTitle = data.meta_title?.trim() || data.title
   const seoDescription = data.meta_description?.trim() || data.excerpt
   const isBangla = /[ঀ-৿]/.test(`${data.title} ${seoDescription}`)
+  // Crawler-friendly 1200x630 JPEG made from the cover; without a cover the generated opengraph-image card is used.
+  const shareImage = data.cover_image_url ? `${SITE_URL}/blog/${slug}/share` : null
   const authorName = (data.profiles as unknown as { display_name: string | null } | null)?.display_name
 
   return {
@@ -59,13 +61,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ...(data.published_at && { publishedTime: data.published_at }),
       ...(data.updated_at && { modifiedTime: data.updated_at }),
       ...(authorName && { authors: [authorName] }),
-      ...(data.cover_image_url && { images: [{ url: data.cover_image_url }] }),
+      ...(shareImage && { images: [{ url: shareImage, width: 1200, height: 630, alt: seoTitle }] }),
     },
     twitter: {
       card: 'summary_large_image',
       title: seoTitle,
       description: seoDescription,
-      ...(data.cover_image_url && { images: [data.cover_image_url] }),
+      ...(shareImage && { images: [shareImage] }),
     },
   }
 }
