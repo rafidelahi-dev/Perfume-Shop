@@ -9,7 +9,7 @@ export function logEvent(event: string, params: Params = {}) {
     // Only small scalar params; anything else (objects, arrays like GA ecommerce items) is dropped.
     const meta: Record<string, string | number | boolean> = {};
     for (const [k, v] of Object.entries(params)) if (["string", "number", "boolean"].includes(typeof v)) meta[k] = v as string | number | boolean;
-    const body = JSON.stringify({ event, path: window.location.pathname, sid, meta });
+    const body = JSON.stringify({ event, path: window.location.pathname, sid, meta, ref: document.referrer });
     if (!navigator.sendBeacon?.("/api/events", new Blob([body], { type: "application/json" }))) {
       fetch("/api/events", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
     }

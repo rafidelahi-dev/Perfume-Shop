@@ -520,7 +520,10 @@ The script never publishes. Local images in the draft are uploaded to the `blog-
 ```mermaid
 flowchart TD
   V[Visitor browses site] --> P[PageViewTracker + track calls]
-  P -->|anonymous tab id, path, event, tiny meta| E[POST /api/events, rate limited]
+  P -->|anonymous tab id, path, event, tiny meta, referrer| E[POST /api/events, rate limited]
+  E -->|adds salted IP hash, user agent, country, bot flag| E2[Server-side visitor context]
+  SU[Signup form steps: submit, code sent, verified, errors] --> E
+  E2 --> T
   E --> T[(site_events, kept 90 days)]
   A[Superadmin logs in] --> D[/superadmin dashboard/]
   D -->|every 30s| API[GET /api/admin/dashboard]
@@ -547,6 +550,7 @@ The dashboard is the landing page for /superadmin (Sellers is now one sidebar it
 | 2026-12-06 | Superadmin "Social links" page manages footer icons (replaces hard-coded placeholders); new public /faq page; footer "Blog & Guides"/"The Journal" unified to "Blog" | Section 12 (new) |
 | 2026-12-06 | Home page "Learn in 30 seconds" section with 4 how-to videos (sign up, find a post, post a perfume, bulk import) | Section 13 (new) |
 | 2026-12-09 | /superadmin now opens a dashboard (stats, attention chips, live feed) instead of redirecting to Sellers; first-party `site_events` log added | Section 15 (new) |
+| 2026-12-10 | Dashboard separates bots from people (salted IP hash, UA, country, referrer on `site_events`) and shows a signup funnel with error reasons | Section 15 |
 
 **When adding a new workflow, role, or decision branch:** add a row here
 with the date and a one-line description, then either extend the

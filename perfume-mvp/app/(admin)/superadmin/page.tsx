@@ -7,7 +7,9 @@ type Named = { name: string; count: number }
 type Data = {
   generatedAt: string
   live: { visitors5m: number; pagesNow: Named[]; feed: { event: string; path: string | null; created_at: string; meta: Record<string, unknown> | null }[] }
-  traffic: { visitorsToday: number; pageviewsToday: number; visitors7d: number; pageviews7d: number; daily: { date: string; visitors: number; pageviews: number }[]; topPagesToday: Named[]; actionsToday: Named[] }
+  traffic: { visitorsToday: number; pageviewsToday: number; visitors7d: number; pageviews7d: number; daily: { date: string; visitors: number; pageviews: number }[]; topPagesToday: Named[]; actionsToday: Named[]
+    quality: { sessions: number; botSessions: number; uniqueIps: number; singlePagePct: number; topIps: Named[]; topReferrers: Named[]; topCountries: Named[] }
+    funnel: { steps: Named[]; errors: Named[] } }
   people: { usersTotal: number; usersToday: number; usersWeek: number; newestUsers: { username: string | null; display_name: string | null; created_at: string }[] }
   marketplace: { listingsTotal: number; listingsToday: number; listingsWeek: number; newestListings: { brand: string | null; perfume_name: string | null; price: number | null; created_at: string }[] }
   attention: { flaggedReviews: number; flaggedSellerReviews: number; blogPending: number; perfumesUnverified: number; reviewsToday: number; reviewsWeek: number; sellerReviewsWeek: number }
@@ -110,6 +112,31 @@ export default function AdminDashboard() {
           <p className="mt-2 text-xs text-gray-400">{fmt(traffic.visitors7d)} visitors · {fmt(traffic.pageviews7d)} page views in 7 days (first-party count; GA4 may differ because of ad blockers)</p>
         </Card>
         <Card title="Pages being viewed now"><Rows items={live.pagesNow} empty="Nobody in the last 5 minutes" /></Card>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card title="Is today's traffic real?">
+          <ul className="space-y-1 text-sm">
+            <li className="flex justify-between"><span className="text-gray-700">Sessions (tabs)</span><b>{fmt(traffic.quality.sessions)}</b></li>
+            <li className="flex justify-between"><span className="text-gray-700">Flagged as bots</span><b>{fmt(traffic.quality.botSessions)}</b></li>
+            <li className="flex justify-between"><span className="text-gray-700">Distinct IPs</span><b>{fmt(traffic.quality.uniqueIps)}</b></li>
+            <li className="flex justify-between"><span className="text-gray-700">Saw only 1 page</span><b>{traffic.quality.singlePagePct}%</b></li>
+          </ul>
+          <p className="mt-2 text-[11px] text-gray-400">Visitor counts above exclude bots. Many sessions from few IPs, or ~100% single-page, means automated traffic.</p>
+          <h3 className="mb-1 mt-3 text-[11px] font-semibold uppercase text-gray-400">Busiest IPs (hashed)</h3>
+          <Rows items={traffic.quality.topIps} empty="Collecting…" />
+        </Card>
+        <Card title="Where from (humans, today)">
+          <h3 className="mb-1 text-[11px] font-semibold uppercase text-gray-400">Referrers</h3>
+          <Rows items={traffic.quality.topReferrers} empty="Collecting…" />
+          <h3 className="mb-1 mt-3 text-[11px] font-semibold uppercase text-gray-400">Countries</h3>
+          <Rows items={traffic.quality.topCountries} empty="Collecting…" />
+        </Card>
+        <Card title="Signup funnel (7 days, people)">
+          <Rows items={traffic.funnel.steps} />
+          <h3 className="mb-1 mt-3 text-[11px] font-semibold uppercase text-gray-400">Signup errors</h3>
+          <Rows items={traffic.funnel.errors} empty="None logged" />
+        </Card>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">

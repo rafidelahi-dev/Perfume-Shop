@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { normalizeBdPhone, isValidBdPhone } from "@/lib/queries/client/auth";
 import { withTimeout } from "@/lib/queries/auth";
 import { fireCompleteRegistration } from "@/lib/trackRegistration";
+import { logEvent } from "@/lib/analytics";
 import { friendlyAuthError, isStrongPassword } from "@/lib/passwordRules";
 import PasswordChecklist from "@/components/auth/PasswordChecklist";
 
@@ -45,6 +46,7 @@ export default function SignupClient({ nextPath }: Props) {
   const target = mode === "phone" ? normalizeBdPhone(phone) : email.trim();
 
   async function google() {
+    logEvent("signup_google_click");
     setGoogleBusy(true);
     setError(null);
     const { error } = await supabase.auth.signInWithOAuth({
@@ -63,12 +65,15 @@ export default function SignupClient({ nextPath }: Props) {
     setNote(null);
     if (mode === "phone" && !isValidBdPhone(phone)) {
       setError("Enter a valid phone number (01XXXXXXXXX).");
+      logEvent("signup_error", { step: "form", mode, reason: "bad_phone" });
       return;
     }
     if (!isStrongPassword(password)) {
       setError("Your password needs a lowercase letter, an uppercase letter, a number and a symbol.");
+      logEvent("signup_error", { step: "form", mode, reason: "weak_password" });
       return;
     }
+    logEvent("signup_submit", { mode });
     setBusy(true);
     const { error } =
       mode === "phone"
@@ -77,8 +82,10 @@ export default function SignupClient({ nextPath }: Props) {
     setBusy(false);
     if (error) {
       setError(friendlyAuthError(error.message));
+      logEvent("signup_error", { step: "form", mode, reason: error.message });
       return;
     }
+    logEvent("signup_code_sent", { mode });
     setStep("code");
   }
 
@@ -93,8 +100,10 @@ export default function SignupClient({ nextPath }: Props) {
     if (error) {
       setError(error.message);
       setBusy(false);
+      logEvent("signup_error", { step: "code", mode, reason: error.message });
       return;
     }
+    logEvent("signup_verified", { mode });
     fireCompleteRegistration(mode === "phone" ? { phone: target } : { email: target });
     router.replace(nextPath);
   }

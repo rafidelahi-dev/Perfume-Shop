@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { rateLimit, clientIp, tooManyRequests } from '@/lib/rateLimit'
+import { createHash } from 'crypto'
+
+// shortcut: UA sniffing only catches honest bots, upgrade to a bot-detection service if spoofed UAs dominate.
+const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|curl|wget|python|node-fetch|axios|go-http|java\/|okhttp|monitor|uptime|scan|phantom/i
 
 // Public, fire-and-forget first-party event log for the superadmin dashboard.
 // Input is strictly shaped; nothing personal is accepted or stored.
@@ -8,7 +12,7 @@ export async function POST(req: NextRequest) {
   if (!(await rateLimit(`events:${clientIp(req)}`, 120, 60 * 1000))) return tooManyRequests()
 
   const body = await req.json().catch(() => null)
-  const { event, path, sid, meta } = body ?? {}
+  const { event, path, sid, meta, ref } = body ?? {}
 
   if (typeof event !== 'string' || !/^[a-z0-9_]{2,40}$/.test(event)) {
     return NextResponse.json({ error: 'bad event' }, { status: 400 })
@@ -30,9 +34,20 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Visitor context so the dashboard can tell people from bots. The raw IP is never stored, only a salted hash.
+  const ua = (req.headers.get('user-agent') ?? '').slice(0, 200)
+  const ipHash = createHash('sha256').update(`${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''}${clientIp(req)}`).digest('hex').slice(0, 16)
+  let referrer: string | null = null
+  if (typeof ref === 'string' && ref) { try { referrer = new URL(ref).hostname.slice(0, 80) } catch { /* ignore bad referrer */ } }
+
   const { error } = await createAdminClient()
     .from('site_events')
-    .insert({ event, path, session_id: sid, meta: cleanMeta })
+    .insert({
+      event, path, session_id: sid, meta: cleanMeta,
+      ip_hash: ipHash, ua, referrer,
+      country: req.headers.get('x-vercel-ip-country')?.slice(0, 2) ?? null,
+      is_bot: !ua || BOT_RE.test(ua),
+    })
   if (error) return NextResponse.json({ error: 'failed' }, { status: 500 })
   return NextResponse.json({ ok: true })
 }
