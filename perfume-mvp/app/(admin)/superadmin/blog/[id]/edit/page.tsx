@@ -100,12 +100,12 @@ export default function AdminEditBlogPage({ params }: Params) {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold text-gray-900">Edit Post</h1>
           <BlogStatusBadge status={post.status} />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {post.status === 'pending_review' && (
             <>
               <button
