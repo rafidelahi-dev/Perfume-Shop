@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { requireAdmin } from '@/lib/adminAuth'
+import { gaSnapshot } from '@/lib/ga'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +26,7 @@ export async function GET() {
   if (response) return response
 
   const db = createAdminClient()
+  const gaPromise = gaSnapshot() // starts now, awaited with the other queries
   const now = Date.now()
   const today = dhakaMidnight(now).toISOString()
   const week = new Date(now - 7 * DAY).toISOString()
@@ -43,7 +45,7 @@ export async function GET() {
     sellerReviewsWeek, flaggedSellerReviews,
     blogPending, topPosts,
     perfumesTotal, perfumesUnverified, perfumeNotes,
-    events,
+    events, ga,
   ] = await Promise.all([
     count('profiles'), count('profiles', today), count('profiles', week),
     db.from('profiles').select('username, display_name, created_at').order('created_at', { ascending: false }).limit(5).then((r) => r.data ?? []),
@@ -56,6 +58,7 @@ export async function GET() {
     count('perfumes'), count('perfumes', undefined, (q) => q.eq('is_verified', false)),
     db.from('perfumes').select('top_notes, heart_notes, base_notes').range(0, 4999).then((r) => r.data ?? []),
     db.from('site_events').select('event, path, session_id, created_at, meta, ip_hash, country, referrer, is_bot').gte('created_at', week).order('created_at', { ascending: false }).limit(20000).then((r) => (r.data ?? []) as Ev[]),
+    gaPromise,
   ])
 
   const emptyNotes = perfumeNotes.filter((p) => !(p.top_notes?.length || p.heart_notes?.length || p.base_notes?.length)).length
@@ -109,13 +112,15 @@ export async function GET() {
 
   return NextResponse.json({
     generatedAt: new Date(now).toISOString(),
-    live: { visitors5m: uniq(human(liveEv)), pagesNow: top(views(liveEv).map((e) => e.path ?? '/'), 5), feed: events.slice(0, 40).map((e) => ({ event: e.event, path: e.path, created_at: e.created_at, meta: e.meta })) },
+    live: { visitors5m: ga ? ga.live5m : uniq(human(liveEv)), visitors30m: ga?.live30m ?? null, pagesNow: ga ? ga.pagesNow : top(views(liveEv).map((e) => e.path ?? '/'), 5), feed: events.slice(0, 40).map((e) => ({ event: e.event, path: e.path, created_at: e.created_at, meta: e.meta })) },
     traffic: {
-      visitorsToday: uniq(human(todayEv)), pageviewsToday: views(human(todayEv)).length,
-      visitors7d: uniq(human(events)), pageviews7d: views(human(events)).length,
+      source: ga ? 'ga' : 'tracker',
+      tracker: { visitors5m: uniq(human(liveEv)), visitorsToday: uniq(human(todayEv)) },
+      visitorsToday: ga ? ga.daily.at(-1)?.visitors ?? 0 : uniq(human(todayEv)), pageviewsToday: ga ? ga.daily.at(-1)?.pageviews ?? 0 : views(human(todayEv)).length,
+      visitors7d: ga ? ga.week.visitors : uniq(human(events)), pageviews7d: ga ? ga.week.pageviews : views(human(events)).length,
       quality,
       funnel,
-      daily,
+      daily: ga && ga.daily.length ? ga.daily : daily,
       topPagesToday: top(views(human(todayEv)).map((e) => e.path ?? '/'), 8),
       actionsToday: top(todayEv.filter((e) => e.event !== 'page_view').map((e) => e.event), 8),
     },

@@ -528,6 +528,7 @@ flowchart TD
   A[Superadmin logs in] --> D[/superadmin dashboard/]
   D -->|every 30s| API[GET /api/admin/dashboard]
   API --> T
+  API -->|live, today, 7 days| GA[(Google Analytics Data API)]
   API --> S[(profiles, listings, reviews, blog, perfumes)]
   API --> D
   D --> N{Needs attention?}
@@ -551,6 +552,7 @@ The dashboard is the landing page for /superadmin (Sellers is now one sidebar it
 | 2026-12-06 | Home page "Learn in 30 seconds" section with 4 how-to videos (sign up, find a post, post a perfume, bulk import) | Section 13 (new) |
 | 2026-12-09 | /superadmin now opens a dashboard (stats, attention chips, live feed) instead of redirecting to Sellers; first-party `site_events` log added | Section 15 (new) |
 | 2026-12-10 | Dashboard separates bots from people (salted IP hash, UA, country, referrer on `site_events`) and shows a signup funnel with error reasons | Section 15 |
+| 2026-12-10 | Dashboard traffic numbers (live, today, 7 days) now come from Google Analytics via its Data API (owner OAuth refresh token, cached 60s); own tracker is the fallback and still feeds the signup funnel and traffic-quality cards | Section 15 |
 
 **When adding a new workflow, role, or decision branch:** add a row here
 with the date and a one-line description, then either extend the

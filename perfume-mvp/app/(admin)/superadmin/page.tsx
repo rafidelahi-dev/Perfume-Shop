@@ -6,8 +6,8 @@ import { useQuery } from '@tanstack/react-query'
 type Named = { name: string; count: number }
 type Data = {
   generatedAt: string
-  live: { visitors5m: number; pagesNow: Named[]; feed: { event: string; path: string | null; created_at: string; meta: Record<string, unknown> | null }[] }
-  traffic: { visitorsToday: number; pageviewsToday: number; visitors7d: number; pageviews7d: number; daily: { date: string; visitors: number; pageviews: number }[]; topPagesToday: Named[]; actionsToday: Named[]
+  live: { visitors5m: number; visitors30m: number | null; pagesNow: Named[]; feed: { event: string; path: string | null; created_at: string; meta: Record<string, unknown> | null }[] }
+  traffic: { source: 'ga' | 'tracker'; tracker: { visitors5m: number; visitorsToday: number }; visitorsToday: number; pageviewsToday: number; visitors7d: number; pageviews7d: number; daily: { date: string; visitors: number; pageviews: number }[]; topPagesToday: Named[]; actionsToday: Named[]
     quality: { sessions: number; botSessions: number; uniqueIps: number; singlePagePct: number; topIps: Named[]; topReferrers: Named[]; topCountries: Named[] }
     funnel: { steps: Named[]; errors: Named[] } }
   people: { usersTotal: number; usersToday: number; usersWeek: number; newestUsers: { username: string | null; display_name: string | null; created_at: string }[] }
@@ -92,8 +92,8 @@ export default function AdminDashboard() {
       )}
 
       <div className="grid gap-4 md:grid-cols-4">
-        <Card title="On the site now (5 min)"><Stat label="visitors" value={live.visitors5m} /></Card>
-        <Card title="Visitors today"><Stat label="unique visitors" value={traffic.visitorsToday} sub={`${fmt(traffic.pageviewsToday)} page views`} /></Card>
+        <Card title="On the site now (5 min)"><Stat label="visitors" value={live.visitors5m} sub={`${traffic.source === 'ga' ? 'Google Analytics' : 'own tracker (GA not connected)'}${live.visitors30m != null ? ` · ${live.visitors30m} in 30 min` : ''}`} /></Card>
+        <Card title="Visitors today"><Stat label="unique visitors" value={traffic.visitorsToday} sub={`${fmt(traffic.pageviewsToday)} page views · ${traffic.source === 'ga' ? 'GA' : 'tracker'}`} /></Card>
         <Card title="New signups"><Stat label="today" value={people.usersToday} sub={`${fmt(people.usersWeek)} this week · ${fmt(people.usersTotal)} total`} /></Card>
         <Card title="New listings"><Stat label="today" value={marketplace.listingsToday} sub={`${fmt(marketplace.listingsWeek)} this week · ${fmt(marketplace.listingsTotal)} active`} /></Card>
       </div>
@@ -109,7 +109,7 @@ export default function AdminDashboard() {
               </div>
             ))}
           </div>
-          <p className="mt-2 text-xs text-gray-400">{fmt(traffic.visitors7d)} visitors · {fmt(traffic.pageviews7d)} page views in 7 days (first-party count; GA4 may differ because of ad blockers)</p>
+          <p className="mt-2 text-xs text-gray-400">{fmt(traffic.visitors7d)} visitors · {fmt(traffic.pageviews7d)} page views in 7 days ({traffic.source === 'ga' ? 'Google Analytics' : 'first-party tracker, bots excluded'}). Raw tracker: {fmt(traffic.tracker.visitors5m)} now, {fmt(traffic.tracker.visitorsToday)} today</p>
         </Card>
         <Card title="Pages being viewed now"><Rows items={live.pagesNow} empty="Nobody in the last 5 minutes" /></Card>
       </div>
