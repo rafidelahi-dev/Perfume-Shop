@@ -331,14 +331,14 @@ export default async function BlogPostPage({ params }: Props) {
 
           {/* Content */}
           <div
-            className="prose prose-gray max-w-none prose-headings:font-serif prose-a:text-[#d4af37] prose-img:rounded-xl prose-table:w-full prose-th:border prose-th:border-gray-200 prose-th:bg-gray-50 prose-th:px-3 prose-th:py-2 prose-td:border prose-td:border-gray-200 prose-td:px-3 prose-td:py-2 prose-h2:scroll-mt-24"
+            className="prose prose-gray max-w-none prose-a:text-[#d4af37] prose-img:rounded-xl prose-table:w-full prose-th:border prose-th:border-gray-200 prose-th:bg-gray-50 prose-th:px-3 prose-th:py-2 prose-td:border prose-td:border-gray-200 prose-td:px-3 prose-td:py-2 prose-h2:scroll-mt-24"
             dangerouslySetInnerHTML={{ __html: html }}
           />
 
           {/* FAQ */}
           {faq.length > 0 && (
             <section className="mt-12">
-              <h2 className="mb-4 font-serif text-2xl font-bold text-[#1a1a1a]">FAQ</h2>
+              <h2 className="mb-4 text-2xl font-bold text-[#1a1a1a] [font-family:var(--font-body)]">FAQ</h2>
               <div className="space-y-3">
                 {faq.map((f, i) => (
                   <details key={i} className="rounded-xl border border-gray-200 bg-white px-4 py-3">

@@ -213,8 +213,10 @@ a:focus-visible {
 }
 
 /* Blog: "Key takeaways" box (built by lib/blogHtml.ts) */
-.prose .takeaways { margin: 0 0 2rem; padding: 1.25rem 1.5rem; border-radius: 1rem; background: #fff; border: 1px solid rgba(212, 175, 55, 0.45); box-shadow: inset 4px 0 0 #d4af37; }
-.prose .takeaways-title { margin: 0 0 0.5rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #a8862a; }
+.prose .takeaways { margin: 0 0 2rem; }
+.prose .takeaways-title { margin: 0 0 0.5rem; font-size: 1.125rem; font-weight: 700; color: #1a1a1a; }
+/* Article headings: readable body font (the thin display serif stays on the page title). */
+.prose h2, .prose h3 { font-family: var(--font-body), var(--font-bn), system-ui, sans-serif; font-weight: 700; letter-spacing: 0; color: #1a1a1a; }
 .prose .takeaways ul, .prose .takeaways ol { margin: 0; }
 .prose .takeaways li { margin: 0.35rem 0; }
 /* Article tables: scroll sideways on phones, keep the first column visible. */
