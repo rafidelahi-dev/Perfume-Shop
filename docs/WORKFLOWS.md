@@ -504,12 +504,14 @@ flowchart TD
   D -->|No| E[Insert as draft]
   D -->|Yes, still draft| F[Update the draft]
   D -->|Yes, published| G[Refuse unless --force, which turns it back into a draft]
-  E --> H[Superadmin opens /superadmin/blog/id/edit]
+  E --> H[Superadmin clicks Preview in /superadmin/blog]
   F --> H
-  H --> I{Approve?}
-  I -->|Yes| J[Publish -> live on /blog]
+  H --> I{Looks right as a visitor would see it?}
+  I -->|Yes| J[Edit -> Publish -> live on /blog]
   I -->|No| K[Edit or leave as draft]
 ```
+
+Preview (`/blog-preview/id`) renders the same article component as `/blog/slug`, for any status, admin only, not indexed, and without counting a view. Its bar has Edit (opens the editor, where publishing lives) and Back to posts. The list row now shows Preview and Delete instead of Edit and Delete.
 
 Each published post counts views (one per browser session, automated browsers skipped); superadmin sees them in the Views column of /superadmin/blog. GA4 remains the source of truth.
 
@@ -578,3 +580,4 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-03 | Superadmin Seller reminders page: preview who is stuck, send to one person or to everyone, with confirm | Section 11 |
 | 2026-12-08 | Blog redesign (featured latest post, title covers for posts without a photo, contents list, Key takeaways box, perfumes-with-prices near the top, share buttons, buy/sell next-step cards) and draft import script: drafts are saved by script and only a superadmin publishes | Section 14 (new) |
 | 2026-12-08 | Blog view counter: Views column in /superadmin/blog (one per browser session, from the day it shipped) | Section 14 |
+| 2026-12-12 | /superadmin/blog rows show Preview + Delete (was Edit + Delete); new admin-only /blog-preview/id shows any post exactly as visitors see it, with Edit and Back buttons; article page extracted into one shared component | Section 14 |

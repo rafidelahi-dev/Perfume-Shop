@@ -94,10 +94,10 @@ export default function AdminBlogPage() {
               <BlogStatusBadge status={post.status} />
               <div className="flex w-full items-center gap-2 md:w-auto">
                 <Link
-                  href={`/superadmin/blog/${post.id}/edit`}
+                  href={`/blog-preview/${post.id}`}
                   className="px-2.5 py-1 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg"
                 >
-                  Edit
+                  Preview
                 </Link>
                 {post.status === 'published' && (
                   <a href={`/blog/${post.slug}`} target="_blank" rel="noreferrer"
