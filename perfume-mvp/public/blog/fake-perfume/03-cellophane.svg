@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-label="Cellophane: tight and clean wins">
+<title>Cellophane: tight and clean wins</title>
+<style>
+text{font-family:Georgia,'Times New Roman',serif;fill:#f4ead8}
+.s{font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
+.m{fill:#a89a82}
+.g{fill:#d4af37}
+@keyframes shine{0%{transform:translateX(-120px)}100%{transform:translateX(240px)}}
+@keyframes wob{0%,100%{transform:skewX(0) translateX(0)}50%{transform:skewX(2.2deg) translateX(3px)}}
+.shine{animation:shine 3.2s linear infinite}.wob{transform-box:fill-box;transform-origin:center;animation:wob 2.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect width="900" height="440" rx="18" fill="#15110d"/>
+<rect x="1.5" y="1.5" width="897" height="437" rx="17" fill="none" stroke="#d4af37" stroke-opacity=".35" stroke-width="3"/>
+<text x="450" y="58" text-anchor="middle" font-size="30" class="g">Cellophane: tight and clean wins</text>
+<clipPath id="c1"><rect x="150" y="105" width="190" height="250" rx="8"/></clipPath>
+<rect x="150" y="105" width="190" height="250" rx="8" fill="#211a12" stroke="#6fcf97" stroke-width="2"/><rect x="175" y="150" width="140" height="150" rx="6" fill="none" stroke="#a89a82" stroke-opacity=".5"/><text x="245" y="232" text-anchor="middle" font-size="20" class="s m">PERFUME</text><g clip-path="url(#c1)"><rect class="shine" x="150" y="105" width="40" height="250" fill="#fff" opacity=".13"/></g>
+<path d="M150 130 H340" stroke="#6fcf97" stroke-width="3"/><path d="M150 330 H340" stroke="#6fcf97" stroke-width="3"/>
+<text x="245" y="385" text-anchor="middle" font-size="22" class="s" style="fill:#6fcf97">Genuine: tight, straight seam</text>
+<g class="wob"><rect x="560" y="105" width="190" height="250" rx="8" fill="#211a12" stroke="#eb5757" stroke-width="2"/><rect x="585" y="150" width="140" height="150" rx="6" fill="none" stroke="#a89a82" stroke-opacity=".5"/><text x="655" y="232" text-anchor="middle" font-size="20" class="s m">PERFUME</text><path d="M560 140 q16 -14 32 0 t32 0 t32 0 t32 0 t32 0 t32 0" fill="none" stroke="#eb5757" stroke-width="3"/><path d="M575 195 l40 14 l-6 30 l38 -8 M740 170 l-30 30 l22 12 M575 300 l36 -16 l22 26 l34 -10 M700 330 l20 -22 l28 8" fill="none" stroke="#eb5757" stroke-width="2.4" stroke-opacity=".8"/></g>
+<text x="655" y="385" text-anchor="middle" font-size="22" class="s" style="fill:#eb5757">Suspicious: loose, wrinkled wrap</text>
+<text x="450" y="422" text-anchor="middle" font-size="16" class="s m">Look for a hologram sticker or tamper strip too.</text>
+</svg>

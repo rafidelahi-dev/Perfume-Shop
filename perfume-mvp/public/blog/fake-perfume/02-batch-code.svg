@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-label="Batch code: box and bottle must match">
+<title>Batch code: box and bottle must match</title>
+<style>
+text{font-family:Georgia,'Times New Roman',serif;fill:#f4ead8}
+.s{font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
+.m{fill:#a89a82}
+.g{fill:#d4af37}
+@keyframes scan{0%{transform:translateX(0);opacity:0}8%{opacity:1}60%{transform:translateX(640px);opacity:1}70%,100%{transform:translateX(640px);opacity:0}}
+@keyframes pop{0%,55%{opacity:0;transform:scale(.6)}65%,92%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.scan{animation:scan 6s ease-in-out infinite}.pop{transform-box:fill-box;transform-origin:center;animation:pop 6s ease-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect width="900" height="440" rx="18" fill="#15110d"/>
+<rect x="1.5" y="1.5" width="897" height="437" rx="17" fill="none" stroke="#d4af37" stroke-opacity=".35" stroke-width="3"/>
+<text x="450" y="58" text-anchor="middle" font-size="30" class="g">Batch code: box and bottle must match</text>
+<text x="60" y="98" font-size="20" class="s" style="fill:#6fcf97">Genuine: same code on both</text>
+<rect x="60" y="112" width="250" height="84" rx="10" fill="#211a12"/><text x="80" y="138" font-size="14" class="s m">BOX</text><text x="80" y="174" font-size="28" letter-spacing="3" class="s">L 24K1</text>
+<circle cx="560" cy="154" r="44" fill="#211a12" stroke="#a89a82" stroke-opacity=".5"/><text x="560" y="128" text-anchor="middle" font-size="12" class="s m">BOTTLE BASE</text><text x="560" y="164" text-anchor="middle" font-size="22" letter-spacing="2" class="s">L 24K1</text>
+<g class="pop"><text x="700" y="166" font-size="46" class="s" style="fill:#6fcf97">✓</text><text x="745" y="164" font-size="20" class="s" style="fill:#6fcf97">match</text></g><text x="60" y="253" font-size="20" class="s" style="fill:#eb5757">Suspicious: wrong, missing or mismatched</text>
+<rect x="60" y="267" width="250" height="84" rx="10" fill="#211a12"/><text x="80" y="293" font-size="14" class="s m">BOX</text><text x="80" y="329" font-size="28" letter-spacing="3" class="s">L 24K1</text>
+<circle cx="560" cy="309" r="44" fill="#211a12" stroke="#a89a82" stroke-opacity=".5"/><text x="560" y="283" text-anchor="middle" font-size="12" class="s m">BOTTLE BASE</text><text x="560" y="319" text-anchor="middle" font-size="22" letter-spacing="2" class="s">L 24X7</text>
+<g class="pop"><text x="700" y="321" font-size="46" class="s" style="fill:#eb5757">✗</text><text x="745" y="319" font-size="20" class="s" style="fill:#eb5757">no match</text></g>
+<g class="scan"><rect x="60" y="92" width="4" height="320" rx="2" fill="#d4af37" opacity=".85"/></g>
+<text x="450" y="422" text-anchor="middle" font-size="16" class="s m">Example codes only. Compare the box with the bottle, then check the brand's checker.</text>
+</svg>

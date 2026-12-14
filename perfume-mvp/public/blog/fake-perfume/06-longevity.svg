@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" role="img" aria-label="Longevity is the most reliable tell">
+<title>Longevity is the most reliable tell</title>
+<style>
+text{font-family:Georgia,'Times New Roman',serif;fill:#f4ead8}
+.s{font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif}
+.m{fill:#a89a82}
+.g{fill:#d4af37}
+@keyframes draw{0%{stroke-dashoffset:var(--l)}45%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes fade{0%,40%{opacity:0}55%,92%{opacity:1}100%{opacity:0}}
+.c1{--l:700;stroke-dasharray:700;animation:draw 8s ease-out infinite}.c2{--l:700;stroke-dasharray:700;animation:draw 8s ease-out infinite}.lab{animation:fade 8s infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect width="900" height="440" rx="18" fill="#15110d"/>
+<rect x="1.5" y="1.5" width="897" height="437" rx="17" fill="none" stroke="#d4af37" stroke-opacity=".35" stroke-width="3"/>
+<text x="450" y="58" text-anchor="middle" font-size="30" class="g">Longevity is the most reliable tell</text>
+<path d="M110 360 V105 M110 360 H800" stroke="#a89a82" stroke-opacity=".6" stroke-width="2" fill="none"/>
+<text x="60" y="235" font-size="14" class="s m" transform="rotate(-90 60 235)" text-anchor="middle">Scent strength</text>
+<text x="130" y="385" text-anchor="middle" font-size="15" class="s m">Spray</text><text x="290" y="385" text-anchor="middle" font-size="15" class="s m">1 h</text><text x="450" y="385" text-anchor="middle" font-size="15" class="s m">2 h</text><text x="610" y="385" text-anchor="middle" font-size="15" class="s m">4 h</text><text x="770" y="385" text-anchor="middle" font-size="15" class="s m">8 h</text>
+<path class="c1" d="M110 150 C250 130 330 150 430 170 S650 215 790 250" fill="none" stroke="#6fcf97" stroke-width="5" stroke-linecap="round"/>
+<path class="c2" d="M110 135 C200 140 260 180 330 275 S480 340 790 350" fill="none" stroke="#eb5757" stroke-width="5" stroke-linecap="round"/>
+<g class="lab"><text x="520" y="215" font-size="19" class="s" style="fill:#6fcf97">Genuine: holds its base notes</text><text x="440" y="332" font-size="19" class="s" style="fill:#eb5757">Fake: thin and "off" in 1 to 2 hours</text></g>
+<text x="450" y="422" text-anchor="middle" font-size="16" class="s m">Illustrative curve, not measured data. Test a decant on skin for a full day.</text>
+</svg>
