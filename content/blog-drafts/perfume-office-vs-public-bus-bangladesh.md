@@ -63,9 +63,9 @@ A cooler room changes how a scent behaves. In cold, steady air, a perfume spread
 Step back outside into the heat and the same perfume can feel like too much again. If you want to go deeper on how heat changes things, read our guide to [long-lasting perfume in Dhaka's heat and humidity](/blog/long-lasting-perfume-dhaka-heat-humidity), and our explainer on [summer vs winter perfumes](/blog/summer-vs-winter-perfumes).
 
 ## Summer picks for the commute
-If you have to wear something on the way, pick fresh, light scents. These three are easy to find in Bangladesh as full bottles or decants:
+If you have to wear something on the way, pick fresh, light scents. These three are fresh, light and a safer bet in a crowd. Check each perfume's page for who sells it in Bangladesh:
 
-- [Davidoff Cool Water](/fragrance/davidoff-cool-water): a classic fresh, watery scent. Nobody minds it in a crowd.
+- [Davidoff Cool Water](/fragrance/davidoff-cool-water): a classic fresh, watery scent that rarely feels pushy.
 - [Nautica Voyage](/fragrance/nautica-voyage): clean and airy, an easy daily choice for hot weather.
 - [Rasasi Hawas for Him](/fragrance/rasasi-hawas): fresh and watery with a fruity edge. It carries further than the other two, so one spray is enough.
 

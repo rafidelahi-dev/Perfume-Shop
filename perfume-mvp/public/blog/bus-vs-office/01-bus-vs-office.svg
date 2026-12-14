@@ -35,7 +35,7 @@ text{font-family:Georgia,serif;fill:#f3ead7}
 <circle class="drip" cx="98" cy="240" r="4" fill="#7fc8f8"/><circle class="drip" cx="278" cy="238" r="4" fill="#7fc8f8" style="animation-delay:1.1s"/><circle class="drip" cx="338" cy="242" r="4" fill="#7fc8f8" style="animation-delay:.6s"/>
 <g><path class="heat h1" d="M70 130q10-12 0-24t0-24"/><path class="heat h2" d="M200 130q10-12 0-24t0-24"/><path class="heat h3" d="M330 130q10-12 0-24t0-24"/></g>
 <circle class="p jit" cx="180" cy="215" r="9"/><circle class="p jit2" cx="230" cy="225" r="7"/><circle class="p jit" cx="130" cy="225" r="6"/><circle class="p jit2" cx="290" cy="215" r="8"/>
-<text x="40" y="395" class="sm">Scent has nowhere to go. It mixes with sweat and road smells.</text>
+<text x="40" y="385" class="sm">Scent has nowhere to go.</text><text x="40" y="406" class="sm">It mixes with sweat and road smells.</text>
 <text x="490" y="52" class="h gold">AC office</text>
 <text x="490" y="76" class="sm">Cool · open · calm</text>
 <g class="flake" stroke="#7fc8f8" stroke-width="3" stroke-linecap="round"><line x1="760" y1="60" x2="760" y2="100"/><line x1="740" y1="80" x2="780" y2="80"/><line x1="746" y1="66" x2="774" y2="94"/><line x1="774" y1="66" x2="746" y2="94"/></g>
@@ -44,5 +44,5 @@ text{font-family:Georgia,serif;fill:#f3ead7}
 <circle cx="575" cy="215" r="16" fill="#8a7358"/><rect x="559" y="231" width="32" height="20" rx="8" fill="#8a7358"/>
 <circle class="p drift" cx="590" cy="212" r="7"/><circle class="p drift2" cx="590" cy="212" r="7"/><circle class="p drift3" cx="590" cy="212" r="7"/>
 <circle cx="760" cy="215" r="16" fill="#7a6650"/><rect x="744" y="231" width="32" height="90" rx="10" fill="#7a6650"/>
-<text x="490" y="395" class="sm">Scent spreads slowly and softly. People notice it kindly.</text>
+<text x="490" y="385" class="sm">Scent spreads slowly and softly.</text><text x="490" y="406" class="sm">People notice it kindly.</text>
 </svg>
