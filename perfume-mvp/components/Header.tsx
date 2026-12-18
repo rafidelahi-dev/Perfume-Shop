@@ -234,10 +234,11 @@ export default function Header({
               </div>
             ) : (
               <div className="flex items-center gap-3 ml-2">
-                <Link href={`/login?next=${next}`} className="text-sm font-medium hover:text-[#d4af37] transition-colors">
+                <Link rel="nofollow" href={`/login?next=${next}`} className="text-sm font-medium hover:text-[#d4af37] transition-colors">
                   Log in
                 </Link>
                 <Link
+                  rel="nofollow"
                   href={`/signup?next=${next}`}
                   className="rounded-full bg-[#1a1a1a] px-5 py-2.5 text-sm font-medium text-white transition-all hover:bg-[#333] hover:shadow-lg"
                 >
@@ -366,6 +367,7 @@ export default function Header({
             ) : (
               <div className="flex flex-col gap-3 mt-4">
                  <Link
+                  rel="nofollow"
                   href={`/login?next=${next}`}
                   className="w-full rounded-lg border border-gray-300 px-4 py-3 text-center text-sm font-medium"
                   onClick={() => setOpen(false)}
@@ -373,6 +375,7 @@ export default function Header({
                   Log in
                 </Link>
                 <Link
+                  rel="nofollow"
                   href={`/signup?next=${next}`}
                   className="w-full rounded-lg bg-[#1a1a1a] px-4 py-3 text-center text-sm font-medium text-white"
                   onClick={() => setOpen(false)}

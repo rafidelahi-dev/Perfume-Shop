@@ -8,24 +8,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type PageProps = {
-  searchParams: Promise<{ next?: string }>;
-};
-
-export default async function SignupPage({ searchParams }: PageProps) {
-  const { next: rawNext } = await searchParams;
-  // A bare "/" (navbar link clicked on the homepage) is not a destination.
-  const nextPath =
-    typeof rawNext === "string" &&
-    rawNext.startsWith("/") &&
-    !rawNext.startsWith("//") &&
-    rawNext !== "/"
-      ? rawNext
-      : "/dashboard";
-
+// Static on purpose: ?next= is read in the client so crawlers can't force a server render per URL.
+export default function SignupPage() {
   return (
     <Suspense fallback={<div className="flex justify-center py-10">Loading…</div>}>
-      <SignupClient nextPath={nextPath} />
+      <SignupClient />
     </Suspense>
   );
 }

@@ -8,12 +8,10 @@ import AuthShell, { AuthError, GoogleButton, OrDivider, authInput, authLabel, au
 import { supabase } from "@/lib/supabaseClient";
 import { signInSmart } from "@/lib/queries/client/auth";
 import { withTimeout } from "@/lib/queries/auth";
+import { useNextPath } from "@/lib/useNextPath";
 
-type LoginClientProps = {
-  nextPath: string;
-};
-
-export default function LoginClient({ nextPath }: LoginClientProps) {
+export default function LoginClient() {
+  const nextPath = useNextPath("/dashboard");
   const router = useRouter();
 
   const [identifier, setIdentifier] = useState("");

@@ -7,23 +7,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type PageProps = {
-  searchParams: Promise<{ next?: string }>;
-};
-
-export default async function JoinPage({ searchParams }: PageProps) {
-  const { next: rawNext } = await searchParams;
-  const nextPath =
-    typeof rawNext === "string" &&
-    rawNext.startsWith("/") &&
-    !rawNext.startsWith("//") &&
-    rawNext !== "/"
-      ? rawNext
-      : "/fragrances";
-
+// Static on purpose: ?next= is read in the client so crawlers can't force a server render per URL.
+export default function JoinPage() {
   return (
     <Suspense fallback={<div className="flex justify-center py-10">Loading…</div>}>
-      <JoinClient nextPath={nextPath} />
+      <JoinClient />
     </Suspense>
   );
 }

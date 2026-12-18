@@ -1,5 +1,6 @@
 "use client";
 
+import { useNextPath } from "@/lib/useNextPath";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -8,7 +9,7 @@ import { sendPhoneOtp, verifyPhoneOtp } from "@/lib/queries/client/auth";
 import { withTimeout } from "@/lib/queries/auth";
 import { fireCompleteRegistration } from "@/lib/trackRegistration";
 
-type Props = { nextPath: string; title?: string; subtitle?: string };
+type Props = { title?: string; subtitle?: string };
 
 /**
  * Two-tap join for people who just want to rate or vote: Google, or a phone
@@ -16,10 +17,10 @@ type Props = { nextPath: string; title?: string; subtitle?: string };
  * (and a username generated) on first sign-in.
  */
 export default function JoinClient({
-  nextPath,
   title = "Join in seconds",
   subtitle = "Rate fragrances and vote. No password needed.",
 }: Props) {
+  const nextPath = useNextPath("/fragrances");
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");

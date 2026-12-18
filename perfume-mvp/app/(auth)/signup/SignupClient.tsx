@@ -11,8 +11,8 @@ import { fireCompleteRegistration } from "@/lib/trackRegistration";
 import { logEvent } from "@/lib/analytics";
 import { friendlyAuthError, isStrongPassword } from "@/lib/passwordRules";
 import PasswordChecklist from "@/components/auth/PasswordChecklist";
+import { useNextPath } from "@/lib/useNextPath";
 
-type Props = { nextPath: string };
 type Mode = "phone" | "email";
 
 /**
@@ -20,7 +20,8 @@ type Mode = "phone" | "email";
  * verified with a one-time code before the account is usable, then the
  * password is what they log in with from then on.
  */
-export default function SignupClient({ nextPath }: Props) {
+export default function SignupClient() {
+  const nextPath = useNextPath("/dashboard");
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("phone");
   const [phone, setPhone] = useState("");
