@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 export function createPublicSupabase() {
@@ -31,7 +32,8 @@ export type PerfumeProfile = {
 const PROFILE_COLUMNS =
   "id, slug, name, brand, meta_title, meta_description, top_notes, heart_notes, base_notes, accords, search_terms, gender_lean, house_description, is_verified, authenticity_batch_code, authenticity_packaging_notes, authenticity_other_notes, images";
 
-export async function fetchPerfumeBySlug(slug: string): Promise<PerfumeProfile | null> {
+// cache(): generateMetadata and the page both call this in one render, so it hits the database once.
+export const fetchPerfumeBySlug = cache(async (slug: string): Promise<PerfumeProfile | null> => {
   const supabase = createPublicSupabase();
   const { data, error } = await supabase
     .from("perfumes")
@@ -43,7 +45,7 @@ export async function fetchPerfumeBySlug(slug: string): Promise<PerfumeProfile |
     return null;
   }
   return data as PerfumeProfile | null;
-}
+})
 
 export async function fetchSimilarPerfumes(
   perfume: Pick<PerfumeProfile, "id" | "brand" | "accords">,
