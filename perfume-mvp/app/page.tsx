@@ -15,7 +15,7 @@ import LatestArticles from "@/components/LatestArticles";
 import JustDropped from "@/components/JustDropped";
 import { SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
 
-export const revalidate = 60;
+export const revalidate = 600;
 
 async function fetchInitialTrending() {
   const supabase = createClient(

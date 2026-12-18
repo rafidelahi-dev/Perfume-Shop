@@ -6,8 +6,6 @@ import NextImage from 'next/image'
 import { renderToHTMLString } from '@tiptap/static-renderer/pm/html-string'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
-import TiptapLink from '@tiptap/extension-link'
-import Underline from '@tiptap/extension-underline'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import BlogPostCard from '@/components/blog/BlogPostCard'
 import BlogShare from '@/components/blog/BlogShare'
@@ -91,7 +89,7 @@ export default async function BlogArticle({
 }: { post: any; supabase: SupabaseClient; preview?: boolean }) {
   const rawHtml = renderToHTMLString({
     content: post.content as any,
-    extensions: [StarterKit, Image, TiptapLink, Underline, Table, TableRow, TableHeader, TableCell],
+    extensions: [StarterKit, Image, Table, TableRow, TableHeader, TableCell],
   })
 
   const { html, toc } = enhanceArticleHtml(rawHtml)

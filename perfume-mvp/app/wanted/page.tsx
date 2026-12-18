@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import WantedClient from "./WantedClient";
 import { WANTED_SELECT, type WantedRequest } from "@/lib/queries/engagement";
 
-export const revalidate = 30;
+export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: "Wanted Perfumes in Bangladesh — Looking For (ISO) Posts",

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import PartialsClient from "./PartialsClient";
 import type { PerfumeListing, SellerProfile } from "@/types/perfume";
 
-export const revalidate = 30;
+export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: "Partial Perfumes in Bangladesh — Drop Your Partials",

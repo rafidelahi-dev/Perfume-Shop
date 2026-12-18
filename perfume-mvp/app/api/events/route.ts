@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { rateLimit, clientIp, tooManyRequests } from '@/lib/rateLimit'
-import { createHash } from 'crypto'
+
+// Edge runtime: not billed as Node Active CPU, which is what this high-volume endpoint was burning.
+export const runtime = 'edge'
+
+async function sha16(s: string) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+  return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16)
+}
 
 // shortcut: UA sniffing only catches honest bots, upgrade to a bot-detection service if spoofed UAs dominate.
 const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|curl|wget|python|node-fetch|axios|go-http|java\/|okhttp|monitor|uptime|scan|phantom/i
@@ -36,7 +43,7 @@ export async function POST(req: NextRequest) {
 
   // Visitor context so the dashboard can tell people from bots. The raw IP is never stored, only a salted hash.
   const ua = (req.headers.get('user-agent') ?? '').slice(0, 200)
-  const ipHash = createHash('sha256').update(`${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''}${clientIp(req)}`).digest('hex').slice(0, 16)
+  const ipHash = await sha16(`${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''}${clientIp(req)}`)
   let referrer: string | null = null
   if (typeof ref === 'string' && ref) { try { referrer = new URL(ref).hostname.slice(0, 80) } catch { /* ignore bad referrer */ } }
 

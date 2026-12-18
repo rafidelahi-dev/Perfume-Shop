@@ -4,7 +4,7 @@ import PerfumesPage from "./components/PerfumePage";
 import type { Metadata } from "next";
 import type { PerfumeListing, SellerProfile } from "@/types/perfume";
 
-export const revalidate = 30;
+export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: "Browse Perfumes — Buy & Sell Fragrances in Bangladesh",

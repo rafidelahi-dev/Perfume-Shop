@@ -105,6 +105,7 @@ export default function LoginClient() {
               Password
             </label>
             <Link
+              rel="nofollow"
               href={`/reset?next=${encodeURIComponent(nextPath)}`}
               className="text-sm text-[#6f675d] underline-offset-4 hover:text-[#1a1a1a] hover:underline"
             >

@@ -15,7 +15,7 @@ import TrackedLink from "@/components/TrackedLink";
 import TrackView from "@/components/TrackView";
 import { listingUrl, pricePerMl, timeAgo, typeLabel } from "@/lib/listingUtils";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 function createPublicSupabase() {
   return createClient(
