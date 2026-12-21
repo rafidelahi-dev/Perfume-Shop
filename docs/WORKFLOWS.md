@@ -166,6 +166,12 @@ sequenceDiagram
         A->>S: Flag (blocks new listings) or Ban (hides listings)
     end
 
+    opt Seller has no phone/WhatsApp/Facebook
+        A->>S: Open seller row, see email and contact status
+        A->>S: Click "Email: add contact details" (needs an email on file)
+        S-->>V: Resend email linking to /dashboard/profile (max 1 per 3 days)
+    end
+
     opt Superadmin moderates
         A->>S: Open /superadmin/reviews
         alt Review looks fake/abusive

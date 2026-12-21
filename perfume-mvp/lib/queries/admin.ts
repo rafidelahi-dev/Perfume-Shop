@@ -6,6 +6,7 @@ export type AdminSeller = {
   id: string
   username: string | null
   display_name: string | null
+  email: string | null
   contact_number: string | null
   whatsapp_number: string | null
   facebook_link: string | null
@@ -64,6 +65,18 @@ export function useSellerAction() {
       qc.invalidateQueries({ queryKey: qk.adminListings() })
     },
     onError: () => toast.error('Action failed. Please try again.'),
+  })
+}
+
+export function useContactReminder() {
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const r = await fetch(`/api/admin/sellers/${id}/contact-reminder`, { method: 'POST' })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || 'Could not send.')
+    },
+    onSuccess: () => toast.success('Reminder email sent.'),
+    onError: (e: Error) => toast.error(e.message),
   })
 }
 

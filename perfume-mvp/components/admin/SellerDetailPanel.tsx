@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Phone, MessageCircle, Facebook, AlertTriangle, CheckCircle } from 'lucide-react'
-import { AdminSeller, AdminListing, useSellerAction, useTierFreeze } from '@/lib/queries/admin'
+import { Mail, Phone, MessageCircle, Facebook, AlertTriangle, CheckCircle } from 'lucide-react'
+import { AdminSeller, AdminListing, useSellerAction, useTierFreeze, useContactReminder } from '@/lib/queries/admin'
 import { ActionModal } from './ActionModal'
 import { StatusBadge } from './StatusBadge'
 
@@ -17,6 +17,7 @@ export function SellerDetailPanel({ seller, listings }: Props) {
   const [modal, setModal] = useState<ModalType>(null)
   const action = useSellerAction()
   const freeze = useTierFreeze()
+  const remind = useContactReminder()
 
   const contactOk = !!seller.contact_number && !!(seller.whatsapp_number || seller.facebook_link)
   const sellerListings = listings.filter((l) => l.user_id === seller.id)
@@ -34,6 +35,10 @@ export function SellerDetailPanel({ seller, listings }: Props) {
         {seller.bio && <p className="text-gray-600 text-xs leading-relaxed">{seller.bio}</p>}
         {seller.location && <p className="text-gray-500 text-xs">📍 {seller.location}</p>}
         <div className="space-y-1.5">
+          <div className={`flex items-center gap-2 text-xs ${seller.email ? 'text-gray-700' : 'text-gray-400'}`}>
+            <Mail className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="truncate">{seller.email ?? 'No email (signed up with phone)'}</span>
+          </div>
           <div className={`flex items-center gap-2 text-xs ${seller.contact_number ? 'text-gray-700' : 'text-red-500'}`}>
             <Phone className="w-3.5 h-3.5 flex-shrink-0" />
             <span>{seller.contact_number ?? 'No phone number'}</span>
@@ -56,6 +61,15 @@ export function SellerDetailPanel({ seller, listings }: Props) {
             ? <><CheckCircle className="w-3.5 h-3.5" /> Contact complete</>
             : <><AlertTriangle className="w-3.5 h-3.5" /> Needs a second contact method</>}
         </div>
+        {!contactOk && seller.email && (
+          <button
+            onClick={() => remind.mutate(seller.id)}
+            disabled={remind.isPending}
+            className="px-3 py-1.5 text-xs font-medium bg-blue-100 hover:bg-blue-200 text-blue-800 rounded-lg transition-colors disabled:opacity-50"
+          >
+            {remind.isPending ? 'Sending…' : 'Email: add contact details'}
+          </button>
+        )}
       </div>
 
       {/* Column 2: Listings */}
