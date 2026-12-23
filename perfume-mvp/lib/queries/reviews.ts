@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import { getSessionUserId } from "./auth";
+import { refreshPages } from "./refresh";
 import type { UserVote } from "@/lib/polls";
 import type { PublicReview, ReviewAggregate } from "./perfumes";
 
@@ -58,6 +59,11 @@ export async function fetchMyPerfumeState(perfumeId: string): Promise<MyPerfumeS
 
 /** Tapping a star: update the caller's review if one exists, otherwise create it. */
 export async function saveRating(perfumeId: string, rating: number): Promise<void> {
+  await writeRating(perfumeId, rating);
+  refreshPages({ perfumeId });
+}
+
+async function writeRating(perfumeId: string, rating: number): Promise<void> {
   const userId = await getSessionUserId();
 
   const update = async () =>
@@ -87,14 +93,16 @@ export async function saveRating(perfumeId: string, rating: number): Promise<voi
 }
 
 export async function updateReviewDetails(id: string, details: ReviewDetails): Promise<void> {
-  const { error } = await supabase.from("reviews").update(details).eq("id", id);
+  const { data, error } = await supabase.from("reviews").update(details).eq("id", id).select("perfume_id");
   if (error) throw error;
+  if (data?.[0]) refreshPages({ perfumeId: data[0].perfume_id });
 }
 
 export async function deleteReview(id: string): Promise<void> {
   const userId = await getSessionUserId();
-  const { error } = await supabase.from("reviews").delete().eq("id", id).eq("user_id", userId);
+  const { data, error } = await supabase.from("reviews").delete().eq("id", id).eq("user_id", userId).select("perfume_id");
   if (error) throw error;
+  if (data?.[0]) refreshPages({ perfumeId: data[0].perfume_id });
 }
 
 export async function castVote(
@@ -110,6 +118,7 @@ export async function castVote(
     p_value: value,
   });
   if (error) throw error;
+  refreshPages({ perfumeId });
 }
 
 /** Browser-side refetch of the public aggregate + list after a mutation. */

@@ -1,17 +1,19 @@
 // app/perfumes/[username]/page.tsx
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { createPublicSupabase } from "@/lib/queries/perfumes";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import Header from "@/components/Header";
 
 export const revalidate = 300;
 
-function createPublicSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+export async function generateStaticParams() {
+  const db = createPublicSupabase();
+  return fetchAllRows<{ username: string }>((from, to) =>
+    db.from("profiles").select("username").not("username", "is", null).order("id").range(from, to)
   );
 }
+
 import { UsernameListingGrid } from "./components/UsernameListingGrid";
 import SellerRatingSection from "@/components/reviews/SellerRatingSection";
 import SellerPassHeader from "@/components/profile/SellerPassHeader";
@@ -67,7 +69,7 @@ export default async function SellerListingsPage({
   const pass = await fetchSellerPass(username);
   if (!pass) redirect("/perfumes");
 
-  const [{ data: profile }, { data: listings, error: lErr }, { data: sellerReviews }] = await Promise.all([
+  const [{ data: profile, error: pErr }, { data: listings, error: lErr }, { data: sellerReviews, error: rErr }] = await Promise.all([
     supabase
       .from("profiles")
       .select("contact_number, whatsapp_number, messenger_link, facebook_link, website")
@@ -82,7 +84,9 @@ export default async function SellerListingsPage({
     supabase.rpc("get_seller_reviews", { p_seller_id: pass.sellerId }),
   ]);
 
-  if (lErr) console.error("LISTINGS ERROR:", lErr);
+  // Throw so the last good copy stays cached instead of an empty shop.
+  const err = pErr ?? lErr ?? rErr;
+  if (err) throw new Error(`seller page: ${err.message}`);
 
   const listingsWithProfile = (listings ?? []).map((l) => ({
     ...l,

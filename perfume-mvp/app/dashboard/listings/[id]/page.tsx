@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
+import { refreshPages } from "@/lib/queries/refresh";
 import { Trash2, Plus, Upload, ArrowLeft, Save } from "lucide-react";
 import { qk } from "@/lib/queries/key";
 import { toast } from "sonner";
@@ -83,8 +84,9 @@ async function updateListing(
   id: string,
   patch: ListingPatch
 ): Promise<void> {
-  const { error } = await supabase.from("listings").update(patch).eq("id", id);
+  const { data, error } = await supabase.from("listings").update(patch).eq("id", id).select("id, perfume_name");
   if (error) throw error;
+  refreshPages({ listings: data });
 }
 
 // --------------------------------------------------

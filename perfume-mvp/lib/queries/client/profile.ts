@@ -1,5 +1,7 @@
 import { supabase } from "@/lib/supabaseClient";
 import { getSession } from "@/lib/queries/auth";
+import { refreshPages } from "@/lib/queries/refresh";
+import { reloadAuthProfile } from "@/lib/hooks/useAuthProfile";
 
 export type Profile = {
   id: string;
@@ -58,6 +60,8 @@ export async function updateMyProfile(patch: Partial<Profile>): Promise<void> {
     .update(payload)
     .eq("id", user.id);
   if (error) throw error;
+  refreshPages({ listings: [] }); // contact details show on the seller page and every listing
+  reloadAuthProfile();
 }
 
 export async function checkUsernameAvailability(

@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import ArticleBody from './ArticleBody'
 import { jsonLd } from '@/lib/jsonLd'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import Header from '@/components/Header'
@@ -188,10 +190,10 @@ export default async function BlogArticle({
             {categories.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-3">
                 {categories.map((c) => (
-                  <a key={c.slug} href={`/blog?category=${c.slug}`}
+                  <Link key={c.slug} href={`/blog?category=${c.slug}`}
                     className="text-xs font-semibold uppercase tracking-widest text-[#d4af37] hover:underline">
                     {c.name}
-                  </a>
+                  </Link>
                 ))}
               </div>
             )}
@@ -259,23 +261,23 @@ export default async function BlogArticle({
               <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gray-400">Perfumes in this article</p>
               <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
                 {featured.map((f) => (
-                  <a key={f.slug} href={`/fragrance/${f.slug}`}
+                  <Link key={f.slug} href={`/fragrance/${f.slug}`}
                     className="w-56 shrink-0 snap-start rounded-xl border border-gray-200 bg-white p-3 transition-colors hover:border-[#d4af37]">
                     <p className="text-[11px] uppercase tracking-widest text-gray-400">{f.brand}</p>
                     <p className="truncate font-serif font-semibold text-[#1a1a1a]">{f.name}</p>
                     <p className="mt-0.5 text-xs text-gray-500">
                       {f.count > 0 ? `${f.count} listing${f.count > 1 ? 's' : ''} from ৳${f.lowest.toLocaleString('en-BD')}` : 'No listings yet'}
                     </p>
-                  </a>
+                  </Link>
                 ))}
               </div>
             </section>
           )}
 
           {/* Content */}
-          <div
+          <ArticleBody
             className="prose prose-gray max-w-none prose-a:text-[#d4af37] prose-img:rounded-xl prose-table:w-full prose-th:border prose-th:border-gray-200 prose-th:bg-gray-50 prose-th:px-3 prose-th:py-2 prose-td:border prose-td:border-gray-200 prose-td:px-3 prose-td:py-2 prose-h2:scroll-mt-24"
-            dangerouslySetInnerHTML={{ __html: html }}
+            html={html}
           />
 
           {/* FAQ */}
@@ -295,14 +297,14 @@ export default async function BlogArticle({
 
           {/* Next step */}
           <section className="mt-12 grid gap-3 sm:grid-cols-2">
-            <a href="/perfumes" className="rounded-2xl bg-[#1a1a1a] p-5 text-white transition-opacity hover:opacity-90">
+            <Link href="/perfumes" className="rounded-2xl bg-[#1a1a1a] p-5 text-white transition-opacity hover:opacity-90">
               <p className="text-xs uppercase tracking-widest text-[#d4af37]">Try before a full bottle</p>
               <p className="mt-1 font-serif text-lg">Browse decants and bottles from sellers in Bangladesh →</p>
-            </a>
-            <a href="/join" className="rounded-2xl border border-[#d4af37]/40 bg-white p-5 transition-colors hover:border-[#d4af37]">
+            </Link>
+            <Link href="/join" className="rounded-2xl border border-[#d4af37]/40 bg-white p-5 transition-colors hover:border-[#d4af37]">
               <p className="text-xs uppercase tracking-widest text-[#d4af37]">Have bottles to sell?</p>
               <p className="mt-1 font-serif text-lg text-[#1a1a1a]">Post them free on Cloud PerfumeBD →</p>
-            </a>
+            </Link>
           </section>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <span className="text-sm text-gray-500">Found it useful? Share it:</span>
@@ -313,10 +315,10 @@ export default async function BlogArticle({
           {tags.length > 0 && (
             <div className="mt-10 flex flex-wrap gap-2">
               {tags.map((t) => (
-                <a key={t.slug} href={`/blog?tag=${t.slug}`}
+                <Link key={t.slug} href={`/blog?tag=${t.slug}`}
                   className="px-3 py-1 rounded-full text-xs font-medium border border-gray-200 text-gray-600 hover:border-[#d4af37] transition-colors">
                   #{t.name}
-                </a>
+                </Link>
               ))}
             </div>
           )}
@@ -334,7 +336,7 @@ export default async function BlogArticle({
               <p className="text-xs uppercase tracking-widest text-gray-400">Written by</p>
               <p className="font-serif text-lg font-semibold text-[#1a1a1a]">
                 {author.username ? (
-                  <a href={`/perfumes/${author.username}`} className="hover:underline">{author.display_name}</a>
+                  <Link href={`/perfumes/${author.username}`} className="hover:underline">{author.display_name}</Link>
                 ) : author.display_name}
               </p>
               {author.bio && <p className="mt-1 text-sm text-gray-600">{author.bio}</p>}

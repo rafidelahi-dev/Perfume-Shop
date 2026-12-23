@@ -118,7 +118,6 @@ export default function PerfumeGrid({
               {/* stretched link: the whole card opens the post, except the dial which sits above it */}
               <Link
                 href={`/perfumes/${p?.profiles?.username}/${p.id}`}
-                prefetch={false}
                 onClick={() => registerPerfumeClick(p.perfume_id)}
                 aria-label={`${p.brand ?? ""} ${p.perfume_name ?? ""}`.trim()}
                 className="absolute inset-0 z-10 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d4af37]"

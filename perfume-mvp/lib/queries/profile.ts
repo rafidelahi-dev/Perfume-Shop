@@ -3,6 +3,8 @@
 
 import { supabase } from "@/lib/supabaseClient";
 import { getSessionUserId } from "@/lib/queries/auth";
+import { refreshPages } from "@/lib/queries/refresh";
+import { reloadAuthProfile } from "@/lib/hooks/useAuthProfile";
 
 export type Profile = {
   id: string;
@@ -53,6 +55,8 @@ export async function updateMyProfile(patch: Partial<Profile>): Promise<void> {
   };
   const { error } = await supabase.from("profiles").update(payload).eq("id", userId);
   if (error) throw error;
+  refreshPages({ listings: [] }); // contact details show on the seller page and every listing
+  reloadAuthProfile();
 }
 
 /** Change password (MVP: direct update) */

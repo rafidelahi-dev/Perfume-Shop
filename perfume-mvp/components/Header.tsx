@@ -51,21 +51,15 @@ function NavLink({
 export default function Header({
   hideMobileBurger = false,
   hideLogout = false,
-  initialAuth,
 }: {
   hideMobileBurger?: boolean;
   hideLogout?: boolean;
-  initialAuth?: {
-    isAuthenticated: boolean;
-    displayName: string | null;
-    avatarUrl: string | null;
-  };
 }) {
   const pathname = usePathname();
   const next = useMemo(() => encodeURIComponent(pathname || "/"), [pathname]);
   const router = useRouter();
 
-  const { loading, isAuthenticated, isAdmin, displayName, avatarUrl } = useAuthProfile(initialAuth);
+  const { loading, isAuthenticated, isAdmin, displayName, avatarUrl } = useAuthProfile();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -88,7 +82,7 @@ export default function Header({
   // Handle scroll effect
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 

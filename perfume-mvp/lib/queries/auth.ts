@@ -15,10 +15,10 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Pr
     });
 }
 
+// Reads the stored session instead of asking the auth server on every call.
+// Only shapes queries: RLS checks the token itself on each request.
 export async function getSessionUserId(): Promise<string> {
-    const {data, error} = await supabase.auth.getUser();
-    if(error) throw error;
-    const id = data.user?.id;
+    const id = (await getSession())?.user?.id;
     if(!id) throw new Error("Not Authenticated");
     return id;
 }

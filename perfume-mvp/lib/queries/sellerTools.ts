@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import { getSessionUserId } from "./auth";
+import { refreshPages } from "./refresh";
 import type { CostInfo, CostRecipe } from "../pricing";
 import type { Draft } from "../bulkImport";
 
@@ -61,24 +62,27 @@ export async function bulkInsertListings(rows: Record<string, unknown>[]) {
   const userId = await getSessionUserId();
   const ok: string[] = [];
   const failed: { index: number; message: string }[] = [];
+  const added: { id: string; perfume_name: string | null }[] = [];
   for (let i = 0; i < rows.length; i += 20) {
     const chunk = rows.slice(i, i + 20);
-    const { data, error } = await supabase.from("listings").insert(chunk.map((r) => ({ user_id: userId, ...r }))).select("id");
-    if (!error) { ok.push(...(data ?? []).map((d) => d.id as string)); continue; }
+    const { data, error } = await supabase.from("listings").insert(chunk.map((r) => ({ user_id: userId, ...r }))).select("id, perfume_name");
+    if (!error) { added.push(...(data ?? [])); ok.push(...(data ?? []).map((d) => d.id as string)); continue; }
     // retry one by one so a single bad row doesn't sink its neighbours
     for (let j = 0; j < chunk.length; j++) {
-      const one = await supabase.from("listings").insert({ user_id: userId, ...chunk[j] }).select("id").single();
+      const one = await supabase.from("listings").insert({ user_id: userId, ...chunk[j] }).select("id, perfume_name").single();
       if (one.error) failed.push({ index: i + j, message: one.error.message });
-      else ok.push(one.data.id as string);
+      else { added.push(one.data); ok.push(one.data.id as string); }
     }
   }
+  if (added.length) refreshPages({ listings: added });
   return { ok, failed };
 }
 
 export async function updateListingPrice(id: string, price: number) {
   const userId = await getSessionUserId();
-  const { error } = await supabase.from("listings").update({ price }).eq("id", id).eq("user_id", userId);
+  const { data, error } = await supabase.from("listings").update({ price }).eq("id", id).eq("user_id", userId).select("id, perfume_name");
   if (error) throw error;
+  refreshPages({ listings: data });
 }
 
 /** Apply a % change to many listings (intact/partial price; every decant size). */
@@ -90,31 +94,41 @@ export async function adjustPrices(
   const userId = await getSessionUserId();
   const f = 1 + pct / 100;
   const r = (n: number) => Math.max(1, step > 1 ? Math.round((n * f) / step) * step : Math.round(n * f));
-  for (const l of rows) {
-    const patch =
-      l.type === "decant"
-        ? { decant_options: (l.decant_options ?? []).map((o) => ({ ml: o.ml, price: r(o.price) })) }
-        : l.price != null ? { price: r(Number(l.price)) } : null;
-    if (!patch) continue;
-    const { error } = await supabase.from("listings").update(patch).eq("id", l.id).eq("user_id", userId);
-    if (error) throw error;
+  const changed: { id: string; perfume_name: string | null }[] = [];
+  try {
+    for (const l of rows) {
+      const patch =
+        l.type === "decant"
+          ? { decant_options: (l.decant_options ?? []).map((o) => ({ ml: o.ml, price: r(o.price) })) }
+          : l.price != null ? { price: r(Number(l.price)) } : null;
+      if (!patch) continue;
+      const { data, error } = await supabase.from("listings").update(patch).eq("id", l.id).eq("user_id", userId).select("id, perfume_name");
+      if (error) throw error;
+      changed.push(...(data ?? []));
+    }
+  } finally {
+    // rows before a failure did change
+    if (changed.length) refreshPages({ listings: changed });
   }
 }
 
 export async function setManySold(ids: string[], sold: boolean) {
   const userId = await getSessionUserId();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("listings")
     .update({ status: sold ? "sold" : "available", sold_at: sold ? new Date().toISOString() : null })
     .in("id", ids)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id, perfume_name");
   if (error) throw error;
+  refreshPages({ listings: data });
 }
 
 export async function deleteMany(ids: string[]) {
   const userId = await getSessionUserId();
-  const { error } = await supabase.from("listings").delete().in("id", ids).eq("user_id", userId);
+  const { data, error } = await supabase.from("listings").delete().in("id", ids).eq("user_id", userId).select("id, perfume_name");
   if (error) throw error;
+  refreshPages({ listings: data });
 }
 
 export async function fetchListingById(id: string) {

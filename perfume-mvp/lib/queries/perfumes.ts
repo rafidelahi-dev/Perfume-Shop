@@ -32,6 +32,7 @@ export type PerfumeProfile = {
 const PROFILE_COLUMNS =
   "id, slug, name, brand, meta_title, meta_description, top_notes, heart_notes, base_notes, accords, search_terms, gender_lean, house_description, is_verified, authenticity_batch_code, authenticity_packaging_notes, authenticity_other_notes, images";
 
+// Pages are cached: a database error must throw (the last good copy stays up), not be saved as "not found".
 // cache(): generateMetadata and the page both call this in one render, so it hits the database once.
 export const fetchPerfumeBySlug = cache(async (slug: string): Promise<PerfumeProfile | null> => {
   const supabase = createPublicSupabase();
@@ -40,23 +41,22 @@ export const fetchPerfumeBySlug = cache(async (slug: string): Promise<PerfumePro
     .select(PROFILE_COLUMNS)
     .eq("slug", slug)
     .maybeSingle();
-  if (error) {
-    console.error("[perfumes] fetchPerfumeBySlug failed:", error.message);
-    return null;
-  }
+  if (error) throw new Error(`fetchPerfumeBySlug: ${error.message}`);
   return data as PerfumeProfile | null;
 })
+
+export type SimilarPerfume = Pick<PerfumeProfile, "id" | "slug" | "name" | "brand" | "accords" | "images">;
 
 export async function fetchSimilarPerfumes(
   perfume: Pick<PerfumeProfile, "id" | "brand" | "accords">,
   limit = 6
-): Promise<PerfumeProfile[]> {
+): Promise<SimilarPerfume[]> {
   if (perfume.accords.length === 0) return [];
 
   const supabase = createPublicSupabase();
   const { data, error } = await supabase
     .from("perfumes")
-    .select(PROFILE_COLUMNS)
+    .select("id, slug, name, brand, accords, images")
     .overlaps("accords", perfume.accords)
     .neq("id", perfume.id)
     .limit(40);
@@ -66,7 +66,7 @@ export async function fetchSimilarPerfumes(
     return [];
   }
 
-  const candidates = (data ?? []) as PerfumeProfile[];
+  const candidates = (data ?? []) as SimilarPerfume[];
   return candidates
     .map((c) => {
       const shared = c.accords.filter((a) => perfume.accords.includes(a)).length;
@@ -100,10 +100,7 @@ export async function fetchPerfumeReviewAggregate(perfumeId: string): Promise<Re
     .rpc("get_perfume_review_aggregate", { p_perfume_id: perfumeId })
     .single();
 
-  if (error || !data) {
-    console.error("[perfumes] fetchPerfumeReviewAggregate failed:", error?.message);
-    return EMPTY_AGGREGATE;
-  }
+  if (error) throw new Error(`fetchPerfumeReviewAggregate: ${error.message}`);
   const row = data as ReviewAggregate;
   return {
     ...row,
@@ -128,10 +125,7 @@ export async function fetchPerfumeReviews(perfumeId: string): Promise<PublicRevi
   const { data, error } = await supabase.rpc("get_perfume_reviews", {
     p_perfume_id: perfumeId,
   });
-  if (error) {
-    console.error("[perfumes] fetchPerfumeReviews failed:", error.message);
-    return [];
-  }
+  if (error) throw new Error(`fetchPerfumeReviews: ${error.message}`);
   return (data ?? []) as PublicReview[];
 }
 

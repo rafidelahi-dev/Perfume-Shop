@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import { withTimeout } from "@/lib/queries/auth";
+import { getSession } from "@/lib/queries/auth";
 
 /**
  * Lightweight hook to expose the current session user id.
- * Centralises the auth.getUser + onAuthStateChange pattern so
+ * Centralises the getSession + onAuthStateChange pattern so
  * we don't spin up duplicate listeners in each dashboard page.
  */
 export function useSessionUserId() {
@@ -16,14 +16,9 @@ export function useSessionUserId() {
     let cancelled = false;
 
     const load = async () => {
-      const { data } = await withTimeout(
-        supabase.auth.getUser(),
-        4000,
-        { data: { user: null } } as Awaited<ReturnType<typeof supabase.auth.getUser>>
-      );
-      if (!cancelled) {
-        setUserId(data.user?.id ?? null);
-      }
+      const session = await getSession();
+      // The listener below may have answered first; its answer is newer.
+      if (!cancelled) setUserId((prev) => (prev === undefined ? session?.user?.id ?? null : prev));
     };
 
     void load();

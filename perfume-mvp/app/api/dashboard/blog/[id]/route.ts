@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { sanitizeFaq, sanitizeSlugs, getInternalNotes, saveInternalNotes } from '@/lib/blogPostExtras'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { createServerSupabase } from '@/lib/supabaseServer'
+import { refreshBlogPages } from '@/lib/refreshPages'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -46,7 +47,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   // Verify ownership and editable status
   const { data: existing } = await supabase
     .from('blog_posts')
-    .select('id, status, author_id')
+    .select('id, slug, status, author_id')
     .eq('id', id)
     .eq('author_id', user.id)
     .single()
@@ -98,6 +99,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
   }
 
+  // Resubmitting a live post takes it off the site until it is approved again.
+  if (existing.status === 'published') refreshBlogPages(existing.slug, post.slug)
   return NextResponse.json(post)
 }
 

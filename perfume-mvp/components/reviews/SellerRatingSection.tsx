@@ -46,6 +46,7 @@ export default function SellerRatingSection({
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const resumed = useRef(false);
+  const [pending, setPending] = useState<number | null>(null);
 
   const refreshPublic = useCallback(async () => {
     try {
@@ -75,12 +76,15 @@ export default function SellerRatingSection({
 
   const rate = useCallback(
     async (n: number) => {
+      setPending(n); // show the star now, save behind it
       try {
         await saveSellerReview(sellerId, n);
         await Promise.all([refreshMine(), refreshPublic()]);
         toast.success("Rating saved. Add a line?");
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Could not save rating");
+      } finally {
+        setPending((p) => (p === n ? null : p)); // a newer tap keeps its own star
       }
     },
     [sellerId, refreshMine, refreshPublic]
@@ -200,7 +204,7 @@ export default function SellerRatingSection({
           <p className="mb-2 text-sm text-gray-600">
             {mine ? "Your rating" : `Dealt with ${sellerName}? Rate them.`}
           </p>
-          <StarRater value={mine?.rating ?? null} onRate={onStar} />
+          <StarRater value={pending ?? mine?.rating ?? null} onRate={onStar} />
           {mine && !commenting && (
             <button type="button" onClick={onDelete} className="mt-3 text-xs text-gray-400 hover:text-red-500">
               Delete my rating

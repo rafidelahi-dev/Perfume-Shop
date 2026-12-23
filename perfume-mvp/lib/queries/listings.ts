@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import { getSessionUserId } from "./auth";
+import { refreshPages } from "./refresh";
 
 export async function fetchMyListings(){
     const userId = await getSessionUserId();
@@ -10,8 +11,9 @@ export async function fetchMyListings(){
 
 export async function insertListing(values: Record<string, unknown>){
     const userId = await getSessionUserId();
-    const {error} = await supabase.from("listings").insert({"user_id": userId, ...values})
+    const {data, error} = await supabase.from("listings").insert({"user_id": userId, ...values}).select("id, perfume_name")
     if(error) throw error;
+    refreshPages({ listings: data });
 }
 
 export async function fetchPublicListings(filters: { brand?: string; q?: string }) {
@@ -32,10 +34,12 @@ export async function fetchPublicListings(filters: { brand?: string; q?: string 
 
 export async function deleteMyListing(id: string) {
   const userId = await getSessionUserId();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("listings")
     .delete()
     .eq("id", id)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id, perfume_name");
   if (error) throw error;
+  refreshPages({ listings: data });
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { sanitizeFaq, sanitizeSlugs, getInternalNotes, saveInternalNotes } from '@/lib/blogPostExtras'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { requireAdmin } from '@/lib/adminAuth'
+import { refreshBlogPages } from '@/lib/refreshPages'
 
 export async function GET() {
   const { response } = await requireAdmin()
@@ -68,5 +69,6 @@ export async function POST(req: NextRequest) {
     )
   }
 
+  if (post.status === 'published') refreshBlogPages(post.slug)
   return NextResponse.json(post, { status: 201 })
 }

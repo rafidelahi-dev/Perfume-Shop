@@ -3,7 +3,10 @@ import { jsonLd } from "@/lib/jsonLd";
 import SellerRatingBadge from "@/components/reviews/SellerRatingBadge";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { cache } from "react";
+import { createPublicSupabase } from "@/lib/queries/perfumes";
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import TimeAgo from "@/components/TimeAgo";
 import type { Metadata } from "next";
 import { Phone, MessageCircle, Facebook, Zap, BadgeCheck, CalendarDays, Package } from "lucide-react";
 import Header from "@/components/Header";
@@ -17,40 +20,53 @@ import { listingUrl, pricePerMl, timeAgo, typeLabel } from "@/lib/listingUtils";
 
 export const revalidate = 300;
 
-function createPublicSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+export async function generateStaticParams() {
+  const db = createPublicSupabase();
+  const rows = await fetchAllRows((from, to) =>
+    db.from("listings").select("id, profiles!inner(username)").eq("is_hidden", false).not("profiles.username", "is", null).order("id").range(from, to)
   );
+  return rows.map((l) => ({ id: l.id as string, username: (l.profiles as unknown as { username: string }).username }));
 }
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+// cache(): metadata and page share one lookup. Database errors throw so they are never cached as "not found".
+const fetchListing = cache(async (username: string, id: string) => {
+  const supabase = createPublicSupabase();
+  const { data: profile, error: pErr } = await supabase
+    .from("profiles")
+    .select("id, username, display_name, avatar_url, contact_number, whatsapp_number, messenger_link, facebook_link, bio, phone_verified, created_at")
+    .eq("username", username)
+    .maybeSingle();
+  if (pErr) throw new Error(`listing seller: ${pErr.message}`);
+  if (!profile) return null;
+  if (!UUID.test(id)) return { profile, listing: null };
+
+  const { data: listing, error: lErr } = await supabase
+    .from("listings")
+    .select(`
+      id, brand, perfume_name, sub_brand,
+      type, price, min_price, decant_options,
+      bottle_size_ml, partial_left_ml,
+      images, created_at, status
+    `)
+    .eq("id", id)
+    .eq("user_id", profile.id)
+    .eq("is_hidden", false)
+    .maybeSingle();
+  if (lErr) throw new Error(`listing: ${lErr.message}`);
+  return { profile, listing };
+});
 
 type Props = { params: Promise<{ username: string; id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username, id } = await params;
-  const supabase = createPublicSupabase();
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, username, display_name")
-    .eq("username", username)
-    .single();
-
-  if (!profile) {
+  const found = await fetchListing(username, id);
+  if (!found?.listing) {
     return { title: "Listing Not Found | CloudPerfumeBD" };
   }
-
-  const { data: listing } = await supabase
-    .from("listings")
-    .select("brand, perfume_name, type, price, min_price, decant_options, images")
-    .eq("id", id)
-    .eq("user_id", profile.id)
-    .eq("is_hidden", false)
-    .single();
-
-  if (!listing) {
-    return { title: "Listing Not Found | CloudPerfumeBD" };
-  }
+  const { profile, listing } = found;
 
   const isDecant = (listing.type ?? "").toLowerCase() === "decant";
   const priceNum = isDecant && listing.min_price != null
@@ -101,63 +117,45 @@ export default async function ListingDetailPage({ params }: Props) {
   const { username, id } = await params;
   const supabase = createPublicSupabase();
 
-  // 2. Find seller by username
-  const { data: profile, error: pErr } = await supabase
-    .from("profiles")
-    .select("id, username, display_name, avatar_url, contact_number, whatsapp_number, messenger_link, facebook_link, bio, phone_verified, created_at")
-    .eq("username", username)
-    .single();
-  if (pErr || !profile) redirect("/perfumes");
+  const found = await fetchListing(username, id);
+  if (!found) redirect("/perfumes");
+  const { profile, listing } = found;
+  if (!listing) notFound();
 
-  // 3. Fetch the listing (and ensure it belongs to that profile)
-  const { data: listing, error: lErr } = await supabase
-    .from("listings")
-    .select(`
-      id, brand, perfume_name, sub_brand,
-      type, price, min_price, decant_options,
-      bottle_size_ml, partial_left_ml,
-      images, created_at, status
-    `)
-    .eq("id", id)
-    .eq("user_id", profile.id)
-    .eq("is_hidden", false)
-    .single();
-  if (lErr || !listing) notFound();
-
-  const { count: sellerPostCount } = await supabase
-    .from("listings")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", profile.id)
-    .eq("is_hidden", false);
-
-  // Community reviews come from the perfume catalog entry matching this listing.
-  const { data: catalogPerfume } = await supabase
-    .from("perfumes")
-    .select("id, slug, name, top_notes, heart_notes, base_notes")
-    .ilike("brand", listing.brand ?? "")
-    .ilike("name", listing.perfume_name ?? "")
-    .limit(1)
-    .maybeSingle();
-
-  const { data: sellerRatingRow } = await supabase
-    .rpc("get_seller_rating", { p_seller_id: profile.id })
-    .single();
-  const sellerRatingCount = Number(
-    (sellerRatingRow as { rating_count?: number | string } | null)?.rating_count ?? 0
-  );
-  const sellerRatingAvg =
-    (sellerRatingRow as { rating_avg?: number | string | null } | null)?.rating_avg != null
-      ? Number((sellerRatingRow as { rating_avg: number | string }).rating_avg)
-      : null;
+  const [posts, catalog, rating] = await Promise.all([
+    supabase
+      .from("listings")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", profile.id)
+      .eq("is_hidden", false),
+    // Community reviews come from the perfume catalog entry matching this listing.
+    supabase
+      .from("perfumes")
+      .select("id, slug, name, top_notes, heart_notes, base_notes")
+      .ilike("brand", listing.brand ?? "")
+      .ilike("name", listing.perfume_name ?? "")
+      .limit(1)
+      .maybeSingle(),
+    supabase.rpc("get_seller_rating", { p_seller_id: profile.id }).single(),
+  ]);
+  const err = posts.error ?? catalog.error ?? rating.error;
+  if (err) throw new Error(`listing page: ${err.message}`);
+  const sellerPostCount = posts.count;
+  const catalogPerfume = catalog.data;
+  const sellerRatingRow = rating.data as { rating_count: number | string; rating_avg: number | string | null } | null;
+  const sellerRatingCount = Number(sellerRatingRow?.rating_count ?? 0);
+  const sellerRatingAvg = sellerRatingRow?.rating_avg != null ? Number(sellerRatingRow.rating_avg) : null;
 
   let avgRating: number | null = null;
   let reviewCount = 0;
   let perfumeReviews: { rating: number; review_text: string | null; created_at: string }[] = [];
   if (catalogPerfume?.id) {
-    const [{ data: agg }, { data: list }] = await Promise.all([
+    const [{ data: agg, error: aErr }, { data: list, error: vErr }] = await Promise.all([
       supabase.rpc("get_perfume_review_aggregate", { p_perfume_id: catalogPerfume.id }).single(),
       supabase.rpc("get_perfume_reviews", { p_perfume_id: catalogPerfume.id, p_limit: 20 }),
     ]);
+    const reviewErr = aErr ?? vErr;
+    if (reviewErr) throw new Error(`listing reviews: ${reviewErr.message}`);
     const row = agg as { review_count: number | string; rating_avg: number | string | null } | null;
     reviewCount = Number(row?.review_count ?? 0);
     // Same threshold as the fragrance page: too few ratings is noise.
@@ -302,7 +300,7 @@ export default async function ListingDetailPage({ params }: Props) {
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isDecant ? "bg-indigo-100 text-indigo-800" : "bg-teal-100 text-teal-800"}`}>{typeLabel(listing.type)}</span>
                 {listing.type === "partial" && listing.partial_left_ml ? <span>{listing.partial_left_ml} ml left</span> : null}
                 {listing.type === "intact" && listing.bottle_size_ml ? <span>{listing.bottle_size_ml} ml</span> : null}
-                {posted ? <span className="text-gray-400">· Posted {posted}</span> : null}
+                {posted ? <span className="text-gray-400">· Posted <TimeAgo date={listing.created_at} initial={posted} /></span> : null}
               </div>
             </div>
 

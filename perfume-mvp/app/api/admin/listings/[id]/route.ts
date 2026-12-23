@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { requireAdmin } from '@/lib/adminAuth'
+import { refreshSellerPages } from '@/lib/refreshPages'
 
 export async function PATCH(
   req: NextRequest,
@@ -29,8 +30,9 @@ export async function PATCH(
       ? { is_flagged: true, flag_reason: reason ?? null, flagged_at: new Date().toISOString() }
       : { is_flagged: false, flag_reason: null, flagged_at: null }
 
-  const { error } = await supabase.from('listings').update(update).eq('id', id)
+  const { data, error } = await supabase.from('listings').update(update).eq('id', id).select('id, perfume_name, user_id').maybeSingle()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (data) await refreshSellerPages(supabase, data.user_id, [data])
   return NextResponse.json({ ok: true })
 }
 
@@ -43,7 +45,8 @@ export async function DELETE(
 
   const { id } = await params
   const supabase = createAdminClient()
-  const { error } = await supabase.from('listings').delete().eq('id', id)
+  const { data, error } = await supabase.from('listings').delete().eq('id', id).select('id, perfume_name, user_id').maybeSingle()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (data) await refreshSellerPages(supabase, data.user_id, [data])
   return NextResponse.json({ ok: true })
 }

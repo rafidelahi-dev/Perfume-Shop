@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, useMemo } from "react";
 import React from "react";
 import { useRouter } from "next/navigation";
@@ -420,14 +421,14 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
             <h3 className="font-serif text-xl font-semibold">Let&apos;s put your first perfume on sale</h3>
             <p className="mt-1 text-sm text-gray-600">Pick the one that fits you. You can always do the other later.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <a href="/dashboard/listings?new=1" className="rounded-xl border-2 border-[#1a1a1a] p-4 hover:bg-[#f8f7f3]">
+              <Link href="/dashboard/listings?new=1" className="rounded-xl border-2 border-[#1a1a1a] p-4 hover:bg-[#f8f7f3]">
                 <span className="block font-semibold">I have one or two perfumes</span>
                 <span className="mt-1 block text-sm text-gray-600">Add them one at a time. About a minute each.</span>
-              </a>
-              <a href="/dashboard/listings/import" className="rounded-xl border border-black/15 p-4 hover:bg-[#f8f7f3]">
+              </Link>
+              <Link href="/dashboard/listings/import" className="rounded-xl border border-black/15 p-4 hover:bg-[#f8f7f3]">
                 <span className="block font-semibold">I have a whole list</span>
                 <span className="mt-1 block text-sm text-gray-600">Paste it from WhatsApp, Facebook or Excel and add them all together.</span>
-              </a>
+              </Link>
             </div>
           </div>
         )

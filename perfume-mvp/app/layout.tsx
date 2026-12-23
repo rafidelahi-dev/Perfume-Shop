@@ -77,7 +77,7 @@ export const metadata: Metadata = {
 // Display serif for headings/prices-as-titles, geometric sans for UI text, Hind Siliguri only loads when Bangla text appears.
 const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], style: ["normal", "italic"], variable: "--font-display", display: "swap" });
 const body = Jost({ subsets: ["latin"], variable: "--font-body", display: "swap" });
-const bangla = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "500", "600", "700"], variable: "--font-bn", display: "swap" });
+const bangla = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "500", "600", "700"], variable: "--font-bn", display: "swap", preload: false });
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -135,7 +135,7 @@ fbq('track', 'PageView');`}
           <div className="absolute inset-0 bg-gradient-to-br from-[#fdfbf7] via-[#f4f1ea] to-[#e8e6df]" />
           
           {/* Subtle Ambient Orb */}
-          <div className="absolute left-1/2 top-0 h-[600px] w-[1000px] -translate-x-1/2 -translate-y-1/4 rounded-full bg-gradient-to-b from-[#d4af37]/10 via-transparent to-transparent blur-[100px]" />
+          <div className="absolute left-1/2 top-0 h-[600px] w-[1000px] -translate-x-1/2 -translate-y-1/4 bg-[radial-gradient(closest-side,rgba(212,175,55,0.07),transparent)]" />
           
           {/* Noise Texture Overlay (Optional for 'paper' feel) */}
           <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }} />

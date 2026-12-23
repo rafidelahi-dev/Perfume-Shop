@@ -1,5 +1,6 @@
 import { supabase } from "../supabaseClient";
 import { getSessionUserId } from "./auth";
+import { refreshPages } from "./refresh";
 
 export type SellerRating = { rating_count: number; rating_avg: number | null };
 
@@ -51,6 +52,15 @@ export async function saveSellerReview(
   rating: number,
   comment?: string | null
 ): Promise<void> {
+  await writeSellerReview(sellerId, rating, comment);
+  refreshPages({ sellerId });
+}
+
+async function writeSellerReview(
+  sellerId: string,
+  rating: number,
+  comment?: string | null
+): Promise<void> {
   const userId = await getSessionUserId();
   const patch = comment === undefined ? { rating } : { rating, comment };
 
@@ -80,12 +90,14 @@ export async function saveSellerReview(
 
 export async function deleteSellerReview(id: string): Promise<void> {
   const userId = await getSessionUserId();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("seller_reviews")
     .delete()
     .eq("id", id)
-    .eq("reviewer_id", userId);
+    .eq("reviewer_id", userId)
+    .select("seller_id");
   if (error) throw error;
+  if (data?.[0]) refreshPages({ sellerId: data[0].seller_id });
 }
 
 export async function reportSellerReview(reviewId: string, reason: string): Promise<void> {

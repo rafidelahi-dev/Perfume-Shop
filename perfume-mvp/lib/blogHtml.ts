@@ -2,6 +2,8 @@ export type TocItem = { id: string; text: string }
 
 const TAKEAWAYS = /^(key takeaways|in short|tl;?dr|মূল কথা|সংক্ষেপে)/i
 
+const INTERNAL_HREF = /\shref="(?:https:\/\/(?:www\.)?cloudperfumebd\.com(?=[/"?#])|\/(?!\/)|#)/
+
 const decode = (s: string) =>
   s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
 
@@ -28,6 +30,10 @@ export function enhanceArticleHtml(html: string): { html: string; toc: TocItem[]
   )
   // Wide tables scroll sideways inside their own box instead of squeezing or stretching the page on phones.
   out = out.replace(/<table\b[\s\S]*?<\/table>/g, (t) => `<div class="table-scroll">${t}</div>`)
+  // The editor stamps new-tab + nofollow on every link. Our own pages should open in place and be followed by Google.
+  out = out.replace(/<a\b[^>]*>/g, (tag) =>
+    INTERNAL_HREF.test(tag) ? tag.replace(/\s(?:target|rel)="[^"]*"/g, '') : tag
+  )
   return { html: out, toc }
 }
 

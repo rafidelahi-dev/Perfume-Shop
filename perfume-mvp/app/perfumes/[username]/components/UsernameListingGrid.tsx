@@ -52,7 +52,6 @@ export function UsernameListingGrid({
         <Link
           key={l.id}
           href={linkHref}
-          prefetch={false}
           // Premium Card Styling
           className="group block rounded-2xl border border-black/5 bg-white shadow-sm overflow-hidden transition-all duration-300 hover:shadow-xl hover:border-[#d4af37]/30"
         >

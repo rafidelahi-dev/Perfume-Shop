@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { sanitizeFaq, sanitizeSlugs, getInternalNotes, saveInternalNotes } from '@/lib/blogPostExtras'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { requireAdmin } from '@/lib/adminAuth'
+import { refreshBlogPages } from '@/lib/refreshPages'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -53,6 +54,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     if (status === 'rejected') updates.rejection_note = rejection_note ?? null
   }
 
+  const { data: before } = await supabase.from('blog_posts').select('slug').eq('id', id).maybeSingle()
   const { data: post, error } = await supabase
     .from('blog_posts')
     .update(updates)
@@ -83,6 +85,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
   }
 
+  refreshBlogPages(before?.slug, post.slug)
   return NextResponse.json(post)
 }
 
@@ -92,7 +95,8 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
   const { id } = await params
   const supabase = createAdminClient()
-  const { error } = await supabase.from('blog_posts').delete().eq('id', id)
+  const { data: gone, error } = await supabase.from('blog_posts').delete().eq('id', id).select('slug').maybeSingle()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  refreshBlogPages(gone?.slug)
   return new NextResponse(null, { status: 204 })
 }

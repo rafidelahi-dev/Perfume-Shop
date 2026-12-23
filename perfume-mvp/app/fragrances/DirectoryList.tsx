@@ -1,54 +1,33 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Search, X } from 'lucide-react'
 
 export type DirectoryEntry = { slug: string; name: string; brand: string; image: string | null }
 
-/** Fades and lifts its child in the first time it scrolls into view. */
-function Reveal({ children, delay = 0, as: Tag = 'li' }: { children: React.ReactNode; delay?: number; as?: 'li' | 'section' }) {
-  const ref = useRef<HTMLElement>(null)
-  const [shown, setShown] = useState(false)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    if (typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setShown(true)
-      return
-    }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShown(true)
-          io.disconnect()
-        }
-      },
-      { rootMargin: '0px 0px -8% 0px' },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
+/** Loads the page as soon as a finger or mouse touches it. Preloading all ~1,000 while scrolling would burn mobile data. */
+function EntryLink({ slug, children }: { slug: string; children: React.ReactNode }) {
+  const [near, setNear] = useState(false)
   return (
-    <Tag
-      ref={ref as never}
-      style={{ transitionDelay: shown ? `${delay}ms` : '0ms' }}
-      className={`transition-[opacity,transform] duration-500 ease-out ${
-        shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
-      }`}
+    <Link
+      href={`/fragrance/${slug}`}
+      prefetch={near ? null : false}
+      onPointerEnter={() => setNear(true)}
+      onFocus={() => setNear(true)}
+      className="group flex items-center gap-3 text-sm text-gray-600 hover:text-[#d4af37] transition-colors"
     >
       {children}
-    </Tag>
+    </Link>
   )
 }
 
 export default function DirectoryList({ entries }: { entries: DirectoryEntry[] }) {
   const [q, setQ] = useState('')
+  const term = useDeferredValue(q) // typing stays smooth while ~1,000 rows filter
 
   const { brands, byBrand, count } = useMemo(() => {
-    const needle = q.trim().toLowerCase()
+    const needle = term.trim().toLowerCase()
     const matches = needle
       ? entries.filter((e) => `${e.brand} ${e.name}`.toLowerCase().includes(needle))
       : entries
@@ -63,7 +42,7 @@ export default function DirectoryList({ entries }: { entries: DirectoryEntry[] }
       brands: [...map.keys()].sort((a, b) => a.localeCompare(b)),
       count: matches.length,
     }
-  }, [entries, q])
+  }, [entries, term])
 
   return (
     <>
@@ -103,17 +82,14 @@ export default function DirectoryList({ entries }: { entries: DirectoryEntry[] }
       ) : (
         <div className="space-y-10">
           {brands.map((brand) => (
-            <Reveal as="section" key={brand}>
+            <section key={brand} className="[content-visibility:auto] [contain-intrinsic-size:auto_160px]">
               <h2 className="text-xl font-serif font-semibold text-[#1a1a1a] mb-4 border-b border-black/5 pb-2">
                 {brand}
               </h2>
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-3">
-                {byBrand.get(brand)!.map((entry, i) => (
-                  <Reveal key={entry.slug} delay={(i % 4) * 60}>
-                    <Link
-                      href={`/fragrance/${entry.slug}`}
-                      className="group flex items-center gap-3 text-sm text-gray-600 hover:text-[#d4af37] transition-colors"
-                    >
+                {byBrand.get(brand)!.map((entry) => (
+                  <li key={entry.slug}>
+                    <EntryLink slug={entry.slug}>
                       <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-white ring-1 ring-black/5">
                         {entry.image && (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -127,11 +103,11 @@ export default function DirectoryList({ entries }: { entries: DirectoryEntry[] }
                         )}
                       </span>
                       <span className="leading-snug">{entry.name}</span>
-                    </Link>
-                  </Reveal>
+                    </EntryLink>
+                  </li>
                 ))}
               </ul>
-            </Reveal>
+            </section>
           ))}
         </div>
       )}

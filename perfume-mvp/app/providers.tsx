@@ -13,18 +13,28 @@ function AuthWatcher() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    let current: string | null = null;
     // Subscribe to Supabase auth state changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (!session) {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      const next = session?.user.id ?? null;
+      // SIGNED_IN also fires on every tab focus; only a different user needs work.
+      if (next === current) return;
+      const first = event === "INITIAL_SESSION";
+      const hadUser = current !== null;
+      current = next;
+      if (!next) {
         queryClient.clear(); // Clears all cached queries + mutations
-      } else {
-        if( _event === "SIGNED_IN" || _event === "INITIAL_SESSION"){
-          await ensureProfile();
-        }
-        queryClient.invalidateQueries();
+        return;
       }
+      if (hadUser) queryClient.clear(); // never show one account's data to another
+      // Supabase holds its auth lock while this callback runs, so an auth call awaited
+      // here would block every other one. Run it after the callback returns.
+      setTimeout(async () => {
+        await ensureProfile();
+        if (!first) queryClient.invalidateQueries();
+      }, 0);
     });
 
     // Cleanup subscription when component unmounts

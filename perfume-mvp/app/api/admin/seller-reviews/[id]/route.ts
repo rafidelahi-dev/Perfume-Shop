@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { requireAdmin } from '@/lib/adminAuth'
+import { refreshSellerPages } from '@/lib/refreshPages'
 
 type Action = 'unflag' | 'hide' | 'unhide'
 
@@ -28,8 +29,9 @@ export async function PATCH(
   if (!update) return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
 
   const supabase = createAdminClient()
-  const { error } = await supabase.from('seller_reviews').update(update).eq('id', id)
+  const { data, error } = await supabase.from('seller_reviews').update(update).eq('id', id).select('seller_id').maybeSingle()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (data) await refreshSellerPages(supabase, data.seller_id)
   return NextResponse.json({ ok: true })
 }
 
@@ -42,7 +44,8 @@ export async function DELETE(
 
   const { id } = await params
   const supabase = createAdminClient()
-  const { error } = await supabase.from('seller_reviews').delete().eq('id', id)
+  const { data, error } = await supabase.from('seller_reviews').delete().eq('id', id).select('seller_id').maybeSingle()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (data) await refreshSellerPages(supabase, data.seller_id)
   return NextResponse.json({ ok: true })
 }

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 export type Tier = "silver" | "gold" | "platinum";
@@ -34,12 +35,14 @@ type PassRow = {
   member_since: number;
 };
 
-export async function fetchSellerPass(username: string): Promise<SellerPass | null> {
+// cache(): metadata and page share one lookup per render.
+export const fetchSellerPass = cache(async (username: string): Promise<SellerPass | null> => {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
-  const { data } = await supabase.rpc("get_seller_pass", { p_username: username });
+  const { data, error } = await supabase.rpc("get_seller_pass", { p_username: username });
+  if (error) throw new Error(`fetchSellerPass: ${error.message}`);
   const row = (data as PassRow[] | null)?.[0];
   if (!row) return null;
   return {
@@ -57,7 +60,7 @@ export async function fetchSellerPass(username: string): Promise<SellerPass | nu
     listingCount: Number(row.listing_count),
     memberSince: row.member_since,
   };
-}
+});
 
 export function tierLabel(tier: Tier | null, isEarly: boolean): string {
   if (!tier) return "New seller";

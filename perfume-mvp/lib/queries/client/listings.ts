@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabaseClient";
 import { getSessionUserId } from "@/lib/queries/auth";
+import { refreshPages } from "@/lib/queries/refresh";
 
 export async function fetchMyListings() {
   const userId = await getSessionUserId();
@@ -27,20 +28,24 @@ export async function updateListing(
   patch: Record<string, unknown>
 ): Promise<void> {
   const userId = await getSessionUserId();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("listings")
     .update(patch)
     .eq("id", id)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id, perfume_name");
   if (error) throw error;
+  refreshPages({ listings: data });
 }
 
 export async function insertListing(values: Record<string, unknown>) {
   const userId = await getSessionUserId();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("listings")
-    .insert({ user_id: userId, ...values });
+    .insert({ user_id: userId, ...values })
+    .select("id, perfume_name");
   if (error) throw error;
+  refreshPages({ listings: data });
 }
 
 export async function fetchPublicListings(filters: {
@@ -64,12 +69,14 @@ export async function fetchPublicListings(filters: {
 
 export async function deleteMyListing(id: string) {
   const userId = await getSessionUserId();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("listings")
     .delete()
     .eq("id", id)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id, perfume_name");
   if (error) throw error;
+  refreshPages({ listings: data });
 }
 
 export async function uploadListingImage(

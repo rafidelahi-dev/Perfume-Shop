@@ -15,3 +15,12 @@ describe('enhanceArticleHtml', () => {
     expect(readMinutes('<p>hi</p>' + '<img src="x">'.repeat(10))).toBe(2)
   })
 })
+
+it('opens our own links in place and keeps shop links in a new tab', () => {
+  const a = (href: string) => `<a target="_blank" rel="noopener noreferrer nofollow" href="${href}">x</a>`
+  const out = (href: string) => enhanceArticleHtml(a(href)).html
+  for (const own of ['/fragrance/x', '#faq', 'https://www.cloudperfumebd.com/blog', 'https://cloudperfumebd.com'])
+    expect(out(own)).toBe(`<a href="${own}">x</a>`)
+  for (const other of ['https://decantworldbd.com/', '//evil.com', 'https://cloudperfumebd.com.evil.com/'])
+    expect(out(other)).toBe(a(other))
+})

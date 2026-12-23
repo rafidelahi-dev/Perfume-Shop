@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { requireAdmin } from '@/lib/adminAuth'
+import { refreshSellerPages } from '@/lib/refreshPages'
 import { revalidatePath } from 'next/cache'
 
 type Action = 'flag' | 'ban' | 'unflag' | 'unban'
@@ -72,5 +73,6 @@ export async function PATCH(
     if (cascadeErr) return NextResponse.json({ error: cascadeErr.message }, { status: 500 })
   }
 
+  await refreshSellerPages(supabase, id, 'all')
   return NextResponse.json({ ok: true })
 }

@@ -2,6 +2,7 @@
 // RLS enforces ownership; these helpers only shape the calls.
 import { supabase } from "../supabaseClient";
 import { getSessionUserId } from "./auth";
+import { refreshPages } from "./refresh";
 
 async function requireUserId() {
   const userId = await getSessionUserId();
@@ -12,12 +13,14 @@ async function requireUserId() {
 // ---- Sold / available -------------------------------------------------------
 export async function setListingSold(id: string, sold: boolean) {
   const userId = await requireUserId();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("listings")
     .update({ status: sold ? "sold" : "available", sold_at: sold ? new Date().toISOString() : null })
     .eq("id", id)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id, perfume_name");
   if (error) throw error;
+  refreshPages({ listings: data });
 }
 
 // ---- Alerts ("notify me") ---------------------------------------------------

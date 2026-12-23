@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { withTimeout } from "@/lib/queries/auth";
+import { useAuthProfile } from "@/lib/hooks/useAuthProfile";
 import { useTransition, useState, useEffect } from "react";
 
 const SITE_LINKS = [
@@ -16,7 +17,8 @@ const SITE_LINKS = [
   { href: "/wanted", label: "Wanted" },
 ];
 
-export function DashboardSidebar({ email }: { email: string | null }) {
+export function DashboardSidebar() {
+  const { email } = useAuthProfile();
   const pathname = usePathname();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();

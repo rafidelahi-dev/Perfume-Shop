@@ -47,7 +47,7 @@ export default function BlogPostCard({ slug, title, excerpt, cover_image_url, pu
           {featured ? <span className="font-medium text-[#1a1a1a] group-hover:underline">Read the article →</span> : <span />}
           {published_at && (
             <span>
-              {new Date(published_at).toLocaleDateString('en-BD', { day: 'numeric', month: 'short', year: 'numeric' })}
+              {new Date(published_at).toLocaleDateString('en-BD', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' })}
             </span>
           )}
         </div>

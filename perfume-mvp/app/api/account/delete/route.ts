@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabase } from "@/lib/supabaseServer";
+import { revalidatePath } from "next/cache";
 
 export async function POST() {
   try {
@@ -28,11 +29,20 @@ export async function POST() {
       }
     );
 
+    // Read before deleting: the cached public pages must go too.
+    const { data: profile } = await admin.from("profiles").select("username, listings(id)").eq("id", user.id).maybeSingle();
+
     const { error: delErr } = await admin.auth.admin.deleteUser(user.id);
     if (delErr) {
       return new NextResponse(delErr.message, { status: 400 });
     }
 
+    revalidatePath("/perfumes");
+    revalidatePath("/partials");
+    if (profile?.username) {
+      revalidatePath(`/perfumes/${profile.username}`);
+      for (const l of profile.listings ?? []) revalidatePath(`/perfumes/${profile.username}/${l.id}`);
+    }
     return NextResponse.json({ ok: true });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "Server error";

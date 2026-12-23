@@ -46,6 +46,7 @@ export default function FeedbackSection({
   const [composing, setComposing] = useState(false);
   const composerRef = useRef<HTMLDivElement>(null);
   const resumed = useRef(false);
+  const [pending, setPending] = useState<number | null>(null);
 
   const refreshPublic = useCallback(async () => {
     try {
@@ -75,12 +76,15 @@ export default function FeedbackSection({
 
   const rate = useCallback(
     async (n: number) => {
+      setPending(n); // show the star now, save behind it
       try {
         await saveRating(perfumeId, n);
         await Promise.all([refreshMine(), refreshPublic()]);
         toast.success("Rating saved. Add a comment?");
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Could not save rating");
+      } finally {
+        setPending((p) => (p === n ? null : p)); // a newer tap keeps its own star
       }
     },
     [perfumeId, refreshMine, refreshPublic]
@@ -222,7 +226,7 @@ export default function FeedbackSection({
           <p className="mb-2 font-serif text-lg font-semibold text-[#1a1a1a]">
             {myReview ? "Your rating" : `How do you rate ${perfumeName}?`}
           </p>
-          <StarRater value={myReview?.rating ?? null} onRate={onStar} />
+          <StarRater value={pending ?? myReview?.rating ?? null} onRate={onStar} />
           {myReview && !composing && (
             <button
               type="button"

@@ -545,6 +545,24 @@ flowchart TD
 
 The dashboard is the landing page for /superadmin (Sellers is now one sidebar item). It shows visitors now/today/7 days, top pages, what people did, signups, new listings and a live event feed, all in Asia/Dhaka time. The first-party counts can differ from GA4 because ad blockers hide GA4 but not our own log. Search Console and Bing data are not pulled in yet.
 
+## 16. Keeping Prebuilt Pages Fresh
+
+```mermaid
+flowchart TD
+  A[Someone changes data] --> B{Where?}
+  B -->|Browser: listing, sale, profile, review, vote, seller rating| C[Write goes to Supabase]
+  C --> D[Browser calls POST /api/refresh with ids]
+  D --> E[Server looks up which pages show it]
+  B -->|Admin panel or account delete API| E
+  B -->|SQL or a script| F[POST /api/refresh with the cron secret and a list of paths]
+  E --> G[Cached copies dropped]
+  F --> G
+  G --> H[Next visit builds the new page, everyone after gets it instantly]
+  B -->|SQL, nobody calls refresh| I[Old copy stays until its time limit: seller pages 5 min, fragrance 10 min, blog 1 hour]
+```
+
+Public pages are built ahead of time so they open instantly. **Any new feature that writes data shown on a public page must refresh that page** (`refreshPages` in the browser, `lib/refreshPages.ts` on the server). `/api/refresh` needs a logged-in user, takes ids only, and allows 60 calls a minute each.
+
 ## Workflow Changelog
 
 | Date | What changed | Diagram(s) affected |
@@ -587,3 +605,4 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-08 | Blog redesign (featured latest post, title covers for posts without a photo, contents list, Key takeaways box, perfumes-with-prices near the top, share buttons, buy/sell next-step cards) and draft import script: drafts are saved by script and only a superadmin publishes | Section 14 (new) |
 | 2026-12-08 | Blog view counter: Views column in /superadmin/blog (one per browser session, from the day it shipped) | Section 14 |
 | 2026-12-12 | /superadmin/blog rows show Preview + Delete (was Edit + Delete); new admin-only /blog-preview/id shows any post exactly as visitors see it, with Edit and Back buttons; article page extracted into one shared component | Section 14 |
+| 2026-12-23 | Public pages prebuilt; edits refresh the affected pages straight away through /api/refresh; blog links to our own pages open in the same tab | Section 16 (new) |

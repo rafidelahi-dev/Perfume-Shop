@@ -23,8 +23,14 @@ import {
   fetchPerfumeTrend,
   type PerfumeProfile,
 } from '@/lib/queries/perfumes';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 
 export const revalidate = 600;
+
+export async function generateStaticParams() {
+  const db = createPublicSupabase();
+  return fetchAllRows<{ slug: string }>((from, to) => db.from('perfumes').select('slug').order('slug').range(from, to));
+}
 
 const SITE_URL = 'https://www.cloudperfumebd.com';
 const MIN_REVIEWS_FOR_SCHEMA = 3;
@@ -83,7 +89,7 @@ async function fetchRelatedPosts(perfume: PerfumeProfile): Promise<RelatedPost[]
   const supabase = createPublicSupabase();
   const terms = [perfume.name.toLowerCase(), perfume.brand.toLowerCase()];
 
-  const { data: posts } = await supabase
+  const { data: posts, error } = await supabase
     .from('blog_posts')
     .select(`
       id, slug, title, excerpt, cover_image_url, published_at,
@@ -93,7 +99,7 @@ async function fetchRelatedPosts(perfume: PerfumeProfile): Promise<RelatedPost[]
     .eq('status', 'published')
     .limit(20);
 
-  if (!posts) return [];
+  if (error) throw new Error(`fetchRelatedPosts: ${error.message}`);
 
   return (posts as unknown as RelatedPost[]).filter((p) => {
     const catSlugs = p.blog_post_categories?.map((c) => c.blog_categories?.slug ?? '').filter(Boolean) ?? [];
@@ -115,10 +121,7 @@ async function fetchListings(perfume: PerfumeProfile): Promise<FragranceListing[
     .order('price', { ascending: true })
     .limit(20);
 
-  if (error) {
-    console.error('[FragrancePage] fetchListings failed:', error.message);
-    return [];
-  }
+  if (error) throw new Error(`fetchListings: ${error.message}`);
   return ((data ?? []) as unknown as FragranceListing[]).sort(
     (a, b) => effectivePrice(a) - effectivePrice(b)
   );
