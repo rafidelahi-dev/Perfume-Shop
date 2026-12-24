@@ -5,6 +5,42 @@ export function publicDescription(text: string | null): string {
   return (text ?? "").replace(/\s*Profile pending admin review\.?/i, "").trim();
 }
 
+const list = (items: string[]) =>
+  items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items.join("");
+
+export function fullName(p: { name: string; brand: string }): string {
+  return p.name.startsWith(p.brand) ? p.name : `${p.brand} ${p.name}`;
+}
+
+/** Search-result description. Mentions prices only when a priced listing is live. */
+export function metaDescription(
+  p: {
+    name: string;
+    brand: string;
+    meta_description: string | null;
+    accords: string[];
+    top_notes: string[];
+    heart_notes: string[];
+    base_notes: string[];
+  },
+  hasPrice: boolean
+): string {
+  // Hand-written descriptions end with a price promise; keep only the scent part before it.
+  const written = p.meta_description?.match(/^(.+?)\s*Compare prices(?:, reviews)? and sellers in Bangladesh\.$/)?.[1];
+  if (written) {
+    return `${written} ${hasPrice ? "See seller prices in Bangladesh." : "See notes or request it in Bangladesh."}`;
+  }
+  // Seeded templates all promise prices or sellers. Anything else is an admin's own text.
+  if (p.meta_description && !/prices from (verified )?sellers|decant prices|decant and bottle prices/i.test(p.meta_description)) {
+    return p.meta_description;
+  }
+  const accords = list(p.accords.slice(0, 3));
+  const notes = list([...new Set([...p.top_notes, ...p.heart_notes, ...p.base_notes])].slice(0, 3));
+  const scent = [accords && `${accords} scent`, notes && `${accords ? "with " : "notes of "}${notes}`].filter(Boolean).join(" ");
+  const tail = hasPrice ? "See seller prices in BDT and full notes." : "See full notes or request it from sellers.";
+  return `${fullName(p)} in Bangladesh${scent ? `: ${scent}` : ""}. ${tail}`;
+}
+
 /** Answers "Can I buy a decant of X?" from the listings that are live right now. */
 export function decantAnswer(name: string, types: (string | null)[]): string {
   if (types.length === 0) {

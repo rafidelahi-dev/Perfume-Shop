@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { jsonLd } from "@/lib/jsonLd";
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -24,7 +25,7 @@ import {
   type PerfumeProfile,
 } from '@/lib/queries/perfumes';
 import { fetchAllRows } from '@/lib/fetchAllRows';
-import { decantAnswer, publicDescription } from '@/lib/fragranceCopy';
+import { decantAnswer, fullName, metaDescription, publicDescription } from '@/lib/fragranceCopy';
 import { listingFilter } from '@/lib/listingMatch';
 
 export const revalidate = 600;
@@ -44,12 +45,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const perfume = await fetchPerfumeBySlug(slug);
   if (!perfume) return { title: 'Not Found' };
 
-  const title = perfume.name.startsWith(perfume.brand)
-    ? `${perfume.name} in Bangladesh`
-    : `${perfume.brand} ${perfume.name} in Bangladesh`;
-  const description =
-    perfume.meta_description ??
-    `${perfume.name} in Bangladesh — compare decant prices from verified sellers.`;
+  const title = `${fullName(perfume)} in Bangladesh`;
+  const description = metaDescription(perfume, hasPrice(await fetchListings(perfume)));
 
   return {
     title,
@@ -75,6 +72,8 @@ function effectivePrice(listing: FragranceListing): number {
   }
   return Number(listing.price ?? NaN);
 }
+
+const hasPrice = (listings: FragranceListing[]) => listings.some((l) => Number.isFinite(effectivePrice(l)));
 
 type RelatedPost = {
   id: string
@@ -111,7 +110,8 @@ async function fetchRelatedPosts(perfume: PerfumeProfile): Promise<RelatedPost[]
   }).slice(0, 2);
 }
 
-async function fetchListings(perfume: PerfumeProfile): Promise<FragranceListing[]> {
+// cache(): generateMetadata and the page share one lookup per render.
+const fetchListings = cache(async (perfume: PerfumeProfile): Promise<FragranceListing[]> => {
   const supabase = createPublicSupabase();
   const { data, error } = await supabase
     .from('listings')
@@ -126,7 +126,7 @@ async function fetchListings(perfume: PerfumeProfile): Promise<FragranceListing[
   return ((data ?? []) as unknown as FragranceListing[]).sort(
     (a, b) => effectivePrice(a) - effectivePrice(b)
   );
-}
+});
 
 const FRESH_ACCORDS = ['citrus', 'aquatic', 'fresh', 'green', 'marine', 'aromatic'];
 const HEAVY_ACCORDS = ['oud', 'amber', 'vanilla', 'gourmand', 'sweet', 'smoky', 'tobacco', 'leather', 'balsamic', 'warm spicy'];
@@ -168,7 +168,7 @@ export default async function FragrancePage({ params }: Props) {
     '@type': 'Product',
     name: perfume.name,
     brand: { '@type': 'Brand', name: perfume.brand },
-    description: perfume.meta_description ?? undefined,
+    description: metaDescription(perfume, lowPrice !== null),
     ...(perfume.images && perfume.images.length > 0 && { image: perfume.images }),
     ...(listings.length > 0 && {
       offers: {
