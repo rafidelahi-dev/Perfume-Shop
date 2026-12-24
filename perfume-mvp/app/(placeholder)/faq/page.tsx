@@ -8,7 +8,7 @@ import { jsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "FAQ — Buying, Selling and Decants in Bangladesh | Cloud PerfumeBD",
+  title: "FAQ — Buying, Selling and Decants in Bangladesh",
   description:
     "Answers to common questions about buying and selling perfumes, decants and partials on Cloud PerfumeBD: how it works, safety, pricing and your account.",
   alternates: { canonical: `${SITE_URL}/faq` },

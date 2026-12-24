@@ -24,6 +24,8 @@ import {
   type PerfumeProfile,
 } from '@/lib/queries/perfumes';
 import { fetchAllRows } from '@/lib/fetchAllRows';
+import { decantAnswer, publicDescription } from '@/lib/fragranceCopy';
+import { listingFilter } from '@/lib/listingMatch';
 
 export const revalidate = 600;
 
@@ -111,13 +113,12 @@ async function fetchRelatedPosts(perfume: PerfumeProfile): Promise<RelatedPost[]
 
 async function fetchListings(perfume: PerfumeProfile): Promise<FragranceListing[]> {
   const supabase = createPublicSupabase();
-  const terms = perfume.search_terms.length > 0 ? perfume.search_terms : [perfume.name];
-  const filter = terms.map((t) => `perfume_name.ilike.%${t}%`).join(',');
   const { data, error } = await supabase
     .from('listings')
     .select('id, perfume_name, price, min_price, type, profiles!inner(display_name, username)')
-    .or(filter)
+    .or(listingFilter(perfume))
     .eq('is_hidden', false)
+    .neq('status', 'sold')
     .order('price', { ascending: true })
     .limit(20);
 
@@ -160,6 +161,7 @@ export default async function FragrancePage({ params }: Props) {
   const lowPrice = prices.length > 0 ? Math.min(...prices) : null;
   const highPrice = prices.length > 0 ? Math.max(...prices) : null;
   const glance = buildGlance(aggregate, lowPrice, trend);
+  const description = publicDescription(perfume.house_description);
 
   const productSchema = {
     '@context': 'https://schema.org',
@@ -210,8 +212,8 @@ export default async function FragrancePage({ params }: Props) {
           '@type': 'Answer',
           text:
             listings.length > 0
-              ? `Yes, ${perfume.name} by ${perfume.brand} is currently available from ${listings.length} verified seller${listings.length > 1 ? 's' : ''} on Cloud PerfumeBD.`
-              : `${perfume.name} by ${perfume.brand} has no active listings right now, but you can check back as sellers list new stock.`,
+              ? `Yes, ${perfume.name} by ${perfume.brand} is currently available in ${listings.length} listing${listings.length > 1 ? 's' : ''} on Cloud PerfumeBD.`
+              : `No live listing on Cloud PerfumeBD is matched to ${perfume.name} by ${perfume.brand} right now, but you can check back as sellers list new stock.`,
         },
       },
       {
@@ -219,7 +221,7 @@ export default async function FragrancePage({ params }: Props) {
         name: `Can I buy a decant of ${perfume.name}?`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Yes, sellers on Cloud PerfumeBD offer ${perfume.name} as full bottles, partials, and decants in smaller sizes, so you can try it before committing to a full bottle.`,
+          text: decantAnswer(perfume.name, listings.map((l) => l.type)),
         },
       },
       ...(lowPrice !== null
@@ -267,10 +269,10 @@ export default async function FragrancePage({ params }: Props) {
             {perfume.name} Decants in Bangladesh
           </h1>
           <p className="text-gray-500 text-sm">
-            Find the cheapest {perfume.name} decants from verified sellers across Bangladesh.
+            Notes, reviews and seller listings for {perfume.name} in Bangladesh.
           </p>
-          {perfume.house_description && (
-            <p className="text-gray-600 text-sm mt-3 max-w-2xl">{perfume.house_description}</p>
+          {description && (
+            <p className="text-gray-600 text-sm mt-3 max-w-2xl">{description}</p>
           )}
         </div>
 
@@ -300,10 +302,9 @@ export default async function FragrancePage({ params }: Props) {
           </h2>
           <div className="space-y-2 text-sm text-gray-600">
             <p>
-              {perfume.brand} {perfume.name} is sold in Bangladesh as a decant (5ml, 10ml, 30ml) or a full bottle
               {listings.length > 0
-                ? `. ${listings.length} verified seller${listings.length > 1 ? 's' : ''} listed it here, with prices in BDT (৳).`
-                : '. No seller has listed it here yet. Use the request button below to tell sellers you want it, and we will show prices in BDT (৳) as soon as one lists it.'}
+                ? `${perfume.name} has ${listings.length} listing${listings.length > 1 ? 's' : ''} here right now, with prices in BDT (৳).`
+                : 'No live listing is matched to this page right now. Use the request button below to tell sellers you want it, and we will show prices in BDT (৳) as soon as one lists it.'}
             </p>
             {climateNote(perfume.accords) && <p>{climateNote(perfume.accords)}</p>}
             <p>

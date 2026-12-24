@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { createClient } from "@supabase/supabase-js";
 import PerfumesPage from "./components/PerfumePage";
 import type { Metadata } from "next";
@@ -9,7 +8,7 @@ export const revalidate = 120;
 export const metadata: Metadata = {
   title: "Browse Perfumes — Buy & Sell Fragrances in Bangladesh",
   description:
-    "Explore hundreds of genuine perfume listings from sellers across Bangladesh. Find full bottles, partials, and decants at community-driven prices.",
+    "Explore perfume listings from sellers across Bangladesh. Find full bottles, partials, and decants at community-driven prices.",
   alternates: { canonical: "https://www.cloudperfumebd.com/perfumes" },
 };
 
@@ -66,19 +65,5 @@ async function fetchInitialListings(): Promise<PerfumeListing[]> {
 export default async function Page() {
   const initialListings = await fetchInitialListings();
 
-  return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-[110rem] px-4 pt-32 pb-10">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-80 rounded-2xl skeleton-shimmer" />
-            ))}
-          </div>
-        </div>
-      }
-    >
-      <PerfumesPage initialListings={initialListings} />
-    </Suspense>
-  );
+  return <PerfumesPage initialListings={initialListings} />;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabaseClient";
 import Header from "@/components/Header";
@@ -60,6 +60,27 @@ async function fetchPerfumes(): Promise<PerfumeListing[]> {
   }));
 }
 
+/** Its own component so only this waits for the browser; the listings stay in the served HTML. */
+function UrlFilters() {
+  const params = useSearchParams();
+  const setFilters = useUiStore((s) => s.setFilters);
+
+  useEffect(() => {
+    const qParam = params.get("q") ?? "";
+    const brandParam = params.get("brand") ?? "";
+
+    // If there are no params in the URL, don't touch the current filters.
+    if (!qParam && !brandParam) return;
+
+    setFilters({
+      q: qParam,
+      brand: brandParam,
+    });
+  }, [params, setFilters]);
+
+  return null;
+}
+
 export default function PerfumesPage({ initialListings }: { initialListings?: PerfumeListing[] }) {
   const { data: listings = [], isLoading, error } = useQuery({
     queryKey: ["perfumes"],
@@ -72,7 +93,6 @@ export default function PerfumesPage({ initialListings }: { initialListings?: Pe
   const filters = useUiStore((s) => s.filters);
   const setFilters = useUiStore((s) => s.setFilters);
   const reset = useUiStore((s) => s.resetFilters);
-  const params = useSearchParams();
   const [newOnly, setNewOnly] = useState(false);
   const [sort, setSort] = useState<"newest" | "price_asc" | "ppm_asc">("newest");
 
@@ -146,21 +166,6 @@ export default function PerfumesPage({ initialListings }: { initialListings?: Pe
     })),
   ];
 
-  useEffect(() => {
-    const qParam = params.get("q") ?? "";
-    const brandParam = params.get("brand") ?? "";
-
-    // If there are no params in the URL, don't touch the current filters.
-    if (!qParam && !brandParam) return;
-
-    setFilters({
-      q: qParam,
-      brand: brandParam,
-    });
-  }, [params, setFilters]);
-
-
-  
   const hasActiveFilters =
     Boolean(filters.brand) ||
     filters.priceMin !== null ||
@@ -170,6 +175,9 @@ export default function PerfumesPage({ initialListings }: { initialListings?: Pe
 
   return (
     <div className="min-h-screen">
+      <Suspense fallback={null}>
+        <UrlFilters />
+      </Suspense>
       <Header />
 
       {/* Hero */}

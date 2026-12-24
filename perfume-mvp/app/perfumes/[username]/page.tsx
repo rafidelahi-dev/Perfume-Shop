@@ -31,13 +31,13 @@ export async function generateMetadata({
   const pass = await fetchSellerPass(username);
 
   if (!pass) {
-    return { title: "Seller Not Found | CloudPerfumeBD" };
+    return { title: "Seller Not Found" };
   }
 
   const displayName = pass.displayName;
   // Without this the layout's homepage canonical wins and link previews show just the domain.
   const url = `https://www.cloudperfumebd.com/perfumes/${username}`;
-  const title = `${displayName}'s Perfumes | CloudPerfumeBD`;
+  const title = `${displayName}'s Perfumes (@${username})`;
   const standing = [
     pass.tier ? tierLabel(pass.tier, pass.isEarly) : null,
     pass.ratingAvg != null && pass.ratingCount > 0
@@ -45,8 +45,8 @@ export async function generateMetadata({
       : null,
   ].filter(Boolean).join(", ");
   const base = pass.bio
-    ? `${pass.bio} — Browse ${displayName}'s perfume listings on CloudPerfumeBD.`
-    : `Browse ${displayName}'s perfume listings on CloudPerfumeBD.`;
+    ? `${pass.bio} — Browse ${displayName}'s (@${username}) perfume listings on Cloud PerfumeBD.`
+    : `Browse ${displayName}'s (@${username}) perfume listings on Cloud PerfumeBD.`;
   const description = standing ? `${standing}. ${base}` : base;
 
   return {

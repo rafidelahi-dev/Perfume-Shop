@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import CardImage from "./CardImage";
 import DecantOptions from "./DecantOptions";
@@ -69,6 +70,9 @@ export default function PerfumeGrid({
   isLoading,
   error,
 }: PerfumeGridProps) {
+  // The served page can be older than the visitor's clock, so time labels wait for the browser.
+  const inBrowser = useSyncExternalStore(() => () => {}, () => true, () => false);
+
   if (error)
   { 
     const message = error instanceof Error ? error.message : "Failed to load perfumes";
@@ -108,9 +112,9 @@ export default function PerfumeGrid({
         const priceToShow = effectivePrice(p);
         const badge = typeBadge(p);
         const sold = p.status === "sold";
-        const isNew = !sold && isPostedWithin(p.created_at, 24);
+        const isNew = inBrowser && !sold && isPostedWithin(p.created_at, 24);
         const ppm = pricePerMl(p);
-        const posted = timeAgo(p.created_at);
+        const posted = inBrowser ? timeAgo(p.created_at) : null;
 
         return (
           <li key={p.id}>
