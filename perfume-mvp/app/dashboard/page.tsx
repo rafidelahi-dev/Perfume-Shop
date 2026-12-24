@@ -337,7 +337,7 @@ export default function DashboardOverview() {
             )}
             {soldCount > 0 && (
               <p className="mt-4 rounded-xl bg-[#f6f4ee] px-3 py-2 text-xs text-[#555]">
-                {soldCount} {soldCount === 1 ? "post" : "posts"} marked sold. Sold posts stay visible on the feed but don&apos;t count as live.
+                {soldCount} {soldCount === 1 ? "post" : "posts"} marked sold. Sold posts stay visible on the feed but don’t count as live.
               </p>
             )}
             {hidden.length > 0 && (

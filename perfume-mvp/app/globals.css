@@ -255,6 +255,12 @@ a:focus-visible {
   }
 }
 
+/* Opens downwards to the height of its content (components/perfume/ShopRail.tsx). */
+.unfold { display: grid; grid-template-rows: 1fr; animation: unfold 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.unfold > * { min-height: 0; }
+@keyframes unfold { from { grid-template-rows: 0fr; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .unfold { animation: none; } }
+
 /* Digital shelf (components/shelf/Shelf.tsx): one background tile per row = lit wall, then the wooden front with the names. */
 .shelf {
   --cols: 3; --wall: 9.5rem; --front: 3.75rem;

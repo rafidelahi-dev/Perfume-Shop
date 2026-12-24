@@ -13,7 +13,8 @@ export function tidyOffers(rows: ShopOffer[]): ShopOffer[] {
   });
 }
 
-export type ShopGroup = { shop: string; offers: (ShopOffer & { lowest: boolean })[] };
+/** `from` is the offer a shop card shows: its cheapest one in stock, or its cheapest if nothing is. */
+export type ShopGroup = { shop: string; offers: (ShopOffer & { lowest: boolean })[]; from: ShopOffer };
 
 /**
  * One entry per shop holding all its sizes. Shops with stock come first, then the lowest starting price.
@@ -25,13 +26,13 @@ export function groupByShop(offers: ShopOffer[]): ShopGroup[] {
   const groups = new Map<string, ShopGroup>();
   for (const o of tidyOffers(offers)) {
     const prices = (o.in_stock && o.size_ml && bySize.get(o.size_ml)) || [];
-    const g = groups.get(o.shop) ?? { shop: o.shop, offers: [] };
+    const g = groups.get(o.shop) ?? { shop: o.shop, offers: [], from: o };
     g.offers.push({ ...o, lowest: prices.length > 1 && o.price === Math.min(...prices) });
+    if (o.in_stock === g.from.in_stock && o.price < g.from.price) g.from = o;
     groups.set(o.shop, g);
   }
-  const start = (g: ShopGroup) => Math.min(...g.offers.filter((o) => o.in_stock === g.offers[0].in_stock).map((o) => o.price));
   return [...groups.values()].sort((a, b) =>
-    Number(b.offers[0].in_stock) - Number(a.offers[0].in_stock) || start(a) - start(b));
+    Number(b.from.in_stock) - Number(a.from.in_stock) || a.from.price - b.from.price);
 }
 
 export async function fetchShopOffers(perfumeId: string): Promise<ShopOffer[]> {

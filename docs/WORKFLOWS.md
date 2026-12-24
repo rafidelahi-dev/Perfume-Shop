@@ -615,11 +615,14 @@ flowchart TD
   Y --> P
   P --> S0[Notes, seasons and who it suits come first]
   S0 --> S1[On Cloud PerfumeBD: sliding cards, 2 per phone screen]
-  S1 --> S3[More about the perfume, votes and reviews]
-  S3 --> S2[In other shops: one card per shop with all its sizes, 3 per phone screen, with date checked]
+  S1 --> S3[About: short description, with a button down to the other shops]
+  S3 --> S4[Votes and reviews]
+  S4 --> S2[In other shops: one short card per shop, 3 per phone screen, with date checked]
+  S2 -->|Tap card| S5[Shop website]
+  S2 -->|Tap sizes| S6[Panel under the row: every size, price and stock]
 ```
 
-Shops are listed in `lib/shops.ts`. A shop appears once, lowest starting price first; every size says in stock or out of stock, and gold marks the lowest price for a size that two or more shops have in stock. Each card shows the picture the shop itself uses. Prices are compared only within the same bottle size. An uncertain match is never shown until an admin approves it. An admin can also open any perfume by its link and reject a wrong match that is already showing.
+Shops are listed in `lib/shops.ts`. A shop appears once, lowest starting price first; the card shows its cheapest price in stock, and the panel says in stock or out of stock for every size and marks the lowest price for a size that two or more shops have in stock. Each card shows the picture the shop itself uses. Prices are compared only within the same bottle size. An uncertain match is never shown until an admin approves it. An admin can also open any perfume by its link and reject a wrong match that is already showing.
 
 Every change in a shop's price or stock is kept in `shop_price_history` (database trigger on `shop_offers`, started 2026-12-24). Nothing shows it yet; it is there for a price graph. Price-drop alerts (section 21) keep their own starting prices.
 

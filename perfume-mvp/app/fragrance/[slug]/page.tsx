@@ -140,6 +140,7 @@ export default async function FragrancePage({ params }: Props) {
   const highPrice = prices.length > 0 ? Math.max(...prices) : null;
   const glance = buildGlance(aggregate, lowPrice, trend);
   const description = publicDescription(perfume.house_description);
+  const shopCount = new Set(offers.map((o) => o.shop)).size;
   const descriptionBn = banglaDescription(perfume, noteInfo) || description;
   const climate = climateNote(perfume.accords);
 
@@ -254,9 +255,6 @@ export default async function FragrancePage({ params }: Props) {
               bn={`বাংলাদেশে ${perfume.name}: নোট, রিভিউ আর সেলারদের লিস্টিং।`}
             />
           </p>
-          {description && (
-            <p className="text-gray-600 text-sm mt-3 max-w-2xl"><L en={description} bn={descriptionBn} /></p>
-          )}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <LangToggle />
             <AddToShelf slug={perfume.slug} />
@@ -284,33 +282,23 @@ export default async function FragrancePage({ params }: Props) {
 
         <OurListings listings={listings} perfumeId={perfume.id} name={perfume.name} />
 
-        <section className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
-          <h2 className="mb-3 text-lg font-serif font-semibold text-[#1a1a1a]">
-            <L en={`${perfume.name} in Bangladesh`} bn={`বাংলাদেশে ${perfume.name}`} />
-          </h2>
-          <div className="space-y-2 text-sm text-gray-600">
-            <p>
-              {listings.length > 0 ? (
-                <L
-                  en={`${perfume.name} has ${listings.length} listing${listings.length > 1 ? 's' : ''} here right now, with prices in BDT (৳).`}
-                  bn={`এখন এখানে ${perfume.name}-এর ${listings.length.toLocaleString('bn-BD')}টি লিস্টিং আছে, দাম টাকায় (৳)।`}
-                />
-              ) : (
-                <L
-                  en="No live listing is matched to this page right now. Press Notify Me above and we will message you as soon as a seller lists it."
-                  bn="এই পারফিউমের কোনো লিস্টিং এখন নেই। ওপরের “আমাকে জানান” বাটনে চাপুন, কেউ লিস্ট করলেই আপনাকে জানাবো।"
-                />
-              )}
-            </p>
-            {climate && <p><L {...climate} /></p>}
-            <p>
-              <L
-                en="Buy from a seller with a profile and reviews, and ask for the batch code to check authenticity before you pay."
-                bn="প্রোফাইল আর রিভিউ আছে এমন সেলারের কাছ থেকে কিনুন, আর টাকা দেওয়ার আগে ব্যাচ কোড চেয়ে আসল কি না মিলিয়ে নিন।"
-              />
-            </p>
-          </div>
-        </section>
+        {(description || climate || shopCount > 0) && (
+          <section className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
+            <h2 className="mb-3 text-lg font-serif font-semibold text-[#1a1a1a]">
+              <L en={`About ${perfume.name}`} bn={`${perfume.name} সম্পর্কে`} />
+            </h2>
+            <div className="space-y-2 text-sm leading-relaxed text-gray-600">
+              {description && <p><L en={description} bn={descriptionBn} /></p>}
+              {climate && <p><L {...climate} /></p>}
+            </div>
+            {shopCount > 0 && (
+              <a href="#shops" className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#d4af37] px-5 text-sm font-medium text-[#7a5c0c] transition hover:bg-[#fbf3dc]">
+                <L en={`See ${shopCount} other shop${shopCount > 1 ? 's' : ''} selling this`} bn={`আরও ${shopCount.toLocaleString('bn-BD')}টি দোকানে দেখুন`} />
+                <span aria-hidden>↓</span>
+              </a>
+            )}
+          </section>
+        )}
 
         <div className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
           <FeedbackSection

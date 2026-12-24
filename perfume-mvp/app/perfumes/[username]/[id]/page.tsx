@@ -420,7 +420,7 @@ export default async function ListingDetailPage({ params }: Props) {
               <p className="mt-2 text-sm leading-relaxed text-gray-700">
                 {notes.length > 0 ? `Notes: ${notes.slice(0, 8).join(", ")}. ` : ""}
                 <Link href={`/fragrance/${catalogPerfume.slug}`} className="font-medium text-[#8a6512] hover:underline">
-                  Compare all {catalogPerfume.name} sellers and prices in Bangladesh &rarr;
+                  Compare all {catalogPerfume.name} sellers and prices in Bangladesh →
                 </Link>
               </p>
             );
