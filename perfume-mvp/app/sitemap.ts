@@ -4,6 +4,9 @@ import { fetchAllRows } from "@/lib/fetchAllRows";
 
 const SITE_URL = "https://www.cloudperfumebd.com";
 
+// Without this the sitemap is frozen at build time and misses perfumes added since the last deploy.
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createPublicSupabase();
 

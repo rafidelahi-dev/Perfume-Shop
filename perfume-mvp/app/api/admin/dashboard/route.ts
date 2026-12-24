@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { requireAdmin } from '@/lib/adminAuth'
+import { fetchAllRows } from '@/lib/fetchAllRows'
 import { gaSnapshot } from '@/lib/ga'
 
 export const dynamic = 'force-dynamic'
@@ -56,7 +57,7 @@ export async function GET() {
     count('blog_posts', undefined, (q) => q.eq('status', 'pending_review')),
     db.from('blog_posts').select('title, slug, view_count').eq('status', 'published').order('view_count', { ascending: false }).limit(5).then((r) => r.data ?? []),
     count('perfumes'), count('perfumes', undefined, (q) => q.eq('is_verified', false)),
-    db.from('perfumes').select('top_notes, heart_notes, base_notes').range(0, 4999).then((r) => r.data ?? []),
+    fetchAllRows((from, to) => db.from('perfumes').select('top_notes, heart_notes, base_notes').order('id').range(from, to)).catch(() => []),
     db.from('site_events').select('event, path, session_id, created_at, meta, ip_hash, country, referrer, is_bot').gte('created_at', week).order('created_at', { ascending: false }).limit(20000).then((r) => (r.data ?? []) as Ev[]),
     gaPromise,
   ])

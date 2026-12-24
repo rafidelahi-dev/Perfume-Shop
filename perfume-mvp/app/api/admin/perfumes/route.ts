@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { requireAdmin } from '@/lib/adminAuth'
+import { fetchAllRows } from '@/lib/fetchAllRows'
 
 const SELECT_FIELDS =
   'id, slug, name, brand, meta_title, meta_description, search_terms, top_notes, heart_notes, base_notes, accords, gender_lean, house_description, is_verified, authenticity_batch_code, authenticity_packaging_notes, authenticity_other_notes, images'
@@ -19,15 +20,21 @@ export async function GET() {
   if (response) return response
 
   const supabase = createAdminClient()
-  const { data, error } = await supabase
-    .from('perfumes')
-    .select(SELECT_FIELDS)
-    .order('is_verified', { ascending: true })
-    .order('brand', { ascending: true })
-    .order('name', { ascending: true })
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data ?? [])
+  try {
+    const rows = await fetchAllRows((from, to) =>
+      supabase
+        .from('perfumes')
+        .select(SELECT_FIELDS)
+        .order('is_verified', { ascending: true })
+        .order('brand', { ascending: true })
+        .order('name', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to)
+    )
+    return NextResponse.json(rows)
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 500 })
+  }
 }
 
 export async function POST(req: NextRequest) {
