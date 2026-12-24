@@ -277,7 +277,7 @@ export default async function FragrancePage({ params }: Props) {
             {perfume.brand}
           </p>
           <h1 className="text-3xl font-serif font-bold text-[#1a1a1a] mb-2">
-            {perfume.name} Decants in Bangladesh
+            {perfume.name}
           </h1>
           <p className="text-gray-500 text-sm">
             <L

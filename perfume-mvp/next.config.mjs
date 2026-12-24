@@ -43,6 +43,12 @@ const nextConfig = {
         destination: "https://www.cloudperfumebd.com/:path*",
         permanent: true,
       },
+      // Same perfume listed twice; the duplicate row is hidden.
+      {
+        source: "/fragrance/maison-alhambra-the-tuxedo",
+        destination: "/fragrance/maison-alhambra-the-tux",
+        permanent: true,
+      },
     ];
   },
   experimental: {
