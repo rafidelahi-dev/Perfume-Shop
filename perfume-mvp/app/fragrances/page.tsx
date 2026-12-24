@@ -1,16 +1,17 @@
 import type { Metadata } from 'next'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
-import DirectoryList, { type DirectoryEntry } from './DirectoryList'
+import Finder from './Finder'
+import { type DirectoryEntry } from './DirectoryList'
 import { createPublicSupabase } from '@/lib/queries/perfumes'
 import { fetchAllRows } from '@/lib/fetchAllRows'
 
 export const revalidate = 600
 
 export const metadata: Metadata = {
-  title: 'Fragrance Directory — Prices & Decants in Bangladesh',
+  title: 'Perfume Finder: Notes, Budget & Season in Bangladesh',
   description:
-    'Browse every fragrance tracked on Cloud PerfumeBD. Compare decant and bottle prices from sellers across Bangladesh, brand by brand.',
+    'Find a perfume by its notes, your budget, the season and what is in stock in Bangladesh. Get cheaper alternatives and compare them side by side.',
   alternates: { canonical: 'https://www.cloudperfumebd.com/fragrances' },
 }
 
@@ -45,18 +46,18 @@ export default async function FragranceDirectoryPage() {
         <div className="mx-auto max-w-7xl">
           <div className="mb-12">
             <p className="text-xs uppercase tracking-widest text-[#d4af37] font-semibold mb-2">
-              Directory
+              Finder
             </p>
             <h1 className="text-4xl font-serif font-bold text-[#1a1a1a] mb-3">
-              Fragrance Directory
+              Find your perfume
             </h1>
             <p className="text-gray-500 max-w-2xl">
-              {entries.length} fragrances tracked across {brandCount} brands.
-              Each page shows live listings and the cheapest decants available in Bangladesh.
+              Pick notes you like, a budget and a season, or name a perfume you love and find a cheaper one like it.
+              {' '}{entries.length} fragrances from {brandCount} brands.
             </p>
           </div>
 
-          <DirectoryList entries={entries} />
+          <Finder entries={entries} />
         </div>
       </main>
       <Footer />

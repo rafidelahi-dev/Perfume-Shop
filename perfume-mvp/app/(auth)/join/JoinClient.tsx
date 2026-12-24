@@ -44,7 +44,7 @@ export default function JoinClient({
     setError(null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${location.origin}${nextPath}` },
+      options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` },
     });
     if (error) {
       setError(error.message);

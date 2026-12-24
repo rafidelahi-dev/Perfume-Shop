@@ -565,6 +565,96 @@ flowchart TD
 
 Public pages are built ahead of time so they open instantly. **Any new feature that writes data shown on a public page must refresh that page** (`refreshPages` in the browser, `lib/refreshPages.ts` on the server). `/api/refresh` needs a logged-in user, takes ids only, and allows 60 calls a minute each.
 
+## 17. Notify Me (automatic, with a manual option)
+
+```mermaid
+flowchart TD
+  A[Visitor presses Notify Me on a perfume page] --> B{Logged in?}
+  B -->|No| C{Has an account, or wants one?}
+  C -->|Log in or sign up| C1[Back to the same page, request finishes by itself] --> D
+  C -->|Leaves an email| C2[Guest: email only, never a phone number] --> D
+  B -->|Yes| D[(demand_requests: user or guest email + catalogue perfume)]
+  S[Seller posts or edits a listing] --> L[(listings)]
+  J[Database job, every 5 minutes] --> K{Someone waiting AND a listing changed?}
+  K -->|No| Z[Nothing runs, except one retry pass each hour]
+  K -->|Yes| N[POST /api/notify with the cron secret]
+  D --> N
+  L --> N
+  N --> M{Live listing is this exact perfume? Brand + name match}
+  M -->|No| W[Keep waiting]
+  M -->|Yes, guest| EM
+  M -->|Yes, account| V{Verified phone?}
+  V -->|Yes| SMS[SMS]
+  V -->|No, or SMS refused| E{Confirmed email?}
+  E -->|Yes| EM[Email]
+  E -->|No| R[Error saved, tried up to 5 times]
+  SMS --> X[Marked as told, never sent twice]
+  EM --> X
+  P[Superadmin: /superadmin/requests] -->|Tell buyer now| V
+  P -->|Mark as done| X
+```
+
+The buyer hears about a matching listing within about 5 minutes, without an admin in the middle. `listings.perfume_id` is not a catalogue id, so matching always goes by brand and name (`lib/notifyMatch.ts`). Guests are limited to 20 requests an hour per visitor and 10 a day per email address, and get one email per request; they are never texted because each SMS costs money. The same choice appears on an empty search in /perfumes (`perfume_alerts`). `/api/notify?dry=1` shows what would be sent without sending.
+
+> **AI-tool quote.** "A buyer asks to be told about a perfume. When a seller lists that exact perfume, text the verified phone, or email if there is no phone. Send once, retry failures, and let an admin send by hand."
+
+## 18. Shop Price Comparison
+
+```mermaid
+flowchart TD
+  J[Nightly job, one shop at a time from 02:00 Dhaka] --> A[POST /api/shop-prices?shop=...]
+  A --> F[Read the shop's public product feed]
+  F --> M{Which catalogue perfume is it?}
+  M -->|No match| O[Ignored]
+  M -->|Unsure, or price far too low for the size| R[Saved as review, hidden from visitors]
+  M -->|Sure| K[Saved as auto, shown]
+  R --> Q[/superadmin/shop-prices/]
+  Q -->|Right| Y[Approved, shown]
+  Q -->|Wrong| H[Rejected, stays hidden on later runs]
+  K --> P[Perfume page]
+  Y --> P
+  P --> S1[1. On Cloud PerfumeBD: our sellers first]
+  P --> S2[2. In other shops: by bottle size, with date checked]
+```
+
+Shops are listed in `lib/shops.ts`. Prices are compared only within the same bottle size. An uncertain match is never shown until an admin approves it. An admin can also open any perfume by its link and reject a wrong match that is already showing.
+
+Every change in a shop's price or stock is kept in `shop_price_history` (database trigger on `shop_offers`, started 2026-12-24). Nothing shows it yet; it is there for a price graph and price-drop alerts.
+
+> **AI-tool quote.** "Every night read each shop's public product feed, match products to our catalogue, and show prices by bottle size under our own sellers. Anything unsure waits for an admin."
+
+## 19. Perfume Finder and Compare
+
+```mermaid
+flowchart LR
+  A[/fragrances/] --> B[Notes wanted / not wanted, season, gender, size, budget, in stock]
+  A --> C[Smells like X] --> D[Only cheaper ones: lower price per ml in a similar size]
+  B --> E[Ranked results]
+  D --> E
+  E -->|Tick up to 4| F[/compare?p=a,b,c/]
+  E --> G[Perfume page]
+```
+
+The filters live in the address bar, so a search can be shared. The data is one cached file (`/api/finder`, rebuilt every 10 minutes) and filtering happens in the browser. "Alike" compares published notes, not smell.
+
+> **AI-tool quote.** "Visitor picks notes, season and budget, or names a perfume and asks for cheaper ones like it, then compares up to four side by side."
+
+## 20. Seller Market Prices
+
+```mermaid
+flowchart TD
+  S[Seller opens /dashboard/market] --> A[Check a price: pick any perfume]
+  A --> B[Lowest, middle and highest price per size, and how many sellers]
+  S --> C[My listings: my price vs the market, views, contact clicks]
+  S --> D[What buyers want but nobody lists here: requests + page viewers, 30 days]
+  D --> P[Post a listing]
+  P --> N[Section 17 tells the waiting buyers]
+```
+
+A seller sees only their own views and contact clicks. Market prices come from other sellers here plus the shops in section 18.
+
+> **AI-tool quote.** "Show a seller what others charge for the same perfume and size, how their own listings compare, how many people viewed or contacted, and what buyers look for that nobody lists."
+
 ## Workflow Changelog
 
 | Date | What changed | Diagram(s) affected |
@@ -608,3 +698,8 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-08 | Blog view counter: Views column in /superadmin/blog (one per browser session, from the day it shipped) | Section 14 |
 | 2026-12-12 | /superadmin/blog rows show Preview + Delete (was Edit + Delete); new admin-only /blog-preview/id shows any post exactly as visitors see it, with Edit and Back buttons; article page extracted into one shared component | Section 14 |
 | 2026-12-23 | Public pages prebuilt; edits refresh the affected pages straight away through /api/refresh; blog links to our own pages open in the same tab | Section 16 (new) |
+| 2026-12-24 | Notify Me is automatic (SMS to verified phone, else confirmed email) with a manual send in /superadmin/requests | Section 17 (new) |
+| 2026-12-24 | Notify Me for guests: log in, sign up, or leave an email. Shop price history starts being saved | Sections 17, 18 |
+| 2026-12-24 | Perfume pages show our sellers first, then other shops' prices; uncertain matches wait in /superadmin/shop-prices | Section 18 (new) |
+| 2026-12-24 | /fragrances is a finder (notes, season, budget, stock, cheaper alternatives); new /compare page | Section 19 (new) |
+| 2026-12-24 | New /dashboard/market for sellers: market price check, own listings vs market, wanted perfumes | Section 20 (new) |

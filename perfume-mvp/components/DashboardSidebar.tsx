@@ -117,6 +117,7 @@ export function DashboardSidebar() {
             <NavLink href="/dashboard/perfumes" label="My Perfumes" />
             <NavLink href="/dashboard/listings" label="My Listings" />
             <NavLink href="/dashboard/listings/import" label="Add many at once" />
+            <NavLink href="/dashboard/market" label="Market prices" />
             <NavLink href="/dashboard/pricing" label="My profit" />
             <NavLink href="/dashboard/alerts" label="Alerts" />
             <NavLink href="/dashboard/reviews" label="My Reviews" />

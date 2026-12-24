@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
-import { LayoutDashboard, Users, List, FileText, Droplet, MessageSquare, Leaf, Menu, X, LogOut, Mail, Share2 } from 'lucide-react'
+import { LayoutDashboard, Users, List, FileText, Droplet, MessageSquare, Leaf, Menu, X, LogOut, Mail, Share2, BellRing, Store } from 'lucide-react'
 import { supabase } from '@/lib/supabaseClient'
 import { withTimeout } from '@/lib/queries/auth'
 import { useAdminSellers, useAdminReviews } from '@/lib/queries/admin'
@@ -18,6 +18,8 @@ const NAV = [
   { href: '/superadmin/blog',     label: 'Blog',     icon: FileText },
   { href: '/superadmin/perfumes', label: 'Perfumes', icon: Droplet },
   { href: '/superadmin/notes',    label: 'Notes',    icon: Leaf },
+  { href: '/superadmin/requests', label: 'Requests', icon: BellRing },
+  { href: '/superadmin/shop-prices', label: 'Shop prices', icon: Store },
   { href: '/superadmin/reminders', label: 'Seller reminders', icon: Mail },
   { href: '/superadmin/socials', label: 'Social links', icon: Share2 },
 ]

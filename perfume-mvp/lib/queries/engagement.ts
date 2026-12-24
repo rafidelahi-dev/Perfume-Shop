@@ -26,16 +26,6 @@ export async function setListingSold(id: string, sold: boolean) {
 // ---- Alerts ("notify me") ---------------------------------------------------
 export type PerfumeAlert = { id: string; query: string; created_at: string; last_seen_at: string };
 
-export async function createAlert(query: string) {
-  const userId = await requireUserId();
-  const q = query.trim().slice(0, 80);
-  if (q.length < 2) throw new Error("Type at least 2 letters.");
-  const { error } = await supabase
-    .from("perfume_alerts")
-    .upsert({ user_id: userId, query: q }, { onConflict: "user_id,query", ignoreDuplicates: true });
-  if (error) throw error;
-}
-
 export async function fetchMyAlerts(): Promise<PerfumeAlert[]> {
   const userId = await requireUserId();
   const { data, error } = await supabase

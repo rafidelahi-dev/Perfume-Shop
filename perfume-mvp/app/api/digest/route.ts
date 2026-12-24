@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const db = createAdminClient();
 
   const [{ data: alerts }, { data: follows }] = await Promise.all([
-    db.from("perfume_alerts").select("user_id, query, last_seen_at"),
+    db.from("perfume_alerts").select("user_id, query, last_seen_at").not("user_id", "is", null),
     db.from("seller_follows").select("follower_id, seller_id, last_seen_at, profiles:profiles!seller_follows_seller_id_fkey(username, display_name)"),
   ]);
 

@@ -1,8 +1,7 @@
 'use client'
 
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Search, X } from 'lucide-react'
 
 export type DirectoryEntry = { slug: string; name: string; brand: string; image: string | null }
 
@@ -22,10 +21,7 @@ function EntryLink({ slug, children }: { slug: string; children: React.ReactNode
   )
 }
 
-export default function DirectoryList({ entries }: { entries: DirectoryEntry[] }) {
-  const [q, setQ] = useState('')
-  const term = useDeferredValue(q) // typing stays smooth while ~1,000 rows filter
-
+export default function DirectoryList({ entries, term }: { entries: DirectoryEntry[]; term: string }) {
   const { brands, byBrand, count } = useMemo(() => {
     const needle = term.trim().toLowerCase()
     const matches = needle
@@ -46,31 +42,9 @@ export default function DirectoryList({ entries }: { entries: DirectoryEntry[] }
 
   return (
     <>
-      <div className="relative mb-10 max-w-md">
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-black/30" />
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search fragrance or brand…"
-          aria-label="Search fragrances"
-          className="w-full rounded-2xl border border-black/10 bg-white px-12 py-3 outline-none ring-2 ring-transparent transition focus:border-[#d4af37] focus:ring-[#d4af37]/20 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {q && (
-          <button
-            type="button"
-            onClick={() => setQ('')}
-            aria-label="Clear search"
-            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-black/40 hover:bg-black/5 hover:text-black/70"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-
-      {q.trim() && (
+      {term.trim() && (
         <p className="mb-6 text-sm text-gray-500" aria-live="polite">
-          {count} {count === 1 ? 'result' : 'results'} for “{q.trim()}”
+          {count} {count === 1 ? 'result' : 'results'} for “{term.trim()}”
         </p>
       )}
 
