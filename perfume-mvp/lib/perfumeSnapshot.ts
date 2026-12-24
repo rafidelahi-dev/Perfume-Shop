@@ -1,3 +1,4 @@
+import { listingFilter } from "@/lib/listingMatch";
 import { MIN_VOTERS_FOR_RESULTS, POLLS } from "@/lib/polls";
 import {
   EMPTY_AGGREGATE,
@@ -51,15 +52,14 @@ export function snapshotFromAggregate(
 
 /** Cheapest live listing price; decants count at their smallest size, like the listings table. */
 export async function fetchLowestPrice(
-  perfume: Pick<PerfumeProfile, "name" | "search_terms">
+  perfume: Pick<PerfumeProfile, "name" | "brand" | "search_terms">
 ): Promise<number | null> {
-  const terms = perfume.search_terms.length > 0 ? perfume.search_terms : [perfume.name];
-  const filter = terms.map((t) => `perfume_name.ilike.%${t}%`).join(",");
   const { data, error } = await createPublicSupabase()
     .from("listings")
     .select("price, min_price, type")
-    .or(filter)
+    .or(listingFilter(perfume))
     .eq("is_hidden", false)
+    .neq("status", "sold")
     .limit(20);
   if (error) return null;
   const prices = (data ?? [])

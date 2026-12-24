@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import ArticleBody from './ArticleBody'
 import { jsonLd } from '@/lib/jsonLd'
+import { listingFilter } from '@/lib/listingMatch'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
@@ -34,12 +35,12 @@ async function fetchFeatured(supabase: SupabaseClient, slugs: string[]) {
   if (!perfumes) return []
   const rows = await Promise.all(
     perfumes.map(async (p: any) => {
-      const terms: string[] = p.search_terms?.length ? p.search_terms : [p.name]
       const { data } = await supabase
         .from('listings')
         .select('price, min_price, type')
-        .or(terms.map((t) => `perfume_name.ilike.%${t}%`).join(','))
+        .or(listingFilter({ ...p, search_terms: p.search_terms ?? [] }))
         .eq('is_hidden', false)
+        .neq('status', 'sold')
         .limit(50)
       const prices = (data ?? [])
         .map((l: any) => Number(l.type === 'decant' ? l.min_price : l.price))
