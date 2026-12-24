@@ -1,4 +1,3 @@
-import { cache } from 'react';
 import { jsonLd } from "@/lib/jsonLd";
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -7,8 +6,10 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import BlogPostCard from '@/components/blog/BlogPostCard';
 import SimilarPerfumeCard from '@/components/perfume/SimilarPerfumeCard';
-import { OtherShops, OurListings, type FragranceListing } from '@/components/perfume/WhereToBuy';
+import { OtherShops, OurListings, PriceDrop, type FragranceListing } from '@/components/perfume/WhereToBuy';
 import { fetchShopOffers } from '@/lib/queries/shopOffers';
+import { fetchPerfumeListings } from '@/lib/queries/perfumeListings';
+import AddToShelf from '@/components/shelf/AddToShelf';
 import PerfumeGallery from '@/components/perfume/PerfumeGallery';
 import { L, LangToggle } from '@/lib/lang';
 import NotePyramid from '@/components/perfume/NotePyramid';
@@ -27,9 +28,7 @@ import {
 } from '@/lib/queries/perfumes';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { banglaDescription, decantAnswer, fullName, metaDescription, publicDescription } from '@/lib/fragranceCopy';
-import { listingFilter } from '@/lib/listingMatch';
 import { effectivePrice } from '@/lib/listingUtils';
-import { buildMatchIndex, matchPerfume } from '@/lib/shopMatch';
 
 export const revalidate = 600;
 
@@ -49,7 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!perfume) return { title: 'Not Found' };
 
   const title = `${fullName(perfume)} in Bangladesh`;
-  const description = metaDescription(perfume, hasPrice(await fetchListings(perfume)));
+  const description = metaDescription(perfume, hasPrice(await fetchPerfumeListings(perfume)));
 
   return {
     title,
@@ -97,34 +96,6 @@ async function fetchRelatedPosts(perfume: PerfumeProfile): Promise<RelatedPost[]
   }).slice(0, 2);
 }
 
-// cache(): generateMetadata and the page share one lookup per render.
-const fetchListings = cache(async (perfume: PerfumeProfile): Promise<FragranceListing[]> => {
-  const supabase = createPublicSupabase();
-  const [{ data, error }, siblings] = await Promise.all([
-    supabase
-      .from('listings')
-      .select('id, brand, perfume_name, price, min_price, type, images, bottle_size_ml, partial_left_ml, decant_options, profiles!inner(display_name, username)')
-      .or(listingFilter(perfume))
-      .eq('is_hidden', false)
-      .neq('status', 'sold')
-      .order('price', { ascending: true })
-      .limit(20),
-    supabase.from('perfumes').select('id, name, brand, gender_lean').eq('brand', perfume.brand).limit(1000),
-  ]);
-
-  const failed = error ?? siblings.error;
-  if (failed) throw new Error(`fetchListings: ${failed.message}`);
-  // The name search is loose ("Hawas" also finds "Hawas Viper"): drop a listing that is clearly another perfume.
-  const index = buildMatchIndex(siblings.data ?? []);
-  return ((data ?? []) as unknown as FragranceListing[])
-    .filter((l) => {
-      const m = matchPerfume(index, `${l.brand ?? ''} ${l.perfume_name ?? ''}`, l.brand ?? '');
-      const id = m?.sure ? m.perfume.id : null;
-      return !!l.profiles?.username && (!id || id === perfume.id);
-    })
-    .sort((a, b) => effectivePrice(a) - effectivePrice(b));
-});
-
 const FRESH_ACCORDS = ['citrus', 'aquatic', 'fresh', 'green', 'marine', 'aromatic'];
 const HEAVY_ACCORDS = ['oud', 'amber', 'vanilla', 'gourmand', 'sweet', 'smoky', 'tobacco', 'leather', 'balsamic', 'warm spicy'];
 
@@ -154,7 +125,7 @@ export default async function FragrancePage({ params }: Props) {
   if (!perfume) notFound();
 
   const [listings, relatedPosts, similarPerfumes, aggregate, reviews, trend, noteInfo, offers] = await Promise.all([
-    fetchListings(perfume),
+    fetchPerfumeListings(perfume),
     fetchRelatedPosts(perfume),
     fetchSimilarPerfumes(perfume),
     fetchPerfumeReviewAggregate(perfume.id),
@@ -286,7 +257,10 @@ export default async function FragrancePage({ params }: Props) {
           {description && (
             <p className="text-gray-600 text-sm mt-3 max-w-2xl"><L en={description} bn={descriptionBn} /></p>
           )}
-          <LangToggle className="mt-4" />
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <LangToggle />
+            <AddToShelf slug={perfume.slug} />
+          </div>
         </div>
 
         <div className="mb-8 grid items-start gap-6 md:grid-cols-2">
@@ -296,18 +270,7 @@ export default async function FragrancePage({ params }: Props) {
 
         <BestFor glance={glance} />
 
-        <OurListings listings={listings} perfumeId={perfume.id} name={perfume.name} />
-        <OtherShops offers={offers} name={perfume.name} />
-        <div className="mb-8 flex flex-wrap gap-3">
-          <Link href={`/fragrances?like=${perfume.slug}&cheaper=1`} className="inline-flex min-h-[44px] items-center rounded-full border border-black/15 bg-white px-5 text-sm font-medium hover:border-[#d4af37]">
-            <L en="Find cheaper perfumes like this" bn="এমন ঘ্রাণের কম দামি পারফিউম" />
-          </Link>
-          <Link href={`/compare?p=${perfume.slug}`} className="inline-flex min-h-[44px] items-center rounded-full border border-black/15 bg-white px-5 text-sm font-medium hover:border-[#d4af37]">
-            <L en="Compare with another" bn="অন্যটির সাথে তুলনা" />
-          </Link>
-        </div>
-
-        <section className="mb-12 rounded-2xl border border-black/5 bg-white p-6">
+        <section className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-lg font-serif font-semibold text-[#1a1a1a]"><L en="Note Pyramid" bn="নোট পিরামিড" /></h2>
           </div>
@@ -319,7 +282,9 @@ export default async function FragrancePage({ params }: Props) {
           />
         </section>
 
-        <section className="mb-12 rounded-2xl border border-black/5 bg-white p-6">
+        <OurListings listings={listings} perfumeId={perfume.id} name={perfume.name} />
+
+        <section className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
           <h2 className="mb-3 text-lg font-serif font-semibold text-[#1a1a1a]">
             <L en={`${perfume.name} in Bangladesh`} bn={`বাংলাদেশে ${perfume.name}`} />
           </h2>
@@ -333,7 +298,7 @@ export default async function FragrancePage({ params }: Props) {
               ) : (
                 <L
                   en="No live listing is matched to this page right now. Press Notify Me above and we will message you as soon as a seller lists it."
-                  bn="এই পারফিউমের কোনো লিস্টিং এখন নেই। ওপরের Notify Me বাটনে চাপুন, কেউ লিস্ট করলেই আপনাকে জানাবো।"
+                  bn="এই পারফিউমের কোনো লিস্টিং এখন নেই। ওপরের “আমাকে জানান” বাটনে চাপুন, কেউ লিস্ট করলেই আপনাকে জানাবো।"
                 />
               )}
             </p>
@@ -347,7 +312,7 @@ export default async function FragrancePage({ params }: Props) {
           </div>
         </section>
 
-        <div className="mb-12 rounded-2xl border border-black/5 bg-white p-6">
+        <div className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
           <FeedbackSection
             perfumeId={perfume.id}
             slug={perfume.slug}
@@ -355,6 +320,17 @@ export default async function FragrancePage({ params }: Props) {
             initialAggregate={aggregate}
             initialReviews={reviews}
           />
+        </div>
+
+        <OtherShops offers={offers} name={perfume.name} image={perfume.images?.[0] ?? null} />
+        {(lowPrice !== null || offers.some((o) => o.in_stock)) && <PriceDrop perfumeId={perfume.id} />}
+        <div className="mb-8 flex flex-wrap gap-3">
+          <Link href={`/fragrances?like=${perfume.slug}&cheaper=1`} className="inline-flex min-h-[44px] items-center rounded-full border border-black/15 bg-white px-5 text-sm font-medium hover:border-[#d4af37]">
+            <L en="Find cheaper perfumes like this" bn="এমন ঘ্রাণের কম দামি পারফিউম" />
+          </Link>
+          <Link href={`/compare?p=${perfume.slug}`} className="inline-flex min-h-[44px] items-center rounded-full border border-black/15 bg-white px-5 text-sm font-medium hover:border-[#d4af37]">
+            <L en="Compare with another" bn="অন্যটির সাথে তুলনা" />
+          </Link>
         </div>
 
         {(perfume.authenticity_batch_code || perfume.authenticity_packaging_notes || perfume.authenticity_other_notes) && (

@@ -224,3 +224,64 @@ a:focus-visible {
 .prose .table-scroll table { margin: 0; min-width: 34rem; font-size: 0.875rem; }
 .prose .table-scroll th:first-child, .prose .table-scroll td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 #e5e7eb; font-weight: 600; }
 .prose .table-scroll th:first-child { background: #f9fafb; }
+
+/* Sideways card rows (components/ui/Rail.tsx). --n = cards on screen; the extra bit of a card hints there is more. */
+.rail {
+  --gap: 0.75rem;
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1.25rem;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail > li {
+  flex: 0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));
+  min-width: 0;
+  scroll-snap-align: start;
+}
+/* Cards grow and brighten as they slide in, tied to the finger rather than a timer. */
+@keyframes rail-edge {
+  entry 0% { opacity: 0.35; transform: scale(0.88); }
+  entry 100% { opacity: 1; transform: scale(1); }
+  exit 0% { opacity: 1; transform: scale(1); }
+  exit 100% { opacity: 0.35; transform: scale(0.88); }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rail > li { animation: rail-edge linear both; animation-timeline: view(inline); }
+  }
+}
+
+/* Digital shelf (components/shelf/Shelf.tsx): one background tile per row = lit wall, then the wooden front with the names. */
+.shelf {
+  --cols: 3; --wall: 9.5rem; --front: 3.75rem;
+  --row: calc(var(--wall) + var(--front));
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: var(--row);
+  overflow: hidden;
+  border: 10px solid #2c1a0e;
+  border-radius: 1rem;
+  box-shadow: 0 24px 50px -20px rgba(44, 26, 14, 0.55), inset 0 0 30px rgba(44, 26, 14, 0.25);
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 0, rgba(255, 246, 214, 0.95), transparent 100%) 0 0 / 100% var(--row),
+    linear-gradient(#e6d3ae 0, #f7ecd4 calc(var(--wall) - 1.25rem), #cfb27f var(--wall), #8a5a33 var(--wall), #5a361c calc(var(--wall) + 0.3rem), #3b2212 calc(var(--wall) + 0.6rem), #2c1a0e 100%) 0 0 / 100% var(--row);
+}
+.shelf > li { position: relative; min-width: 0; }
+.shelf-cell { display: flex; height: 100%; flex-direction: column; }
+.shelf-bottle, .shelf-photo { position: relative; display: block; height: var(--wall); flex: none; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); animation: shelf-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+/* multiply: the white around our bottle pictures disappears into the wall. Animating the li or cell instead would isolate it and bring the white back. */
+.shelf-bottle { margin: 1rem 0.375rem 0; height: calc(var(--wall) - 1rem); mix-blend-mode: multiply; }
+.shelf-photo { margin: 1.5rem 0.75rem 0; height: calc(var(--wall) - 1.5rem); overflow: hidden; border: 3px solid #fffaf0; border-bottom: 0; border-radius: 0.375rem 0.375rem 0 0; box-shadow: 0 2px 10px rgba(44, 26, 14, 0.35); }
+.shelf-cell:hover > :first-child { transform: translateY(-6px); }
+.shelf-label { min-width: 0; padding: 0.7rem 0.375rem 0; text-align: center; }
+@media (min-width: 640px) { .shelf { --cols: 4; --wall: 13rem; --front: 4.25rem; } }
+@media (min-width: 1024px) { .shelf { --cols: 5; } }
+@keyframes shelf-in { from { opacity: 0; transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .shelf-bottle, .shelf-photo { animation: none; }
+  .shelf-bottle, .shelf-photo { transition: none; }
+}

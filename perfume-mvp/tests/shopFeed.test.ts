@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { decode, readWoo, robotsAllow, variantSize } from '@/lib/shopFeed'
+import { describe, expect, it, vi } from 'vitest'
+import { decode, fetchShopFeed, readShopify, readWoo, robotsAllow, variantSize } from '@/lib/shopFeed'
 
 const woo = (o: object) => ({ id: 1, name: 'Rasasi Hawas', permalink: 'https://s.com/p/1', type: 'simple', is_in_stock: true, prices: { price: '45000', currency_minor_unit: 2 }, ...o })
 
@@ -22,6 +22,15 @@ describe('shop feeds', () => {
   it('drops free or odd rows', () => {
     expect(readWoo([woo({ prices: { price: '0', currency_minor_unit: 0 } }), woo({ permalink: 'javascript:x' })], [])).toEqual([])
   })
+  it("takes the option's own picture, then the product's, and only https", () => {
+    const pic = (src: string, thumbnail?: string) => ({ images: [{ src, thumbnail }] })
+    const parent = woo({ type: 'variable', ...pic('https://s.com/big.jpg', 'https://s.com/small.jpg') })
+    const option = (id: number, o: object = {}) => woo({ id, parent: 1, variation: `Size: ${id} ml`, permalink: `https://s.com/p/1?${id}`, ...o })
+    expect(readWoo([parent], [option(5), option(10, pic('https://s.com/ten.jpg'))]).map((r) => r.image_url)).toEqual(['https://s.com/small.jpg', 'https://s.com/ten.jpg'])
+    expect(readWoo([woo(pic('http://s.com/a.jpg')), woo({ permalink: 'https://s.com/p/3' })], []).map((r) => r.image_url)).toEqual([null, null])
+    const shopify = readShopify('s.com', [{ id: 1, title: 'Hawas', handle: 'hawas', vendor: 'Rasasi', images: [{ src: 'https://cdn.shopify.com/a.heic?v=1' }], variants: [{ id: 1, title: '10ml', price: '450', available: true }] }])
+    expect(shopify[0].image_url).toBe('https://cdn.shopify.com/a.heic?v=1&width=400')
+  })
   it('obeys robots.txt', () => {
     expect(robotsAllow('User-agent: *\nDisallow: /wp-admin/\n', '/wp-json/wc')).toBe(true)
     expect(robotsAllow('User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow:\n', '/products.json')).toBe(true)
@@ -29,4 +38,15 @@ describe('shop feeds', () => {
     expect(robotsAllow('User-agent: *\nDisallow: /\nAllow: /products', '/products.json')).toBe(true)
   })
   it('decodes text', () => expect(decode('Dolce &amp; Gabbana')).toBe('Dolce & Gabbana'))
+})
+
+describe('fetchShopFeed', () => {
+  it('also reads sold-out products a shop leaves out of its normal list', async () => {
+    const product = (id: number, is_in_stock: boolean) => ({ id, name: `Hawas ${id} 100ml`, permalink: `https://s.test/${id}`, type: 'simple', is_in_stock, prices: { price: '100000', currency_minor_unit: 2 } })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(
+      url.endsWith('robots.txt') ? '' : JSON.stringify(url.includes('type=variation') ? [] : url.includes('outofstock') ? [product(2, false)] : [product(1, true)]))))
+    const items = await fetchShopFeed('s.test', 'woo')
+    vi.unstubAllGlobals()
+    expect(items.map((i) => [i.url, i.in_stock])).toEqual([['https://s.test/1', true], ['https://s.test/2', false]])
+  })
 })

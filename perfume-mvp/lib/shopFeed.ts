@@ -2,16 +2,18 @@ import { isSkippedTitle, parseSizeMl } from "./shopMatch";
 
 export type FeedItem = {
   product_key: string; url: string; title: string; brand: string;
-  size_ml: number | null; price: number; in_stock: boolean;
+  size_ml: number | null; price: number; in_stock: boolean; image_url: string | null;
 };
 
+type WooImage = { src: string; thumbnail?: string };
 type WooProduct = {
   id: number; name: string; permalink: string; type?: string; parent?: number; variation?: string;
   is_in_stock: boolean; brands?: { name: string }[]; prices: { price: string; currency_minor_unit: number };
+  images?: WooImage[];
 };
 type ShopifyProduct = {
-  id: number; title: string; handle: string; vendor: string;
-  variants: { id: number; title: string; price: string; available: boolean }[];
+  id: number; title: string; handle: string; vendor: string; images?: { src: string }[];
+  variants: { id: number; title: string; price: string; available: boolean; featured_image?: { src: string } | null }[];
 };
 
 const ENTITIES: Record<string, string> = { amp: "&", quot: '"', apos: "'", nbsp: " ", ndash: "–", rsquo: "’", lt: "<", gt: ">" };
@@ -21,11 +23,23 @@ export const decode = (s: string) =>
     .replace(/&([a-z]+);/g, (m, n) => ENTITIES[n] ?? m)
     .replace(/\s+/g, " ").trim();
 
+/** A safe https picture address, or null. */
+const picture = (src?: string | null) => (src?.startsWith("https://") ? src : null);
+/** Shopify converts to a format browsers can show (some shops upload .heic) and shrinks to card size. */
+function shopifyPicture(src?: string | null): string | null {
+  if (!picture(src)) return null;
+  const u = new URL(src!);
+  u.searchParams.set("width", "400");
+  return u.href;
+}
+
 /** "Size: 30ml Decant" -> 30, and "ML: 100" where the option's own name is the unit -> 100. */
 export function variantSize(text: string): number | null {
   const named = /\bml\s*:\s*(\d+(?:\.\d+)?)\s*(?:$|,)/i.exec(text);
   return parseSizeMl(text) ?? (named ? Number(named[1]) : null);
 }
+
+const wooPicture = (p: WooProduct) => picture(p.images?.[0]?.thumbnail || p.images?.[0]?.src);
 
 export function readWoo(products: WooProduct[], variations: WooProduct[]): FeedItem[] {
   const parents = new Map(products.map((p) => [p.id, p]));
@@ -37,6 +51,7 @@ export function readWoo(products: WooProduct[], variations: WooProduct[]): FeedI
     size_ml: variantSize(option) ?? parseSizeMl(decode(parent.name)),
     price: Number(p.prices.price) / 10 ** p.prices.currency_minor_unit,
     in_stock: p.is_in_stock,
+    image_url: wooPicture(p) ?? wooPicture(parent),
   });
   const withOptions = new Set(variations.map((v) => v.parent));
   return clean([
@@ -57,6 +72,7 @@ export function readShopify(domain: string, products: ShopifyProduct[]): FeedIte
       title: decode(p.title), brand: decode(p.vendor ?? ""),
       size_ml: variantSize(v.title) ?? parseSizeMl(p.title),
       price: Number(v.price), in_stock: v.available,
+      image_url: shopifyPicture(v.featured_image?.src ?? p.images?.[0]?.src),
     }))));
 }
 
@@ -90,7 +106,7 @@ export function robotsAllow(txt: string, path: string, agent = "cataloguecheck")
 
 const WAIT_MS = 1200;
 const BUDGET_MS = 240_000;
-const FIELDS = "id,name,permalink,type,parent,variation,is_in_stock,brands,prices";
+const FIELDS = "id,name,permalink,type,parent,variation,is_in_stock,brands,prices,images";
 
 /** Reads a shop's whole feed, one polite page at a time. Throws if any page fails, so a half-read shop never replaces a full one. */
 export async function fetchShopFeed(domain: string, feed: "woo" | "shopify"): Promise<FeedItem[]> {
@@ -115,6 +131,13 @@ export async function fetchShopFeed(domain: string, feed: "woo" | "shopify"): Pr
     }
   };
   if (feed === "shopify") return readShopify(domain, await pages<ShopifyProduct>("limit=250", 250));
-  const products = await pages<WooProduct>(`per_page=100&_fields=${FIELDS}`, 100);
-  return readWoo(products, await pages<WooProduct>(`type=variation&per_page=100&_fields=${FIELDS}`, 100));
+  // Some shops leave sold-out products out of the normal list, so ask for those as well. Asking for every status in one
+  // go is not safe: at least one shop then drops half its products.
+  const everything = async (query: string) => {
+    const q = `${query}per_page=100&_fields=${FIELDS}`;
+    const rows = [...await pages<WooProduct>(q, 100), ...await pages<WooProduct>(`${q}&stock_status[]=outofstock`, 100)];
+    return [...new Map(rows.map((r) => [r.id, r])).values()];
+  };
+  const products = await everything("");
+  return readWoo(products, await everything("type=variation&"));
 }

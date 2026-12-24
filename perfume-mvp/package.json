@@ -42,6 +42,11 @@
     "sonner": "^2.0.7",
     "zustand": "^5.0.8"
   },
+  "overrides": {
+    "next": {
+      "sharp": "$sharp"
+    }
+  },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@remotion/bundler": "^4.0.548",

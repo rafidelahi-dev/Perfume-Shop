@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { qk } from "@/lib/queries/key";
 import {
+  addToMyShelf,
   fetchMyPerfumes,
   insertMyPerfumes,
   deleteMyPerfume,
@@ -11,9 +12,13 @@ import {
 } from "@/lib/queries/userPerfumes";
 import { uploadToBucket } from "@/lib/queries/storage";
 import PerfumeForm from "./perfumeComponents/PerfumeForm";
-import PerfumeList, {
-  type Perfume as PerfumeRow,
-} from "./perfumeComponents/PerfumeList";
+import ShelfSharing from "./perfumeComponents/ShelfSharing";
+import PerfumePicker from "@/app/fragrances/PerfumePicker";
+import Shelf from "@/components/shelf/Shelf";
+import Skeleton from "@/components/ui/Skeleton";
+import { useFinderData } from "@/lib/hooks/useFinderData";
+import { L, LangToggle } from "@/lib/lang";
+import { toShelfItem, type ShelfRow } from "@/lib/shelf";
 import EditPerfume from "./perfumeComponents/EditPerfume";
 import { toast } from "sonner";
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
@@ -25,9 +30,7 @@ type FormState = {
   images: string[];
 };
 
-// This is what we EXPECT from user_perfumes table for this page.
-// It matches the Perfume type used by PerfumeList.
-type UserPerfume = PerfumeRow;
+type UserPerfume = ShelfRow & { sub_brand: string | null };
 
 export default function MyPerfumesPage() {
   const qc = useQueryClient();
@@ -56,13 +59,12 @@ export default function MyPerfumesPage() {
     data,
     isLoading,
     error,
+    refetch,
   } = useQuery<UserPerfume[], Error>({
     queryKey: qk.userPerfumes(userId),
     queryFn: fetchMyPerfumes,
     enabled: !!userId,
   });
-
-  // (Currently not used in UI, but typed properly now)
 
   // ---------- Mutations ----------
   const create = useMutation<void, Error, FormState>({
@@ -82,11 +84,17 @@ export default function MyPerfumesPage() {
       toast.error(error.message || "Error adding perfume"),
   });
 
+  const add = useMutation<void, Error, string>({
+    mutationFn: addToMyShelf,
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.userPerfumes(userId) }),
+    onError: (error) => toast.error(error.message || "Could not add it"),
+  });
+
   const destroy = useMutation<void, Error, string>({
     mutationFn: (id) => deleteMyPerfume({ id }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.userPerfumes(userId) });
-      toast.success("Perfume deleted.");
+      toast.success("Taken off your shelf.");
     },
     onError: (error) => toast.error(error.message || "Delete failed"),
   });
@@ -153,23 +161,42 @@ export default function MyPerfumesPage() {
     );
   }
 
-  // ---------- Component ----------
+  const items = (data ?? []).map(toShelfItem);
+  const { perfumes: catalogue, ready, failed, retry } = useFinderData(!!userId);
+  const onShelf = new Set(items.map((i) => i.slug));
+
   return (
     <section>
-      <h2 className="text-2xl font-semibold mb-4 mt-4 md:mt-12">My Perfumes</h2>
-      <p>This is where you can store your perfume collection for better tracking and orientation</p>
-
-      {/* Toggle button for showing form */}
-      <div className="mb-6 mt-4">
-        <button
-          onClick={() => setShowForm((prev) => !prev)}
-          className="rounded-xl bg-[#1a1a1a] px-5 py-2.5 text-[#f8f7f3] hover:opacity-90"
-        >
-          {showForm ? "Cancel" : "Add New Perfume"}
-        </button>
+      <div className="mb-5 mt-4 flex flex-wrap items-end justify-between gap-4 md:mt-12">
+        <div>
+          <h2 className="text-2xl font-semibold"><L en="My Shelf" bn="আমার শেলফ" /></h2>
+          <p className="text-sm text-gray-600">
+            <L en="Every perfume you own, in one place. Share it if you like." bn="আপনার সব পারফিউম এক জায়গায়। চাইলে শেয়ার করুন।" />
+          </p>
+        </div>
+        <LangToggle />
       </div>
 
-      {/* Add Form */}
+      <div className="mb-6 grid items-start gap-4 lg:grid-cols-2">
+        <div className="rounded-2xl border border-black/5 bg-white p-5">
+          <PerfumePicker
+            title={<L en="Add a perfume" bn="পারফিউম যোগ করুন" />}
+            placeholder={ready ? "Hawas, Khamrah, 9pm…" : "…"}
+            perfumes={catalogue.filter((p) => !onShelf.has(p.slug))}
+            onPick={(p) => p && add.mutate(p.slug)}
+          />
+          {failed && (
+            <button type="button" onClick={() => retry()} className="mt-2 min-h-[44px] text-sm text-red-700 underline">
+              <L en="The perfume list did not load. Try again" bn="পারফিউমের তালিকা আসেনি। আবার চেষ্টা করুন" />
+            </button>
+          )}
+          <button type="button" onClick={() => setShowForm((v) => !v)} aria-expanded={showForm} className="mt-1 min-h-[44px] text-sm text-gray-600 underline hover:text-[#8a6d00]">
+            {showForm ? <L en="Close" bn="বন্ধ করুন" /> : <L en="Not in the list? Add it with your own photo" bn="তালিকায় নেই? নিজের ছবি দিয়ে যোগ করুন" />}
+          </button>
+        </div>
+        <ShelfSharing userId={userId} />
+      </div>
+
       {showForm && (
         <PerfumeForm
           form={form}
@@ -183,72 +210,38 @@ export default function MyPerfumesPage() {
         />
       )}
 
-      {/* Perfume list */}
-      <div>
-        <h3 className="mb-3 text-lg font-semibold">Your collection</h3>
-
-        {isLoading && (
-          <div className="flex flex-col items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#1a1a1a] mb-4"></div>
-            <p className="text-gray-600 font-medium">
-              Loading your listings...
-            </p>
-          </div>
-        )}
-
-        {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 mb-4">
-              <svg
-                className="h-6 w-6 text-red-600"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </div>
-            <h3 className="text-lg font-semibold text-red-800 mb-2">
-              Unable to load listings
-            </h3>
-            <p className="text-red-700 mb-4">
-              There was an error loading your perfume listings.
-            </p>
-            <button
-              onClick={() => window.location.reload()}
-              className="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700 transition-colors font-medium"
-            >
-              Try Again
-            </button>
-          </div>
-        )}
-
-        <PerfumeList
-          items={data ?? []}
-          isLoading={isLoading}
-          error={error}
-          onEdit={(item) => setEditing(item)}
-          onDelete={(id) => destroy.mutate(id)}
+      {isLoading || !userId ? (
+        <Skeleton className="h-52 w-full rounded-2xl skeleton-shimmer" />
+      ) : error ? (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
+          <p><L en="Your shelf did not load." bn="শেলফ লোড হয়নি।" /></p>
+          <button type="button" onClick={() => refetch()} className="mt-3 min-h-[44px] rounded-lg bg-red-600 px-4 text-white">
+            <L en="Try again" bn="আবার চেষ্টা করুন" />
+          </button>
+        </div>
+      ) : items.length === 0 ? (
+        <p className="rounded-2xl border border-black/5 bg-white p-8 text-center text-gray-600">
+          <L en="Your shelf is empty. Type a name above to put the first bottle on it." bn="শেলফ খালি। ওপরে নাম লিখে প্রথম বোতলটি রাখুন।" />
+        </p>
+      ) : (
+        <Shelf
+          items={items}
+          onRemove={(i) => destroy.mutate(i.id)}
+          onEdit={(i) => { const row = data?.find((r) => r.id === i.id); if (row) setEditing({ ...row, images: row.images ?? [] }); }}
         />
+      )}
 
-        {/* Edit Modal */}
-        {editing && (
-          <EditPerfume
-            editing={editing}
-            setEditing={setEditing}
-            update={update}
-            editMsg={editMsg}
-            setEditMsg={setEditMsg}
-            editErr={editErr}
-            setEditErr={setEditErr}
-          />
-        )}
-      </div>
+      {editing && (
+        <EditPerfume
+          editing={editing}
+          setEditing={setEditing}
+          update={update}
+          editMsg={editMsg}
+          setEditMsg={setEditMsg}
+          editErr={editErr}
+          setEditErr={setEditErr}
+        />
+      )}
     </section>
   );
 }

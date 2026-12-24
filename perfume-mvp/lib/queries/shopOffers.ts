@@ -13,9 +13,30 @@ export function tidyOffers(rows: ShopOffer[]): ShopOffer[] {
   });
 }
 
+export type ShopGroup = { shop: string; offers: (ShopOffer & { lowest: boolean })[] };
+
+/**
+ * One entry per shop holding all its sizes. Shops with stock come first, then the lowest starting price.
+ * `lowest` marks the cheapest price for a size that at least two shops have in stock.
+ */
+export function groupByShop(offers: ShopOffer[]): ShopGroup[] {
+  const bySize = new Map<number, number[]>();
+  for (const o of offers) if (o.in_stock && o.size_ml) bySize.set(o.size_ml, [...(bySize.get(o.size_ml) ?? []), o.price]);
+  const groups = new Map<string, ShopGroup>();
+  for (const o of tidyOffers(offers)) {
+    const prices = (o.in_stock && o.size_ml && bySize.get(o.size_ml)) || [];
+    const g = groups.get(o.shop) ?? { shop: o.shop, offers: [] };
+    g.offers.push({ ...o, lowest: prices.length > 1 && o.price === Math.min(...prices) });
+    groups.set(o.shop, g);
+  }
+  const start = (g: ShopGroup) => Math.min(...g.offers.filter((o) => o.in_stock === g.offers[0].in_stock).map((o) => o.price));
+  return [...groups.values()].sort((a, b) =>
+    Number(b.offers[0].in_stock) - Number(a.offers[0].in_stock) || start(a) - start(b));
+}
+
 export async function fetchShopOffers(perfumeId: string): Promise<ShopOffer[]> {
   const { data, error } = await createPublicSupabase()
-    .from("shop_offers").select("shop, url, title, size_ml, price, in_stock, checked_at")
+    .from("shop_offers").select("shop, url, title, size_ml, price, in_stock, checked_at, image_url")
     .eq("perfume_id", perfumeId).in("status", ["auto", "approved"])
     .gt("checked_at", new Date(Date.now() - OFFER_MAX_AGE_DAYS * 86_400_000).toISOString())
     .limit(500);

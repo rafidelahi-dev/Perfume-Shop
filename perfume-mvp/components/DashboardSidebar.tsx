@@ -114,7 +114,7 @@ export function DashboardSidebar() {
           <h1 className="text-lg font-bold mb-4">PerfumeMVP</h1>
           <nav className="space-y-1">
             <NavLink href="/dashboard" label="Overview" />
-            <NavLink href="/dashboard/perfumes" label="My Perfumes" />
+            <NavLink href="/dashboard/perfumes" label="My Shelf" />
             <NavLink href="/dashboard/listings" label="My Listings" />
             <NavLink href="/dashboard/listings/import" label="Add many at once" />
             <NavLink href="/dashboard/market" label="Market prices" />

@@ -4,11 +4,12 @@ import { createAdminClient } from "@/lib/supabaseAdmin";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/rateLimit";
 import { contactFor, maskContact } from "@/lib/notifyRun";
 import { guestEmail } from "@/lib/notifyMatch";
+import { baselineFor } from "@/lib/priceDropRun";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const HOUR = 60 * 60 * 1000;
 
-// "Notify Me" / "Request a Decant" on a perfume page ({ perfumeId, type }), or on an empty search ({ query }).
+// "Notify Me" / "Request a Decant" / price drop ("price") on a perfume page ({ perfumeId, type }), or on an empty search ({ query }).
 // Signed in: we use the contacts on the account. Guests leave an email and never a phone number: each SMS costs money.
 export async function POST(req: Request) {
   const { user, response } = await requireUser();
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
 
   const { perfumeId, type } = body;
   const query = typeof body.query === "string" ? body.query.trim().slice(0, 80) : "";
-  const forPerfume = typeof perfumeId === "string" && UUID.test(perfumeId) && (type === "notify" || type === "decant");
+  const forPerfume = typeof perfumeId === "string" && UUID.test(perfumeId) && (type === "notify" || type === "decant" || type === "price");
   if (!forPerfume && query.length < 2) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
 
   const db = createAdminClient();
@@ -39,7 +40,20 @@ export async function POST(req: Request) {
     who = { email };
   }
 
-  const { error } = forPerfume
+  let baseline = null;
+  if (forPerfume && type === "price") {
+    try {
+      baseline = await baselineFor(perfumeId, user?.id ?? null);
+    } catch (e) {
+      console.error("price baseline failed", e);
+      return NextResponse.json({ error: "Could not save your request." }, { status: 500 });
+    }
+    if (!baseline) return NextResponse.json({ error: "That perfume was not found." }, { status: 404 });
+  }
+
+  const { error } = baseline
+    ? await db.from("price_alerts").insert({ perfume_id: perfumeId, baseline, ...who })
+    : forPerfume
     ? await db.from("demand_requests").insert({ perfume_id: perfumeId, request_type: type, ...who })
     : user
       // One row per search and account, so asking again after being told must reopen it.

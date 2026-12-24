@@ -1,4 +1,5 @@
 export const qk = {
+  shelfSharing: (userId?: string | null) => ["shelfSharing", userId] as const,
   userPerfumes: (userId?: string | null) => ["userPerfumes", userId] as const,
   userListings: (userId?: string | null) => ["userListings", userId] as const,
   profile: (userId?: string | null) => ["profile", userId] as const,

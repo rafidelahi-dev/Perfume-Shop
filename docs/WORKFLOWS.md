@@ -613,15 +613,17 @@ flowchart TD
   Q -->|Wrong| H[Rejected, stays hidden on later runs]
   K --> P[Perfume page]
   Y --> P
-  P --> S1[1. On Cloud PerfumeBD: our sellers first]
-  P --> S2[2. In other shops: by bottle size, with date checked]
+  P --> S0[Notes, seasons and who it suits come first]
+  S0 --> S1[On Cloud PerfumeBD: sliding cards, 2 per phone screen]
+  S1 --> S3[More about the perfume, votes and reviews]
+  S3 --> S2[In other shops: one card per shop with all its sizes, 3 per phone screen, with date checked]
 ```
 
-Shops are listed in `lib/shops.ts`. Prices are compared only within the same bottle size. An uncertain match is never shown until an admin approves it. An admin can also open any perfume by its link and reject a wrong match that is already showing.
+Shops are listed in `lib/shops.ts`. A shop appears once, lowest starting price first; every size says in stock or out of stock, and gold marks the lowest price for a size that two or more shops have in stock. Each card shows the picture the shop itself uses. Prices are compared only within the same bottle size. An uncertain match is never shown until an admin approves it. An admin can also open any perfume by its link and reject a wrong match that is already showing.
 
-Every change in a shop's price or stock is kept in `shop_price_history` (database trigger on `shop_offers`, started 2026-12-24). Nothing shows it yet; it is there for a price graph and price-drop alerts.
+Every change in a shop's price or stock is kept in `shop_price_history` (database trigger on `shop_offers`, started 2026-12-24). Nothing shows it yet; it is there for a price graph. Price-drop alerts (section 21) keep their own starting prices.
 
-> **AI-tool quote.** "Every night read each shop's public product feed, match products to our catalogue, and show prices by bottle size under our own sellers. Anything unsure waits for an admin."
+> **AI-tool quote.** "Every night read each shop's public product feed, match products to our catalogue, and show one card per shop with all its sizes, further down the page than our own sellers. Anything unsure waits for an admin."
 
 ## 19. Perfume Finder and Compare
 
@@ -654,6 +656,44 @@ flowchart TD
 A seller sees only their own views and contact clicks. Market prices come from other sellers here plus the shops in section 18.
 
 > **AI-tool quote.** "Show a seller what others charge for the same perfume and size, how their own listings compare, how many people viewed or contacted, and what buyers look for that nobody lists."
+
+## 21. Price-Drop Alert
+
+```mermaid
+flowchart TD
+  A[Visitor presses the price alert on a perfume page] --> B{Logged in?}
+  B -->|No| C[Log in, sign up, or leave an email. Never a phone number] --> D
+  B -->|Yes| D[(price_alerts: person + perfume + the lowest price of each size today)]
+  J[Database job, every day at 10:00 Dhaka] --> K[POST /api/notify?job=prices]
+  D --> K
+  K --> M{Any size at least 5% cheaper than when they asked?}
+  M -->|No| W[Keep waiting]
+  M -->|Yes| T[SMS to a verified phone, otherwise email] --> X[Marked as told: one message per alert]
+```
+
+Prices come from our own sellers and the shops in section 18. A seller's own listings do not trigger their own alert. A price far too low to be real is ignored (`lib/priceDrop.ts`).
+
+> **AI-tool quote.** "Remember today's lowest price for each size when someone asks. Check daily. Message them once when any size gets clearly cheaper."
+
+## 22. Digital Shelf
+
+```mermaid
+flowchart TD
+  A[Perfume page: Add to my shelf] --> B{Logged in?}
+  B -->|No| L[Log in, come back, it is added by itself] --> S
+  B -->|Yes| S[(user_perfumes)]
+  D[/dashboard/perfumes: type a name and pick it/] --> S
+  O[Not in our list: own photo and name] --> S
+  S --> V[My Shelf: bottles on a wooden shelf]
+  V --> P{Let others see my shelf?}
+  P -->|Off, the default| N[/shelf/username does not exist for others/]
+  P -->|On| U[/shelf/username with a share picture/]
+  U --> M[Visitor makes their own shelf]
+```
+
+A shelf is private until its owner turns sharing on, and turning it off hides the page at once (the share picture can stay cached for about 5 minutes, longer in chat apps). Others see only brand, name and picture, never notes or purchase dates. Shared shelves are not listed in Google.
+
+> **AI-tool quote.** "People pick the perfumes they own from our catalogue, see them standing on a shelf, and can share that shelf with a link."
 
 ## Workflow Changelog
 
@@ -703,3 +743,6 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-24 | Perfume pages show our sellers first, then other shops' prices; uncertain matches wait in /superadmin/shop-prices | Section 18 (new) |
 | 2026-12-24 | /fragrances is a finder (notes, season, budget, stock, cheaper alternatives); new /compare page | Section 19 (new) |
 | 2026-12-24 | New /dashboard/market for sellers: market price check, own listings vs market, wanted perfumes | Section 20 (new) |
+| 2026-12-25 | Perfume page reordered: notes and seasons first, offers in between as sliding cards with pictures; each shop shown once with all its sizes | Section 18 |
+| 2026-12-25 | Price-drop alert on perfume pages | Section 21 (new) |
+| 2026-12-25 | My Perfumes is now My Shelf: pick from the catalogue, share at /shelf/username | Section 22 (new) |

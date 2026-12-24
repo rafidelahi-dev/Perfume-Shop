@@ -3,9 +3,31 @@ import { getSessionUserId } from "./auth";
 
 export async function fetchMyPerfumes() {
     const userId = await getSessionUserId();
-    const { data, error} = await supabase.from("user_perfumes").select("*").eq("user_id", userId).order("created_at", {ascending: false})
+    const { data, error} = await supabase.from("user_perfumes").select("*, perfumes(slug, images)").eq("user_id", userId).order("created_at", {ascending: false})
     if(error) throw error;
     return data ?? [];
+}
+
+/** Puts a perfume from our catalogue on the shelf. Its picture and page come from the catalogue. */
+export async function addToMyShelf(slug: string) {
+    const userId = await getSessionUserId();
+    const { data: p, error: missing } = await supabase.from("perfumes").select("id, brand, name").eq("slug", slug).single();
+    if (missing) throw missing;
+    const { error } = await supabase.from("user_perfumes").insert({ user_id: userId, perfume_id: p.id, brand: p.brand, name: p.name, images: [] });
+    if (error && error.code !== "23505") throw error; // 23505 = already on the shelf
+}
+
+export async function fetchShelfSharing() {
+    const userId = await getSessionUserId();
+    const { data, error } = await supabase.from("profiles").select("username, display_name, shelf_public").eq("id", userId).single();
+    if (error) throw error;
+    return data as { username: string; display_name: string | null; shelf_public: boolean };
+}
+
+export async function setShelfSharing(on: boolean) {
+    const userId = await getSessionUserId();
+    const { error } = await supabase.from("profiles").update({ shelf_public: on }).eq("id", userId);
+    if (error) throw error;
 }
 
 export async function insertMyPerfumes(input: {brand: string; sub_brand?: string; name: string; images: string[]}){

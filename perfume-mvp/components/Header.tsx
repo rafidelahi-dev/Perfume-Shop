@@ -12,7 +12,7 @@ import { withTimeout } from "@/lib/queries/auth";
 
 const DASHBOARD_TILES = [
   { href: "/dashboard", label: "Overview", hint: "Your summary", Icon: LayoutDashboard },
-  { href: "/dashboard/perfumes", label: "My Perfumes", hint: "Your collection", Icon: Droplets },
+  { href: "/dashboard/perfumes", label: "My Shelf", hint: "Your collection", Icon: Droplets },
   { href: "/dashboard/listings", label: "My Listings", hint: "What you sell", Icon: Tag },
   { href: "/dashboard/alerts", label: "Alerts", hint: "New posts for you", Icon: BellRing },
   { href: "/dashboard/reviews", label: "My Reviews", hint: "Ratings you left", Icon: Star },

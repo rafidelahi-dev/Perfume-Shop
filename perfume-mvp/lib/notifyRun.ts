@@ -5,7 +5,7 @@ import { fetchAllRows } from "./fetchAllRows";
 import { alertFits, listingText, matchListings, type NotifyListing } from "./notifyMatch";
 import { normalizeBdPhone, sendSms } from "./sms";
 
-const SITE = "https://www.cloudperfumebd.com";
+export const SITE = "https://www.cloudperfumebd.com";
 const FROM = "Cloud PerfumeBD <no-reply@cloudperfumebd.com>";
 export const MAX_ATTEMPTS = 5;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -40,15 +40,28 @@ type Who = { user_id: string | null; email: string | null };
 export const contactOf = async (db: Db, who: Who): Promise<Contact> =>
   who.user_id ? contactFor(db, who.user_id) : { phone: null, email: who.email };
 
+/** sms: the middle of the text message, between the perfume and the link. */
+export type Message = { title: string; url: string; sms: string; subject: string; heading: string; text: string; button: string; askedFor: string };
+
+const listedMessage = (title: string, listing: { id: string; profiles: { username: string | null } | null }): Message => ({
+  title, url: listingLink(listing),
+  sms: "is now listed",
+  subject: `${title} is now listed`,
+  heading: `${title} is here`,
+  text: "You asked us to tell you when a seller lists it. Someone just did.",
+  button: "See the listing",
+  askedFor: "Notify Me",
+});
+
 /** Phone first; if the SMS is refused, the confirmed email gets it instead. Throws when nothing went out. */
-async function tell(db: Db, who: Who, title: string, url: string): Promise<"sms" | "email"> {
+async function tell(db: Db, who: Who, m: Message): Promise<"sms" | "email"> {
   const c = await contactOf(db, who);
   let smsError = "";
   if (c.phone) {
     // Plain letters only: one accented character would turn the SMS into the short, dearer kind.
-    const plain = title.normalize("NFD").replace(/[^\x20-\x7e]/g, "").slice(0, 60);
+    const plain = m.title.normalize("NFD").replace(/[^\x20-\x7e]/g, "").slice(0, 60);
     try {
-      await sendSms(c.phone, `Cloud PerfumeBD: ${plain} is now listed. See it: ${url}`);
+      await sendSms(c.phone, `Cloud PerfumeBD: ${plain} ${m.sms}. See it: ${m.url}`);
       return "sms";
     } catch (e) {
       smsError = e instanceof Error ? e.message : "SMS failed";
@@ -59,11 +72,11 @@ async function tell(db: Db, who: Who, title: string, url: string): Promise<"sms"
   const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
     from: FROM,
     to: [c.email],
-    subject: `${title} is now listed`,
+    subject: m.subject,
     html: `<div style="font-family:Georgia,serif;max-width:560px;margin:auto;color:#1a1a1a">
-<h2>${esc(title)} is here</h2><p style="line-height:1.6">You asked us to tell you when a seller lists it. Someone just did.</p>
-<p style="margin:28px 0"><a href="${url}" style="background:#1a1a1a;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none">See the listing</a></p>
-<p style="font-size:12px;color:#999;margin-top:32px">You get this one email because this address was entered for Notify Me on Cloud PerfumeBD. If that was not you, ignore it: nothing more will be sent for this request.</p></div>`,
+<h2>${esc(m.heading)}</h2><p style="line-height:1.6">${esc(m.text)}</p>
+<p style="margin:28px 0"><a href="${m.url}" style="background:#1a1a1a;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none">${esc(m.button)}</a></p>
+<p style="font-size:12px;color:#999;margin-top:32px">You get this one email because this address was entered for ${m.askedFor} on Cloud PerfumeBD. If that was not you, ignore it: nothing more will be sent for this request.</p></div>`,
   });
   if (error) throw new Error(`Email refused: ${error.message}`);
   return "email";
@@ -85,7 +98,10 @@ export const listingLink = (l: { id: string; profiles: { username: string | null
   `${SITE}/perfumes/${encodeURIComponent(l.profiles?.username ?? "")}/${l.id}`;
 
 /** Claims the rows first, so two runs at once can never message the same person twice. */
-async function deliver(db: Db, table: "demand_requests" | "perfume_alerts", ids: string[], who: Who, title: string, listing: Listing) {
+export async function deliver(
+  db: Db, table: "demand_requests" | "perfume_alerts" | "price_alerts", ids: string[], who: Who, m: Message, listingId?: string,
+) {
+  const keepsLog = table !== "perfume_alerts";
   const { data: claimed, error } = await db.from(table)
     .update({ notified_at: new Date().toISOString() })
     .in("id", ids).is("notified_at", null).select("id, attempts");
@@ -93,16 +109,16 @@ async function deliver(db: Db, table: "demand_requests" | "perfume_alerts", ids:
   if (!claimed?.length) return null;
   const mine = claimed.map((r) => r.id as string);
   try {
-    const via = await tell(db, who, title, listingLink(listing));
-    if (table === "demand_requests") {
-      await db.from(table).update({ notified_via: via, listing_id: listing.id, last_error: null }).in("id", mine);
+    const via = await tell(db, who, m);
+    if (keepsLog) {
+      await db.from(table).update({ notified_via: via, last_error: null, ...(listingId && { listing_id: listingId }) }).in("id", mine);
     }
     return via;
   } catch (e) {
     const last_error = (e instanceof Error ? e.message : "Unknown error").slice(0, 200);
     await Promise.all(claimed.map((r) =>
       db.from(table)
-        .update({ notified_at: null, attempts: (r.attempts ?? 0) + 1, ...(table === "demand_requests" && { last_error }) })
+        .update({ notified_at: null, attempts: (r.attempts ?? 0) + 1, ...(keepsLog && { last_error }) })
         .eq("id", r.id)));
     console.error("notify failed", table, mine, last_error);
     throw new Error(last_error);
@@ -144,7 +160,7 @@ export async function runNotify(dry = false) {
 
   let sent = 0, failed = 0;
   for (const j of jobs.values()) {
-    try { if (await deliver(db, j.table, j.ids, j.who, j.title, j.listing)) sent++; } catch { failed++; }
+    try { if (await deliver(db, j.table, j.ids, j.who, listedMessage(j.title, j.listing), j.table === "demand_requests" ? j.listing.id : undefined)) sent++; } catch { failed++; }
   }
   return { matched: jobs.size, sent, failed };
 }
@@ -160,5 +176,5 @@ export async function notifyOne(requestId: string, listingId: string) {
   if (r.notified_at) throw new Error("Already notified.");
   if (!l) throw new Error("That listing is no longer available.");
   const p = r.perfumes as unknown as { brand: string; name: string };
-  return deliver(db, "demand_requests", [r.id], r, `${p.brand} ${p.name}`, l as unknown as Listing);
+  return deliver(db, "demand_requests", [r.id], r, listedMessage(`${p.brand} ${p.name}`, l as unknown as Listing), l.id);
 }
