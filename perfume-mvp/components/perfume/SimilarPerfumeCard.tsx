@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Accords } from "@/lib/lang";
 
 type Props = {
   slug: string;
@@ -26,7 +27,7 @@ export default function SimilarPerfumeCard({ slug, name, brand, accords }: Props
               key={a}
               className="text-xs text-gray-500 bg-gray-100 rounded-full px-2 py-0.5 capitalize"
             >
-              {a}
+              <Accords names={[a]} />
             </span>
           ))}
         </div>

@@ -4,6 +4,20 @@ import { Accords, L } from "@/lib/lang";
 
 const TRENDING_LABELS = ["Quiet", "Warming up", "Gaining", "Popular", "Hot", "On fire"];
 
+// Bangla for the poll and band labels shown here. Missing = stays English (hours, scores).
+const LABEL_BN: Record<string, string> = {
+  Quiet: "চুপচাপ", "Warming up": "সাড়া মিলছে", Gaining: "বাড়ছে", Popular: "জনপ্রিয়", Hot: "হট", "On fire": "তুঙ্গে",
+  "No ratings yet": "এখনো রেটিং নেই", "No votes yet": "এখনো ভোট নেই",
+  Light: "হালকা", Moderate: "মাঝারি", Strong: "কড়া", Beast: "খুব কড়া",
+  Overpriced: "দাম বেশি", Fair: "ঠিকঠাক", "Good value": "দামে ভালো", "A steal": "দারুণ সাশ্রয়ী",
+  Daytime: "দিন", "Leans day": "দিনে বেশি মানায়", Either: "দিন-রাত", "Leans night": "রাতে বেশি মানায়", Nighttime: "রাত",
+  "Very masc.": "খুব পুরুষালি", Masculine: "পুরুষালি", Unisex: "ইউনিসেক্স", Feminine: "মেয়েলি", "Very fem.": "খুব মেয়েলি",
+  "Hot summer": "গরমকাল", "Humid / rainy": "বর্ষা / আর্দ্র", Winter: "শীত", "Mild (spring / autumn)": "বসন্ত / শরৎ",
+  "Bus / metro": "বাস / মেট্রো", "AC room / office": "এসি রুম / অফিস", Restaurant: "রেস্টুরেন্ট",
+  "Outdoors / street": "বাইরে / রাস্তায়", "Wedding / event": "বিয়ে / অনুষ্ঠান", "Jummah / Eid": "জুমা / ঈদ",
+};
+const Label = ({ en }: { en: string }) => <L en={en} bn={LABEL_BN[en] ?? en} />;
+
 function Row({
   title,
   hint,
@@ -22,7 +36,7 @@ function Row({
           {title}
           {hint && <span className="ml-2 font-normal normal-case tracking-normal text-gray-400">{hint}</span>}
         </p>
-        <p className="text-sm font-semibold text-[#1a1a1a]">{value}</p>
+        <p className="text-sm font-semibold text-[#1a1a1a]"><Label en={value} /></p>
       </div>
       {children}
     </div>
@@ -66,7 +80,7 @@ export function AtAGlance({ glance, accords }: { glance: Glance; accords: string
 
       <Row
         title={<L en="Price" bn="দাম" />}
-        hint={price.lowPrice != null ? `from Tk ${Math.round(price.lowPrice).toLocaleString("en-US")}` : undefined}
+        hint={price.lowPrice != null ? <L en={`from Tk ${Math.round(price.lowPrice).toLocaleString("en-US")}`} bn={`৳${Math.round(price.lowPrice).toLocaleString("bn-BD")} থেকে`} /> : undefined}
         value={price.label}
       >
         <Bar bar={price} color="#10b981" />
@@ -112,7 +126,7 @@ export function BestFor({ glance }: { glance: Glance }) {
             <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gray-500"><L en={g.title} bn={g.bn} /></p>
             <ul className="flex flex-wrap gap-2">
               {g.items.map((i) => (
-                <Chip key={i}>{i}</Chip>
+                <Chip key={i}><Label en={i} /></Chip>
               ))}
             </ul>
           </div>

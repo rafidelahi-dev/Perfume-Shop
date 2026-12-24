@@ -71,6 +71,8 @@ Edit notes, accords,\nhouse description,\nSEO meta fields]
     PerfumeDelete -- Yes --> PerfumeBlocked[Delete blocked —\nreassign/remove listings first]
     PerfumeDelete -- No --> PerfumeGone[Deleted —\ndemand\nrequests cascade-delete;\nreviews keep, perfume_id set null]
 
+    Perfumes -- Cannot confirm it exists --> PerfumeHide["Set perfumes.is_hidden = true in Supabase\n(no admin button yet): page, search and\nsitemap drop it, admin still sees it"]
+    PerfumeHide --> Blog
     PerfumeCreate --> Blog
     PerfumeEdit --> Blog
     PerfumeVerify --> Blog

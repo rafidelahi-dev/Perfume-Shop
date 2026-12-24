@@ -25,7 +25,7 @@ import {
   type PerfumeProfile,
 } from '@/lib/queries/perfumes';
 import { fetchAllRows } from '@/lib/fetchAllRows';
-import { decantAnswer, fullName, metaDescription, publicDescription } from '@/lib/fragranceCopy';
+import { banglaDescription, decantAnswer, fullName, metaDescription, publicDescription } from '@/lib/fragranceCopy';
 import { listingFilter } from '@/lib/listingMatch';
 
 export const revalidate = 600;
@@ -132,13 +132,22 @@ const FRESH_ACCORDS = ['citrus', 'aquatic', 'fresh', 'green', 'marine', 'aromati
 const HEAVY_ACCORDS = ['oud', 'amber', 'vanilla', 'gourmand', 'sweet', 'smoky', 'tobacco', 'leather', 'balsamic', 'warm spicy'];
 
 /** One honest, accord-driven line on how the scent behaves in Bangladesh's heat and humidity. */
-function climateNote(accords: string[]): string | null {
+function climateNote(accords: string[]): { en: string; bn: string } | null {
   const a = accords.map((x) => x.toLowerCase());
   const fresh = a.some((x) => FRESH_ACCORDS.includes(x));
   const heavy = a.some((x) => HEAVY_ACCORDS.includes(x));
-  if (heavy && !fresh) return 'Its rich, warm profile is best for the cooler months (November to February), evenings and air-conditioned rooms. In Dhaka\'s summer humidity, go easy on the sprays.';
-  if (fresh && !heavy) return 'Its fresh, bright profile suits Bangladesh\'s hot and humid months, though fresh scents tend to fade faster in the heat, so reapply during the day.';
-  if (heavy && fresh) return 'It mixes fresh and warm sides, so it can work in both seasons: lighter sprays in summer, more in winter.';
+  if (heavy && !fresh) return {
+    en: "Its rich, warm profile is best for the cooler months (November to February), evenings and air-conditioned rooms. In Dhaka's summer humidity, go easy on the sprays.",
+    bn: 'ঘ্রাণটা ভারী ও উষ্ণ, তাই শীতকাল (নভেম্বর থেকে ফেব্রুয়ারি), সন্ধ্যা আর এসি রুমে সবচেয়ে ভালো মানায়। ঢাকার গরমে কম স্প্রে করুন।',
+  };
+  if (fresh && !heavy) return {
+    en: "Its fresh, bright profile suits Bangladesh's hot and humid months, though fresh scents tend to fade faster in the heat, so reapply during the day.",
+    bn: 'ঘ্রাণটা সতেজ, তাই বাংলাদেশের গরম আর আর্দ্র মাসগুলোতে মানায়। তবে গরমে সতেজ ঘ্রাণ তাড়াতাড়ি মিলিয়ে যায়, তাই দিনে আরেকবার স্প্রে করুন।',
+  };
+  if (heavy && fresh) return {
+    en: 'It mixes fresh and warm sides, so it can work in both seasons: lighter sprays in summer, more in winter.',
+    bn: 'এতে সতেজ আর উষ্ণ দুই দিকই আছে, তাই দুই মৌসুমেই চলে: গরমে কম স্প্রে, শীতে একটু বেশি।',
+  };
   return null;
 }
 
@@ -162,6 +171,8 @@ export default async function FragrancePage({ params }: Props) {
   const highPrice = prices.length > 0 ? Math.max(...prices) : null;
   const glance = buildGlance(aggregate, lowPrice, trend);
   const description = publicDescription(perfume.house_description);
+  const descriptionBn = banglaDescription(perfume, noteInfo) || description;
+  const climate = climateNote(perfume.accords);
 
   const productSchema = {
     '@context': 'https://schema.org',
@@ -269,11 +280,15 @@ export default async function FragrancePage({ params }: Props) {
             {perfume.name} Decants in Bangladesh
           </h1>
           <p className="text-gray-500 text-sm">
-            Notes, reviews and seller listings for {perfume.name} in Bangladesh.
+            <L
+              en={`Notes, reviews and seller listings for ${perfume.name} in Bangladesh.`}
+              bn={`বাংলাদেশে ${perfume.name}: নোট, রিভিউ আর সেলারদের লিস্টিং।`}
+            />
           </p>
           {description && (
-            <p className="text-gray-600 text-sm mt-3 max-w-2xl">{description}</p>
+            <p className="text-gray-600 text-sm mt-3 max-w-2xl"><L en={description} bn={descriptionBn} /></p>
           )}
+          <LangToggle className="mt-4" />
         </div>
 
         <div className="mb-8 grid items-start gap-6 md:grid-cols-2">
@@ -286,7 +301,6 @@ export default async function FragrancePage({ params }: Props) {
         <section className="mb-12 rounded-2xl border border-black/5 bg-white p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-lg font-serif font-semibold text-[#1a1a1a]"><L en="Note Pyramid" bn="নোট পিরামিড" /></h2>
-            <LangToggle />
           </div>
           <NotePyramid
             top={perfume.top_notes}
@@ -298,17 +312,28 @@ export default async function FragrancePage({ params }: Props) {
 
         <section className="mb-12 rounded-2xl border border-black/5 bg-white p-6">
           <h2 className="mb-3 text-lg font-serif font-semibold text-[#1a1a1a]">
-            {perfume.name} in Bangladesh
+            <L en={`${perfume.name} in Bangladesh`} bn={`বাংলাদেশে ${perfume.name}`} />
           </h2>
           <div className="space-y-2 text-sm text-gray-600">
             <p>
-              {listings.length > 0
-                ? `${perfume.name} has ${listings.length} listing${listings.length > 1 ? 's' : ''} here right now, with prices in BDT (৳).`
-                : 'No live listing is matched to this page right now. Use the request button below to tell sellers you want it, and we will show prices in BDT (৳) as soon as one lists it.'}
+              {listings.length > 0 ? (
+                <L
+                  en={`${perfume.name} has ${listings.length} listing${listings.length > 1 ? 's' : ''} here right now, with prices in BDT (৳).`}
+                  bn={`এখন এখানে ${perfume.name}-এর ${listings.length.toLocaleString('bn-BD')}টি লিস্টিং আছে, দাম টাকায় (৳)।`}
+                />
+              ) : (
+                <L
+                  en="No live listing is matched to this page right now. Use the request button below to tell sellers you want it, and we will show prices in BDT (৳) as soon as one lists it."
+                  bn="এই পারফিউমের কোনো লিস্টিং এখন নেই। নিচের বাটনে অনুরোধ জানান, সেলাররা জানবেন আপনি এটি চান। কেউ লিস্ট করলেই এখানে দাম (৳) দেখা যাবে।"
+                />
+              )}
             </p>
-            {climateNote(perfume.accords) && <p>{climateNote(perfume.accords)}</p>}
+            {climate && <p><L {...climate} /></p>}
             <p>
-              Buy from a seller with a profile and reviews, and ask for the batch code to check authenticity before you pay.
+              <L
+                en="Buy from a seller with a profile and reviews, and ask for the batch code to check authenticity before you pay."
+                bn="প্রোফাইল আর রিভিউ আছে এমন সেলারের কাছ থেকে কিনুন, আর টাকা দেওয়ার আগে ব্যাচ কোড চেয়ে আসল কি না মিলিয়ে নিন।"
+              />
             </p>
           </div>
         </section>
@@ -326,7 +351,7 @@ export default async function FragrancePage({ params }: Props) {
         {listings.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-200 bg-white py-16 text-center">
             <p className="text-gray-500 font-light">
-              No listings yet — check back soon as more sellers join.
+              <L en="No listings yet. Check back soon as more sellers join." bn="এখনো কোনো লিস্টিং নেই। আরও সেলার যোগ দিচ্ছেন, শিগগির আবার দেখুন।" />
             </p>
             <DemandRequestButtons perfumeId={perfume.id} />
           </div>
@@ -391,7 +416,7 @@ export default async function FragrancePage({ params }: Props) {
 
         {similarPerfumes.length > 0 && (
           <div className="mt-16">
-            <h2 className="text-xl font-serif font-semibold text-[#1a1a1a] mb-6">Similar Perfumes</h2>
+            <h2 className="text-xl font-serif font-semibold text-[#1a1a1a] mb-6"><L en="Similar Perfumes" bn="কাছাকাছি পারফিউম" /></h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {similarPerfumes.map((p) => (
                 <SimilarPerfumeCard key={p.id} slug={p.slug} name={p.name} brand={p.brand} accords={p.accords} />
@@ -402,7 +427,7 @@ export default async function FragrancePage({ params }: Props) {
 
         {relatedPosts.length > 0 && (
           <div className="mt-16">
-            <h2 className="text-xl font-serif font-semibold text-[#1a1a1a] mb-6">Related Reading</h2>
+            <h2 className="text-xl font-serif font-semibold text-[#1a1a1a] mb-6"><L en="Related Reading" bn="আরও পড়ুন" /></h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {relatedPosts.map((post) => {
                 const cat = post.blog_post_categories?.[0]?.blog_categories?.name ?? null;

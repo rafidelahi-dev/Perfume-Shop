@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { decantAnswer, metaDescription, publicDescription } from "@/lib/fragranceCopy";
+import { accordBn } from "@/lib/accordsBn";
+import { banglaDescription, decantAnswer, metaDescription, publicDescription } from "@/lib/fragranceCopy";
 
 describe("fragranceCopy", () => {
+  it("builds the Bangla description from accords and notes", () => {
+    const p = { name: "Sakura", brand: "Dior", accords: ["citrus", "citrusy", "woody"], top_notes: ["Lemon"], heart_notes: [], base_notes: ["musk", "oud"] };
+    const info = { lemon: { bn: "লেবু" }, musk: { bn: "কস্তুরী" } };
+    expect(banglaDescription(p, info)).toBe(
+      "Dior Sakura। ঘ্রাণের ধরন: লেবুজাতীয় ও কাঠের। শুরুতে পাওয়া যায় লেবু। শেষে ত্বকে থেকে যায় কস্তুরী ও oud।"
+    );
+    expect(banglaDescription({ ...p, top_notes: [], accords: [] }, info)).toBe("Dior Sakura। মূল নোট কস্তুরী ও oud।");
+    expect(banglaDescription({ ...p, top_notes: [], base_notes: [], accords: [] }, info)).toBe("");
+    expect(accordBn("Amber")).toBe("অ্যাম্বার");
+  });
+
   it("removes the internal review note and keeps the rest", () => {
     expect(publicDescription("Creed Viking — a woody fragrance. Profile pending admin review.")).toBe(
       "Creed Viking — a woody fragrance."

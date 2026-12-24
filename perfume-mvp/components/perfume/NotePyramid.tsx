@@ -44,16 +44,27 @@ export default function NotePyramid({
   base: string[]
   info: Record<string, NoteInfo>
 }) {
-  const tiers: Tier[] = [
+  const all: Tier[] = [
     { en: 'Top notes', bn: 'শীর্ষ নোট', notes: top },
     { en: 'Middle notes', bn: 'মধ্য নোট', notes: heart },
     { en: 'Base notes', bn: 'বেস নোট', notes: base },
   ]
+  // Some perfumes are published without a full pyramid: show only the tiers that exist.
+  const filled = all.filter((t) => t.notes.length > 0)
+  const tiers = filled.length === 1 ? [{ ...filled[0], en: 'Notes', bn: 'নোট' }] : filled
+
+  if (tiers.length === 0) {
+    return (
+      <p className="text-center text-sm italic text-gray-500">
+        <L en="The brand has not published notes for this perfume" bn="ব্র্যান্ড এই পারফিউমের নোট প্রকাশ করেনি" />
+      </p>
+    )
+  }
 
   return (
     <div className="flex flex-col items-center gap-6">
       {tiers.map(({ en, bn, notes }, i) => (
-        <section key={en} className={`w-full ${TIER_WIDTH[i]}`} aria-label={en}>
+        <section key={en} className={`w-full ${TIER_WIDTH[i + 3 - tiers.length]}`} aria-label={en}>
           <div className="mb-3 flex items-center gap-3">
             <span className="h-px flex-1 bg-gray-200" />
             <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-500">
@@ -61,17 +72,11 @@ export default function NotePyramid({
             </h3>
             <span className="h-px flex-1 bg-gray-200" />
           </div>
-          {notes.length > 0 ? (
-            <ul className="flex flex-wrap justify-center gap-x-2 gap-y-4">
-              {notes.map((n) => (
-                <NoteChip key={n} name={n} info={info[n.trim().toLowerCase()]} />
-              ))}
-            </ul>
-          ) : (
-            <p className="text-center text-sm italic text-gray-400">
-              <L en="Not yet documented" bn="এখনো যোগ করা হয়নি" />
-            </p>
-          )}
+          <ul className="flex flex-wrap justify-center gap-x-2 gap-y-4">
+            {notes.map((n) => (
+              <NoteChip key={n} name={n} info={info[n.trim().toLowerCase()]} />
+            ))}
+          </ul>
         </section>
       ))}
     </div>

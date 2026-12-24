@@ -1,3 +1,4 @@
+import { accordBn } from "@/lib/accordsBn";
 import { typeLabel } from "@/lib/listingUtils";
 
 /** Seeded profiles end with an internal note that visitors should never see. */
@@ -10,6 +11,28 @@ const list = (items: string[]) =>
 
 export function fullName(p: { name: string; brand: string }): string {
   return p.name.startsWith(p.brand) ? p.name : `${p.brand} ${p.name}`;
+}
+
+const listBn = (items: string[]) => {
+  const u = [...new Set(items)].slice(0, 3);
+  return u.length > 1 ? `${u.slice(0, -1).join(", ")} ও ${u[u.length - 1]}` : u.join("");
+};
+
+/** Bangla summary built from the accords and notes, so it always matches the pyramid. */
+export function banglaDescription(
+  p: { name: string; brand: string; accords: string[]; top_notes: string[]; heart_notes: string[]; base_notes: string[] },
+  info: Record<string, { bn?: string }>
+): string {
+  const notes = (names: string[]) => listBn(names.map((n) => info[n.trim().toLowerCase()]?.bn ?? n));
+  const tiers = [
+    ["শুরুতে পাওয়া যায়", notes(p.top_notes)],
+    ["মাঝে আসে", notes(p.heart_notes)],
+    ["শেষে ত্বকে থেকে যায়", notes(p.base_notes)],
+  ].filter(([, n]) => n);
+  const parts = tiers.length === 1 ? [`মূল নোট ${tiers[0][1]}।`] : tiers.map(([lead, n]) => `${lead} ${n}।`);
+  const accords = listBn(p.accords.map(accordBn));
+  if (accords) parts.unshift(`ঘ্রাণের ধরন: ${accords}।`);
+  return parts.length > 0 ? `${fullName(p)}। ${parts.join(" ")}` : "";
 }
 
 /** Search-result description. Mentions prices only when a priced listing is live. */
