@@ -1,8 +1,8 @@
 import { ImageResponse } from 'next/og';
 import { fetchPerfumeBySlug } from '@/lib/queries/perfumes';
 import { fetchPerfumeSnapshot } from '@/lib/perfumeSnapshot';
+import { ogBottle } from '@/lib/ogBottle';
 
-export const runtime = 'edge';
 export const alt = 'Cloud PerfumeBD';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
@@ -20,8 +20,7 @@ export default async function Image({ params }: Props) {
 
   const brand = perfume?.brand ?? 'Cloud PerfumeBD';
   const name = perfume?.name ?? 'Fragrance Directory';
-  // The card renderer draws WebP as a blank box, so only PNG/JPEG photos are used.
-  const photo = perfume?.images?.find((u) => !/\.(webp|avif)(\?|$)/i.test(u)) ?? null;
+  const photo = perfume?.images?.[0] ? await ogBottle(perfume.images[0], 320, 490) : null;
   const accords = (perfume?.accords ?? []).slice(0, 4);
 
   const stats: Stat[] = [];

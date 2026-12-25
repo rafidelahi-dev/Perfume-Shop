@@ -690,12 +690,14 @@ flowchart TD
   B -->|Yes| S[(user_perfumes)]
   D[/dashboard/perfumes: type a name and pick it/] --> S
   O[Not in our list: own photo and name] --> S
-  S --> V[My Shelf: bottles on a wooden shelf]
+  S --> V[My Shelf: bottles on lit stone ledges]
   V --> P{Let others see my shelf?}
   P -->|Off, the default| N[/shelf/username does not exist for others/]
   P -->|On| U[/shelf/username with a share picture/]
   U --> M[Visitor makes their own shelf]
 ```
+
+To take a bottle off (or change one typed in by hand), press **Edit shelf**; the remove buttons appear only then. Catalogue bottle pictures need a transparent background and the bottle touching the bottom edge, otherwise they show a white box or float above the ledge.
 
 A shelf is private until its owner turns sharing on, and turning it off hides the page at once (the share picture can stay cached for about 5 minutes, longer in chat apps). Others see only brand, name and picture, never notes or purchase dates. Shared shelves are not listed in Google.
 
@@ -753,3 +755,4 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-25 | Price-drop alert on perfume pages | Section 21 (new) |
 | 2026-12-25 | My Perfumes is now My Shelf: pick from the catalogue, share at /shelf/username | Section 22 (new) |
 | 2026-12-25 | Connect button on My Listings: a listing whose name is not in the catalogue is matched to the real perfume | Section 10 |
+| 2026-12-25 | My Shelf redesigned; removing a bottle now sits behind "Edit shelf" | Section 22 |

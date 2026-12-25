@@ -52,6 +52,7 @@ export default function MyPerfumesPage() {
     null
   );
   const [showForm, setShowForm] = useState(false);
+  const [arranging, setArranging] = useState(false);
   const userId = useSessionUserId();
 
   // ---------- React Query ----------
@@ -224,11 +225,18 @@ export default function MyPerfumesPage() {
           <L en="Your shelf is empty. Type a name above to put the first bottle on it." bn="শেলফ খালি। ওপরে নাম লিখে প্রথম বোতলটি রাখুন।" />
         </p>
       ) : (
-        <Shelf
-          items={items}
-          onRemove={(i) => destroy.mutate(i.id)}
-          onEdit={(i) => { const row = data?.find((r) => r.id === i.id); if (row) setEditing({ ...row, images: row.images ?? [] }); }}
-        />
+        <>
+          <div className="mb-2 flex justify-end">
+            <button type="button" onClick={() => setArranging((v) => !v)} className="min-h-[44px] px-2 text-sm font-medium text-[#1a1a1a] underline underline-offset-4 hover:text-[#8a6d00]">
+              {arranging ? <L en="Done" bn="হয়ে গেছে" /> : <L en="Edit shelf" bn="শেলফ এডিট করুন" />}
+            </button>
+          </div>
+          <Shelf
+            items={items}
+            onRemove={arranging ? (i) => destroy.mutate(i.id) : undefined}
+            onEdit={arranging ? (i) => { const row = data?.find((r) => r.id === i.id); if (row) setEditing({ ...row, images: row.images ?? [] }); } : undefined}
+          />
+        </>
       )}
 
       {editing && (

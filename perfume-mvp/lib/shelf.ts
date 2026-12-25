@@ -4,7 +4,7 @@ export type ShelfRow = {
 };
 export type ShelfItem = {
   id: string; brand: string; name: string; image: string | null;
-  /** The owner's own photo, not our white-background bottle picture. */
+  /** The owner's own photo, not our cut-out bottle picture. */
   ownPhoto: boolean;
   slug: string | null;
 };

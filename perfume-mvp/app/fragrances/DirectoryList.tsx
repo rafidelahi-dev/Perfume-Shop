@@ -64,7 +64,7 @@ export default function DirectoryList({ entries, term }: { entries: DirectoryEnt
                 {byBrand.get(brand)!.map((entry) => (
                   <li key={entry.slug}>
                     <EntryLink slug={entry.slug}>
-                      <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-white ring-1 ring-black/5">
+                      <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-black/5">
                         {entry.image && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
