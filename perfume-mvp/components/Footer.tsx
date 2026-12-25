@@ -19,6 +19,7 @@ const Footer = () => {
   const policyLinks = [
     { href: '/privacy-policy', label: 'Privacy Policy' },
     { href: '/terms', label: 'Terms of Service' },
+    { href: '/image-credits', label: 'Image Credits' },
   ]
 
   return (

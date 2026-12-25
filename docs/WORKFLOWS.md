@@ -445,6 +445,9 @@ flowchart TD
   M --> M2{Pricing mode}
   M2 -->|Simple| M3[Flat per-ml rate + margin on cost, as before]
   M2 -->|Detailed| M4[Cost lines set once in My profit: bottle, box, sticker, own lines, each can differ per size, plus waste % and profit. Listing form fills decant prices from it; per-listing, per-size changes allowed]
+  J --> Q{Name in our perfume list?}
+  Q -->|No| Q1[Connect button: type the name, pick the perfume]
+  Q1 --> Q2[Listing takes the catalogue brand and name, so it shows on the perfume page, in market prices and in Notify Me]
   J --> N[Mark sold logs the sale; decants: Log a sale by size, qty, price]
   N --> M
   O[Stalled seller: no listing, drafts waiting, or 14 days idle] --> P[Re-engagement email via /api/seller-nudge, dry run unless send=true, 14 day cooldown, unsubscribe link]
@@ -749,3 +752,4 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-25 | Perfume page reordered: notes and seasons first, offers in between as sliding cards with pictures; each shop shown once with all its sizes | Section 18 |
 | 2026-12-25 | Price-drop alert on perfume pages | Section 21 (new) |
 | 2026-12-25 | My Perfumes is now My Shelf: pick from the catalogue, share at /shelf/username | Section 22 (new) |
+| 2026-12-25 | Connect button on My Listings: a listing whose name is not in the catalogue is matched to the real perfume | Section 10 |

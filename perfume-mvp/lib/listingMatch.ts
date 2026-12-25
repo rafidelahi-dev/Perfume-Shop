@@ -8,6 +8,13 @@ export function listingFilter(p: { name: string; brand: string; search_terms: st
   return [...terms.filter((t) => t.trim()).map((t) => `perfume_name.ilike.${quote(`%${t}%`)}`), ...exact].join(',')
 }
 
+/** One Supabase `or` filter per typed word: each word must be in the name or the brand. `loose` compares only the first 5 letters. */
+export function nameSearchFilters(typed: string, loose = false): string[] {
+  return (typed.match(/[\p{L}\p{N}\p{M}]+/gu) ?? []).slice(0, 8)
+    .map((w) => (loose ? w.slice(0, 5) : w))
+    .map((w) => `name.ilike.%${w}%,brand.ilike.%${w}%`)
+}
+
 /** Fragrance pages to refresh for a listing: listingFilter's rule without the brand, so it may refresh one extra. */
 export function slugsForListingNames(
   perfumes: { slug: string; name: string; search_terms: string[] | null }[],

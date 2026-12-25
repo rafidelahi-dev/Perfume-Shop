@@ -12,7 +12,8 @@ import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import { fetchMyProfile } from "@/lib/queries/profile";
 import { setListingSold } from "@/lib/queries/engagement";
 import { buildSellPostText, listingUrl, timeAgo, formatTaka } from "@/lib/listingUtils";
-import { adjustPrices, deleteMany, fetchCosts, fetchSettings, logSales, setManySold, undoWholeSales, updateListingPrice, DEFAULT_SETTINGS, activeRecipe } from "@/lib/queries/sellerTools";
+import { adjustPrices, connectListing, deleteMany, fetchCosts, fetchSettings, logSales, setManySold, undoWholeSales, updateListingPrice, DEFAULT_SETTINGS, activeRecipe } from "@/lib/queries/sellerTools";
+import PerfumeComboBox from "@/components/perfume/PerfumeComboBox";
 import { listingMargin, type CostRecipe } from "@/lib/pricing";
 
 // 🔹 Shape of a listing as used in this component
@@ -47,6 +48,7 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
   const [editingPrice, setEditingPrice] = useState<{ id: string; value: string } | null>(null);
   const [pct, setPct] = useState("");
   const [saleFor, setSaleFor] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState<{ id: string; value: string } | null>(null);
   const [sale, setSale] = useState({ ml: "", qty: "1", price: "" });
   const [now] = useState(() => Date.now());
   const qc = useQueryClient();
@@ -71,6 +73,17 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
   const { data: costs = {} } = useQuery({ queryKey: ["seller-costs", userId], queryFn: fetchCosts, enabled: !!userId });
   const { data: settings = DEFAULT_SETTINGS } = useQuery({ queryKey: ["seller-settings", userId], queryFn: fetchSettings, enabled: !!userId });
   const recipe = activeRecipe(settings);
+  // Same query as the Market prices page: it already knows which of my listings match a catalogue perfume.
+  const { data: market } = useQuery<{ mine: { id: string; known: boolean }[] }>({
+    queryKey: ["market", userId],
+    queryFn: async () => {
+      const res = await fetch("/api/dashboard/market");
+      if (!res.ok) throw new Error("Could not load the market prices.");
+      return res.json();
+    },
+    enabled: !!userId,
+  });
+  const unknown = new Set(market?.mine.filter((m) => !m.known).map((m) => m.id));
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["seller-sales", userId] });
@@ -106,6 +119,16 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
   const savePrice = useMutation({
     mutationFn: ({ id, price }: { id: string; price: number }) => updateListingPrice(id, price),
     onSuccess: () => { refresh(); setEditingPrice(null); toast.success("Price updated."); },
+    onError: errToast,
+  });
+  const connect = useMutation({
+    mutationFn: ({ listing, perfume }: { listing: Listing; perfume: { name: string; brand: string } }) => connectListing(listing.id, perfume, listing.perfume_name),
+    onSuccess: (_d, { perfume }) => {
+      refresh();
+      qc.invalidateQueries({ queryKey: ["market", userId] });
+      setConnecting(null);
+      toast.success(`Connected. Your listing is now ${perfume.brand} ${perfume.name}.`);
+    },
     onError: errToast,
   });
   const bulk = useMutation({
@@ -268,7 +291,7 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
             return (
               <li
                 key={l.id}
-                className="rounded-2xl border border-black/5 bg-white overflow-hidden shadow-sm"
+                className={`rounded-2xl border border-black/5 bg-white shadow-sm ${connecting?.id === l.id ? "" : "overflow-hidden"}`}
               >
                 {l.images?.[0] && (
                   <Image
@@ -299,6 +322,27 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
                     {l.sub_brand ? ` • ${l.sub_brand}` : ""}
                   </div>
                   <h4 className="mt-1 font-semibold">{l.perfume_name}</h4>
+
+                  {unknown.has(l.id) && (
+                    <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                      <p className="text-xs text-amber-900">This name is not in our perfume list, so buyers may miss it on the perfume’s page.</p>
+                      {connecting?.id === l.id ? (
+                        <div className="mt-2">
+                          <PerfumeComboBox
+                            label="Type the perfume name"
+                            placeholder="For example, Nocturno"
+                            value={connecting.value}
+                            onChange={(value) => setConnecting({ id: l.id, value })}
+                            onSelect={(perfume) => perfume && !connect.isPending && connect.mutate({ listing: l, perfume })}
+                          />
+                          <p className="mt-1.5 text-xs text-gray-600">Tap your perfume and your listing takes its name. Not there? Leave it as it is.</p>
+                          <button type="button" onClick={() => setConnecting(null)} className="min-h-[36px] text-xs text-gray-600 underline">Cancel</button>
+                        </div>
+                      ) : (
+                        <button type="button" onClick={() => setConnecting({ id: l.id, value: "" })} className="mt-2 min-h-[44px] w-full rounded-xl bg-[#1a1a1a] px-3 text-sm font-semibold text-white">Connect</button>
+                      )}
+                    </div>
+                  )}
 
                   {timeAgo(l.created_at) && (
                     <div className="mt-0.5 text-xs text-gray-400">Posted {timeAgo(l.created_at)}</div>

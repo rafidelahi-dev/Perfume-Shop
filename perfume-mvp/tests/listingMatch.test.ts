@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { listingFilter, slugsForListingNames } from '@/lib/listingMatch'
+import { listingFilter, nameSearchFilters, slugsForListingNames } from '@/lib/listingMatch'
 
 const perfumes = [
   { slug: 'khamrah', name: 'Khamrah', search_terms: ['khamrah'] },
@@ -29,4 +29,10 @@ describe('listingFilter', () => {
         'and(perfume_name.ilike."A \\"B\\", C ",brand.ilike."Dior")'
     )
   })
+})
+
+it('searches each typed word on its own, and loosely by its first letters', () => {
+  expect(nameSearchFilters('Rayhaan (Elixir),')).toEqual(['name.ilike.%Rayhaan%,brand.ilike.%Rayhaan%', 'name.ilike.%Elixir%,brand.ilike.%Elixir%'])
+  expect(nameSearchFilters('Nocturne', true)).toEqual(['name.ilike.%Noctu%,brand.ilike.%Noctu%'])
+  expect(nameSearchFilters('?!')).toEqual([])
 })

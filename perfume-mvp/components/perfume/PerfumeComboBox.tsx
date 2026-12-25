@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import ComboBox from "@/components/ComboBox";
 import { createPublicSupabase } from "@/lib/queries/perfumes";
+import { nameSearchFilters } from "@/lib/listingMatch";
 
 type PerfumeMatch = { id: string; name: string; brand: string };
 
@@ -23,19 +24,22 @@ export default function PerfumeComboBox({ value, onChange, onSelect, label, plac
   const [matches, setMatches] = useState<PerfumeMatch[]>([]);
 
   useEffect(() => {
-    if (value.trim().length < 2) {
+    if (!nameSearchFilters(value).length || value.trim().length < 2) {
       setMatches([]);
       return;
     }
     let cancelled = false;
     const timer = setTimeout(async () => {
       const supabase = createPublicSupabase();
-      const { data } = await supabase
-        .from("perfumes")
-        .select("id, name, brand")
-        .or(`name.ilike.%${value}%,brand.ilike.%${value}%`)
-        .limit(8);
-      if (!cancelled) setMatches((data ?? []) as PerfumeMatch[]);
+      // Second try finds near spellings: "Nocturne Elixir" → "Nocturno Pour Homme Elixir".
+      for (const loose of [false, true]) {
+        let q = supabase.from("perfumes").select("id, name, brand").eq("is_hidden", false);
+        for (const f of nameSearchFilters(value, loose)) q = q.or(f);
+        const { data } = await q.order("name").limit(8);
+        if (cancelled) return;
+        setMatches((data ?? []) as PerfumeMatch[]);
+        if (data?.length) return;
+      }
     }, 250);
     return () => {
       cancelled = true;

@@ -85,6 +85,16 @@ export async function updateListingPrice(id: string, price: number) {
   refreshPages({ listings: data });
 }
 
+/** Rename my listing to a catalogue perfume, so its page, market price and alerts find it. */
+export async function connectListing(id: string, perfume: { name: string; brand: string }, oldName: string | null) {
+  const userId = await getSessionUserId();
+  const { data, error } = await supabase.from("listings").update({ brand: perfume.brand, sub_brand: null, perfume_name: perfume.name })
+    .eq("id", id).eq("user_id", userId).select("id, perfume_name");
+  if (error) throw error;
+  if (!data.length) throw new Error("Could not update this listing. Refresh the page and try again.");
+  refreshPages({ listings: [...data, { id, perfume_name: oldName }] });
+}
+
 /** Apply a % change to many listings (intact/partial price; every decant size). */
 export async function adjustPrices(
   rows: { id: string; type: string | null; price: number | null; decant_options: { ml: number; price: number }[] | null }[],

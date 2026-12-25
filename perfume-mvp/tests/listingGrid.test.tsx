@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const t = vi.hoisted(() => ({
   logSales: vi.fn(async () => {}), undoWholeSales: vi.fn(async () => {}), setListingSold: vi.fn(async () => {}),
-  updateListingPrice: vi.fn(async () => {}), setManySold: vi.fn(async () => {}), adjustPrices: vi.fn(async (_rows: unknown, _pct: number, _step: number) => {}),
+  connectListing: vi.fn(async () => {}), updateListingPrice: vi.fn(async () => {}), setManySold: vi.fn(async () => {}), adjustPrices: vi.fn(async (_rows: unknown, _pct: number, _step: number) => {}),
 }));
 const days = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
 const LISTINGS = [
@@ -27,9 +27,14 @@ vi.mock("@/lib/queries/sellerTools", () => ({
   activeRecipe: () => null,
   fetchCosts: async () => ({ a: { cost_total: 10000, cost_bottle_ml: 100 } }),
   fetchSettings: async () => ({ default_margin_pct: 20, round_to: 10, per_ml_rate: null, pricing_mode: "simple", cost_recipe: null }),
-  logSales: t.logSales, undoWholeSales: t.undoWholeSales, updateListingPrice: t.updateListingPrice,
+  connectListing: t.connectListing, logSales: t.logSales, undoWholeSales: t.undoWholeSales, updateListingPrice: t.updateListingPrice,
   setManySold: t.setManySold, adjustPrices: t.adjustPrices, deleteMany: vi.fn(),
 }));
+
+vi.mock("@/components/perfume/PerfumeComboBox", () => ({
+  default: ({ onSelect }: { onSelect: (p: unknown) => void }) => <button onClick={() => onSelect({ id: "p", name: "Aventus Cologne", brand: "Creed" })}>pick</button>,
+}));
+vi.stubGlobal("fetch", async () => Response.json({ mine: [{ id: "a", known: true }, { id: "b", known: false }] }));
 
 import { ListingGrid } from "@/app/dashboard/listings/listingComponents/ListingGrid";
 
@@ -66,6 +71,15 @@ describe("ListingGrid", () => {
     await userEvent.type(input, "11500");
     await userEvent.click(c.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(t.updateListingPrice).toHaveBeenCalledWith("a", 11500));
+  });
+
+  it("offers Connect only for a name we don't know, and renames to the picked perfume", async () => {
+    setup();
+    const c = within(await card("Aventus"));
+    await userEvent.click(await c.findByRole("button", { name: "Connect" }));
+    await userEvent.click(c.getByRole("button", { name: "pick" }));
+    await waitFor(() => expect(t.connectListing).toHaveBeenCalledWith("b", { id: "p", name: "Aventus Cologne", brand: "Creed" }, "Aventus"));
+    expect(within(await card("Sauvage")).queryByRole("button", { name: "Connect" })).toBeNull();
   });
 
   it("logs a decant sale by size, qty and price", async () => {

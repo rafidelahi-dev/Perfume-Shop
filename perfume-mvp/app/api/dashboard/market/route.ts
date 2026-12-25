@@ -32,7 +32,11 @@ export async function GET(req: Request) {
         .eq("is_hidden", false).neq("status", "sold").order("id").range(a, b) as unknown as PromiseLike<{ data: Listing[] | null; error: { message: string } | null }>),
     ]);
     const index = buildMatchIndex(perfumes);
+    const nameKey = (brand: string | null, name: string | null) => `${brand ?? ""}|${name ?? ""}`.toLowerCase().replace(/\s+/g, " ").trim();
+    const byName = new Map(perfumes.map((p) => [nameKey(p.brand, p.name), p]));
     const matched = listings.map((l) => {
+      const exact = byName.get(nameKey(l.brand, l.perfume_name));
+      if (exact) return { l, perfume: exact };
       const m = matchPerfume(index, `${l.brand ?? ""} ${l.perfume_name ?? ""}`, l.brand ?? "");
       return { l, perfume: m?.sure ? m.perfume : null };
     });
