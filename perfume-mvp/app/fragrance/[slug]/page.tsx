@@ -15,6 +15,7 @@ import { L, LangToggle } from '@/lib/lang';
 import NotePyramid from '@/components/perfume/NotePyramid';
 import { fetchNoteInfo } from '@/lib/queries/notes';
 import { AtAGlance, BestFor } from '@/components/perfume/AtAGlance';
+import WillILikeIt from '@/components/perfume/WillILikeIt';
 import { buildGlance } from '@/lib/glance';
 import FeedbackSection from '@/components/reviews/FeedbackSection';
 import {
@@ -267,6 +268,8 @@ export default async function FragrancePage({ params }: Props) {
         </div>
 
         <BestFor glance={glance} />
+
+        <WillILikeIt slug={perfume.slug} name={perfume.name} />
 
         <section className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
           <div className="mb-4 flex items-center justify-between gap-3">

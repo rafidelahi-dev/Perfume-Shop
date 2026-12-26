@@ -60,6 +60,7 @@ const Footer = () => {
               <ul className="space-y-3">
                 <li><Link href="/perfumes" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Sell Posts</Link></li>
                 <li><Link href="/fragrances" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Fragrance Directory</Link></li>
+                <li><Link href="/scent-match" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Scent Match</Link></li>
                 <li><Link href="/wanted" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Wanted Perfumes</Link></li>
                 <li><Link href="/blog" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Blog</Link></li>
                 <li><Link href="/dashboard/listings" className="text-gray-400 hover:text-[#d4af37] transition-colors text-sm">Sell Perfume</Link></li>

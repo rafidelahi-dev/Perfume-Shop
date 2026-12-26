@@ -17,6 +17,7 @@ export default function ComparePage() {
       <Header />
       <main className="min-h-screen bg-[#fdfbf7] px-4 pb-20 pt-28 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#d4af37]">Compare</p>
           <h1 className="mb-2 font-serif text-3xl font-bold text-[#1a1a1a] sm:text-4xl">
             <L en="Compare perfumes" bn="পারফিউম তুলনা" />
           </h1>

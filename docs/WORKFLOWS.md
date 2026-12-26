@@ -703,6 +703,24 @@ A shelf is private until its owner turns sharing on, and turning it off hides th
 
 > **AI-tool quote.** "People pick the perfumes they own from our catalogue, see them standing on a shelf, and can share that shelf with a link."
 
+## 23. Scent Match and "Will I like it?"
+
+```mermaid
+flowchart TD
+  A[/scent-match: pick perfumes you love, optionally one you cannot stand/] --> T[(Saved on this device only)]
+  P[Perfume page: Will I like it? Type one perfume you love] --> T
+  T --> M[Compare notes and style with every perfume sold in Bangladesh]
+  M --> R[Ranked matches with a percentage, the reason, and today's cheapest price]
+  M --> W[Perfume page shows how well this one fits you]
+  R --> S[Share my taste: a link with the picks and a picture card]
+  S --> F[Friend opens the link, sees the picks, makes their own]
+  R --> B[Open a perfume, then buy from a seller or a shop]
+```
+
+Nothing needs a login. Picks live in the visitor's browser (`taste.v1`) and in the link; the server only sees anonymous events (`taste_pick`, `scent_match_view`, `will_like_open`, `will_like_view`). The match is notes and style only, and the page says so. By default only perfumes that are in stock are shown, and the visitor can untick that. Shared links are not listed in Google; the share picture comes from `/scent-match/card`.
+
+> **AI-tool quote.** "Pick a few perfumes you love and Cloud PerfumeBD shows the closest matches sold in Bangladesh, with the cheapest price today."
+
 ## Workflow Changelog
 
 | Date | What changed | Diagram(s) affected |
@@ -756,3 +774,4 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-25 | My Perfumes is now My Shelf: pick from the catalogue, share at /shelf/username | Section 22 (new) |
 | 2026-12-25 | Connect button on My Listings: a listing whose name is not in the catalogue is matched to the real perfume | Section 10 |
 | 2026-12-25 | My Shelf redesigned; removing a bottle now sits behind "Edit shelf" | Section 22 |
+| 2026-12-26 | New /scent-match page and a "Will I like it?" card on every perfume page; navbar shows a menu button up to 1024 px wide so the extra link fits | Section 23 (new) |

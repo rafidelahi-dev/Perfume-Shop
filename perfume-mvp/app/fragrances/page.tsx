@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import Finder from './Finder'
@@ -55,6 +56,9 @@ export default async function FragranceDirectoryPage() {
               Pick notes you like, a budget and a season, or name a perfume you love and find a cheaper one like it.
               {' '}{entries.length} fragrances from {brandCount} brands.
             </p>
+            <Link href="/scent-match" className="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-[#d4af37] px-5 text-sm font-medium text-[#7a5c0c] transition hover:bg-[#fbf3dc]">
+              Not sure what to search? Try Scent Match
+            </Link>
           </div>
 
           <Finder entries={entries} />

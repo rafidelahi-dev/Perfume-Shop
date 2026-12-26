@@ -37,7 +37,7 @@ function NavLink({
   return (
     <Link
       href={href}
-      className={`relative z-10 px-4 py-2 rounded-full text-sm font-medium transition-colors duration-200 ${
+      className={`relative z-10 whitespace-nowrap px-3 xl:px-4 py-2 rounded-full text-sm font-medium transition-colors duration-200 ${
         isActive
           ? "bg-[#1a1a1a] text-[#f8f7f3]"
           : `text-[#1a1a1a]/70 hover:text-[#1a1a1a] ${slide ? "" : "hover:bg-black/5"}`
@@ -160,7 +160,7 @@ export default function Header({
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1">
             <div
               className="relative flex items-center gap-1"
               onMouseOver={(e) => movePillTo((e.target as HTMLElement).closest("a"))}
@@ -180,14 +180,15 @@ export default function Header({
               <NavLink slide href="/" label="Home" />
               <NavLink slide href="/perfumes" label="Sell Post" />
               <NavLink slide href="/fragrances" label="Fragrances" />
+              <NavLink slide href="/scent-match" label="Scent Match" />
               <NavLink slide href="/blog" label="Blog" />
               <NavLink
                 slide
                 href="/partials"
                 label={
                   <>
-                    <span className="lg:hidden">Partials</span>
-                    <span className="hidden lg:inline">Drop your partials</span>
+                    <span className="xl:hidden">Partials</span>
+                    <span className="hidden xl:inline">Drop your partials</span>
                   </>
                 }
               />
@@ -228,13 +229,13 @@ export default function Header({
               </div>
             ) : (
               <div className="flex items-center gap-3 ml-2">
-                <Link rel="nofollow" href={`/login?next=${next}`} className="text-sm font-medium hover:text-[#d4af37] transition-colors">
+                <Link rel="nofollow" href={`/login?next=${next}`} className="whitespace-nowrap text-sm font-medium hover:text-[#d4af37] transition-colors">
                   Log in
                 </Link>
                 <Link
                   rel="nofollow"
                   href={`/signup?next=${next}`}
-                  className="rounded-full bg-[#1a1a1a] px-5 py-2.5 text-sm font-medium text-white transition-all hover:bg-[#333] hover:shadow-lg"
+                  className="whitespace-nowrap rounded-full bg-[#1a1a1a] px-5 py-2.5 text-sm font-medium text-white transition-all hover:bg-[#333] hover:shadow-lg"
                 >
                   Sign up
                 </Link>
@@ -243,7 +244,7 @@ export default function Header({
           </nav>
 
           {/* Mobile menu button */}
-          <div className="flex items-center gap-1 md:hidden">
+          <div className="flex items-center gap-1 lg:hidden">
           {!hideMobileBurger && (
             <button
               onClick={() => setOpen((o) => !o)}
@@ -263,11 +264,12 @@ export default function Header({
 
       {/* Mobile Drawer */}
       {!hideMobileBurger && open && (
-        <div className="fixed inset-0 z-40 overflow-y-auto bg-white pt-24 px-6 pb-10 md:hidden animate-in slide-in-from-top-10 fade-in duration-200">
+        <div className="fixed inset-0 z-40 overflow-y-auto bg-white pt-24 px-6 pb-10 lg:hidden animate-in slide-in-from-top-10 fade-in duration-200">
            <div className="flex flex-col space-y-4">
             <NavLink href="/" label="Home" />
             <NavLink href="/perfumes" label="Sell Post" />
             <NavLink href="/fragrances" label="Fragrances" />
+            <NavLink href="/scent-match" label="Scent Match" />
             <NavLink href="/blog" label="Blog" />
             <NavLink href="/partials" label="Drop your partials" />
             <NavLink href="/wanted" label="Wanted" />
