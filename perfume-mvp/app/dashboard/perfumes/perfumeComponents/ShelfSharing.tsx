@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import ShareButton from "@/components/ui/ShareButton";
+import ShelfImageButton from "@/components/shelf/ShelfImageButton";
 import { L } from "@/lib/lang";
 import { qk } from "@/lib/queries/key";
 import { fetchShelfSharing, setShelfSharing } from "@/lib/queries/userPerfumes";
@@ -36,6 +37,7 @@ export default function ShelfSharing({ userId }: { userId?: string | null }) {
       {data?.shelf_public && (
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <ShareButton title={`${data.display_name || data.username}'s perfume shelf`} path={`/shelf/${data.username}`} />
+          <ShelfImageButton username={data.username} />
           <Link href={`/shelf/${data.username}`} className="inline-flex min-h-[44px] items-center text-sm underline hover:text-[#8a6d00]"><L en="See what others see" bn="অন্যরা যা দেখবে" /></Link>
         </div>
       )}

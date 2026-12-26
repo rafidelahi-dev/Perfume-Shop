@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Shelf from "@/components/shelf/Shelf";
 import ShareButton from "@/components/ui/ShareButton";
+import ShelfImageButton from "@/components/shelf/ShelfImageButton";
 import { L, LangToggle } from "@/lib/lang";
 import { fetchPublicShelf } from "@/lib/publicShelf";
 
@@ -52,6 +53,7 @@ export default async function ShelfPage({ params }: Props) {
           <div className="flex flex-wrap items-center gap-3">
             <LangToggle />
             <ShareButton title={`${name}'s perfume shelf`} path={`/shelf/${username}`} />
+            {items.length > 0 && <ShelfImageButton username={username} />}
           </div>
         </div>
         {items.length > 0 ? <Shelf items={items} /> : <p className="rounded-2xl border border-black/5 bg-white p-8 text-center text-gray-600"><L en="Nothing on this shelf yet." bn="এই শেলফে এখনো কিছু নেই।" /></p>}

@@ -694,10 +694,13 @@ flowchart TD
   V --> P{Let others see my shelf?}
   P -->|Off, the default| N[/shelf/username does not exist for others/]
   P -->|On| U[/shelf/username with a share picture/]
+  U --> I[Save as picture: one 4:5 card, max 12 bottles, rest counted]
   U --> M[Visitor makes their own shelf]
 ```
 
 To take a bottle off (or change one typed in by hand), press **Edit shelf**; the remove buttons appear only then. Catalogue bottle pictures need a transparent background and the bottle touching the bottom edge, otherwise they show a white box or float above the ledge.
+
+The picture (`/shelf/username/image`) is always one phone screen, so nobody zooms: 1 to 12 bottles get bigger or smaller cells, and a longer shelf shows the first 12 with "+ N more on the shelf" and the link. On a phone the button opens the share sheet with the picture attached; on a computer it downloads.
 
 A shelf is private until its owner turns sharing on, and turning it off hides the page at once (the share picture can stay cached for about 5 minutes, longer in chat apps). Others see only brand, name and picture, never notes or purchase dates. Shared shelves are not listed in Google.
 
@@ -775,3 +778,4 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-25 | Connect button on My Listings: a listing whose name is not in the catalogue is matched to the real perfume | Section 10 |
 | 2026-12-25 | My Shelf redesigned; removing a bottle now sits behind "Edit shelf" | Section 22 |
 | 2026-12-26 | New /scent-match page and a "Will I like it?" card on every perfume page; navbar shows a menu button up to 1024 px wide so the extra link fits | Section 23 (new) |
+| 2026-12-27 | Shelf can be saved as one picture (4:5, up to 12 bottles) from the public shelf and from My Shelf | Section 22 |
