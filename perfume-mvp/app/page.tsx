@@ -6,8 +6,8 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Link from "next/link";
 import TrendingSection from "@/components/TrendingSection";
-import HeroVideo from "@/components/HeroVideo";
-import HeroIntro from "@/components/motion/HeroIntro";
+import ScrollStory from "@/components/home/ScrollStory";
+import { loadStoryBottles } from "@/lib/homeStory";
 import HowItWorks from "@/components/HowItWorks";
 import HowToVideos from "@/components/HowToVideos";
 import BrandMarquee from "@/components/BrandMarquee";
@@ -71,7 +71,7 @@ const organizationSchema = (sameAs: string[]) => ({
 });
 
 export default async function Home() {
-  const initialTrending = await fetchInitialTrending();
+  const [initialTrending, storyBottles] = await Promise.all([fetchInitialTrending(), loadStoryBottles()]);
   const { data: socials } = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
     .from("site_socials").select("url");
   const sameAs = (socials ?? []).map((r) => r.url as string);
@@ -88,38 +88,7 @@ export default async function Home() {
       />
       <Header />
 
-      {/* Enhanced Hero Section */}
-      <section className="relative w-full overflow-hidden min-h-[90vh] flex items-center justify-center pb-10 pt-20">
-        {/* Background Image Carousel (client component) */}
-        <HeroVideo />
-
-        <HeroIntro className="relative z-10 mx-auto max-w-7xl text-center px-6 sm:px-12 flex flex-col items-center">
-
-          <h1 data-hero className="text-5xl font-light tracking-tight text-[#111] sm:text-7xl lg:text-8xl mb-8">
-            Discover Your
-            <span className="block mt-2 font-serif italic text-[#d4af37] drop-shadow-sm">Signature Scent</span>
-          </h1>
-
-          <p data-hero className="mt-2 text-lg sm:text-xl text-[#111] max-w-2xl mx-auto leading-relaxed font-normal">
-            {"Bangladesh's first community driven marketplace. Every sell post in one place: decants, partials and full bottles. Know what's worth your money and compare real prices."}
-          </p>
-
-          <div data-hero className="mt-10 flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-            <Link
-              href="/perfumes"
-              className="btn hover-lift bg-[#1a1a1a] text-white hover:bg-black border-none text-base px-10 py-4 rounded-full shadow-xl hover:shadow-2xl duration-300"
-            >
-              Browse Sell Posts
-            </Link>
-            <Link
-              href="/partials"
-              className="btn hover-lift bg-white/60 backdrop-blur-md border border-[#d4af37] text-[#1a1a1a] hover:bg-[#d4af37] text-base px-10 py-4 rounded-full shadow-sm hover:shadow-md duration-300"
-            >
-              Drop Your Partial
-            </Link>
-          </div>
-        </HeroIntro>
-      </section>
+      <ScrollStory bottles={storyBottles} />
 
       <HowItWorks />
       <HowToVideos />

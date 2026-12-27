@@ -30,6 +30,8 @@ remotePatterns.push({
 });
 
 const nextConfig = {
+  // dev only: lets a phone on the same Wi-Fi load the dev server; ignored in production builds
+  allowedDevOrigins: ['192.168.68.110', '192.168.*.*'],
   images: {
     remotePatterns,
     minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days — reduces repeated fetches to Supabase storage
