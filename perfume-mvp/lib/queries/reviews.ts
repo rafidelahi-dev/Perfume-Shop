@@ -57,6 +57,11 @@ export async function fetchMyPerfumeState(perfumeId: string): Promise<MyPerfumeS
   return { review: state.review ?? null, votes: state.votes ?? [] };
 }
 
+/** Postgres rate-limit errors are plain objects, so the UI never saw their text. */
+function friendly(e: { message: string }): Error {
+  return new Error(/too many/i.test(e.message) ? "You are going fast. Wait a few minutes and try again." : e.message);
+}
+
 /** Tapping a star: update the caller's review if one exists, otherwise create it. */
 export async function saveRating(perfumeId: string, rating: number): Promise<void> {
   await writeRating(perfumeId, rating);
@@ -89,7 +94,7 @@ async function writeRating(perfumeId: string, rating: number): Promise<void> {
     if (retry.error) throw retry.error;
     return;
   }
-  throw error;
+  throw friendly(error);
 }
 
 export async function updateReviewDetails(id: string, details: ReviewDetails): Promise<void> {
@@ -117,7 +122,7 @@ export async function castVote(
     p_option: option,
     p_value: value,
   });
-  if (error) throw error;
+  if (error) throw friendly(error);
   refreshPages({ perfumeId });
 }
 

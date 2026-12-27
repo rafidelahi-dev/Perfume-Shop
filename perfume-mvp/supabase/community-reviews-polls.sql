@@ -93,7 +93,7 @@ CREATE OR REPLACE FUNCTION public.reviews_rate_limit()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF (SELECT count(*) FROM public.reviews
-      WHERE user_id = NEW.user_id AND created_at > now() - interval '1 hour') >= 10 THEN
+      WHERE user_id = NEW.user_id AND created_at > now() - interval '1 hour') >= 30 THEN
     RAISE EXCEPTION 'Too many reviews. Please try again later.';
   END IF;
   RETURN NEW;
@@ -141,7 +141,7 @@ BEGIN
   IF opt_kind = 'single' AND p_value = -1 THEN RAISE EXCEPTION 'Invalid vote value'; END IF;
 
   IF (SELECT count(*) FROM public.perfume_votes
-      WHERE user_id = uid AND updated_at > now() - interval '1 hour') >= 60 THEN
+      WHERE user_id = uid AND updated_at > now() - interval '1 hour') >= 400 THEN
     RAISE EXCEPTION 'Too many votes. Please try again later.';
   END IF;
 
