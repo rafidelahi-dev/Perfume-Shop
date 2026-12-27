@@ -5,7 +5,7 @@ export const HOME_STORY_SLUGS = {
   hero: "french-avenue-liquid-brun", // rich, heavy and widely talked about in Bangladesh right now
   full: "armaf-club-de-nuit-intense-man", // 100 ml scene
   part: "maison-francis-kurkdjian-baccarat-rouge-540", // partial scene: trendy and pricey, so people split it
-  dec: ["tom-ford-ombre-leather", "afnan-9pm", "dior-sauvage"], // luxury, dupe, designer; keep all three tall so the row looks even
+  dec: ["louis-vuitton-imagination", "afnan-9pm", "dior-sauvage"], // luxury, dupe, designer; keep all three tall so the row looks even
 } as const;
 
 export type StoryBottle = { src: string; alt: string };
@@ -17,7 +17,7 @@ const FALLBACK: Record<string, StoryBottle> = {
   "french-avenue-liquid-brun": { src: `${CUT}5774655e0de376f9bd38ef250e7c2fff.webp`, alt: "French Avenue Liquid Brun bottle" },
   "armaf-club-de-nuit-intense-man": { src: `${CUT}30b9160bcaf792e04d41d2cf5b38c077.webp`, alt: "Armaf Club de Nuit Intense Man bottle" },
   "maison-francis-kurkdjian-baccarat-rouge-540": { src: `${CUT}e8ef17856c656d04e3a7c45162d2b4b2.webp`, alt: "Maison Francis Kurkdjian Baccarat Rouge 540 bottle" },
-  "tom-ford-ombre-leather": { src: `${CUT}498641d19600b98375629f7a2739b5fe.webp`, alt: "Tom Ford Ombre Leather bottle" },
+  "louis-vuitton-imagination": { src: `${CUT}8efc65ac8eed8aa46eedaa071934e28a.webp`, alt: "Louis Vuitton Imagination bottle" },
   "afnan-9pm": { src: `${CUT}863c9b41625b6d650f521b59e7c2fb86.webp`, alt: "Afnan 9pm bottle" },
   "dior-sauvage": { src: `${CUT}ac358999db77412a710a9f424065f64c.webp`, alt: "Dior Sauvage bottle" },
 };
