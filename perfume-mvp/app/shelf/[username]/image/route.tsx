@@ -12,7 +12,7 @@ const fit = (t: string, width: number, px: number) => { const max = Math.floor(w
 
 const WALL = "#e9e2d7", INK = "#2b2520", GOLD = "#8a6a28", BAND = "#ddd5c9";
 
-/** A picture of the shelf to save or send in a chat: always one phone screen (2:3), at most 9 bottles, the rest counted. */
+/** A picture of the shelf to save or send in a chat: always one phone screen (2:3), at most 12 bottles, the rest counted. */
 export async function GET(req: Request, { params }: { params: Promise<{ username: string }> }) {
   const shelf = await fetchPublicShelf((await params).username);
   if (!shelf) return new Response("Not found", { status: 404 });

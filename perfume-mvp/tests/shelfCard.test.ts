@@ -12,9 +12,9 @@ describe("gridFor", () => {
       expect(g.bottleW).toBeGreaterThan(100);
     }
   });
-  it("caps the card at 9 and counts the rest", () => {
-    expect(gridFor(40)).toMatchObject({ shown: MAX_ON_CARD, more: 31 });
-    expect(gridFor(9).more).toBe(0);
+  it("caps the card at 12 and counts the rest", () => {
+    expect(gridFor(40)).toMatchObject({ shown: MAX_ON_CARD, more: 28 });
+    expect(gridFor(12).more).toBe(0);
   });
   it("lays small shelves out evenly", () => {
     expect(gridFor(3)).toMatchObject({ cols: 3, rows: 1 });
