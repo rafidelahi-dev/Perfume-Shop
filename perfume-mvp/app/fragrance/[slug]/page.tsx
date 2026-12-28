@@ -14,7 +14,7 @@ import PerfumeGallery from '@/components/perfume/PerfumeGallery';
 import { L, LangToggle } from '@/lib/lang';
 import NotePyramid from '@/components/perfume/NotePyramid';
 import { fetchNoteInfo } from '@/lib/queries/notes';
-import { AtAGlance, BestFor } from '@/components/perfume/AtAGlance';
+import { AtAGlance, BestFor, glanceHasData } from '@/components/perfume/AtAGlance';
 import WillILikeIt from '@/components/perfume/WillILikeIt';
 import { buildGlance } from '@/lib/glance';
 import FeedbackSection from '@/components/reviews/FeedbackSection';
@@ -141,7 +141,6 @@ export default async function FragrancePage({ params }: Props) {
   const highPrice = prices.length > 0 ? Math.max(...prices) : null;
   const glance = buildGlance(aggregate, lowPrice, trend);
   const description = publicDescription(perfume.house_description);
-  const shopCount = new Set(offers.map((o) => o.shop)).size;
   const descriptionBn = banglaDescription(perfume, noteInfo) || description;
   const climate = climateNote(perfume.accords);
 
@@ -262,14 +261,12 @@ export default async function FragrancePage({ params }: Props) {
           </div>
         </div>
 
-        <div className="mb-8 grid items-start gap-6 md:grid-cols-2">
+        <div className={`mb-8 grid items-start gap-6 ${glanceHasData(glance) ? "md:grid-cols-2" : ""}`}>
           <PerfumeGallery images={perfume.images ?? []} name={perfume.name} />
           <AtAGlance glance={glance} accords={perfume.accords} />
         </div>
 
         <BestFor glance={glance} />
-
-        <WillILikeIt slug={perfume.slug} name={perfume.name} />
 
         <section className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
@@ -283,9 +280,7 @@ export default async function FragrancePage({ params }: Props) {
           />
         </section>
 
-        <OurListings listings={listings} perfumeId={perfume.id} name={perfume.name} />
-
-        {(description || climate || shopCount > 0) && (
+        {(description || climate) && (
           <section className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
             <h2 className="mb-3 text-lg font-serif font-semibold text-[#1a1a1a]">
               <L en={`About ${perfume.name}`} bn={`${perfume.name} সম্পর্কে`} />
@@ -294,24 +289,10 @@ export default async function FragrancePage({ params }: Props) {
               {description && <p><L en={description} bn={descriptionBn} /></p>}
               {climate && <p><L {...climate} /></p>}
             </div>
-            {shopCount > 0 && (
-              <a href="#shops" className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#d4af37] px-5 text-sm font-medium text-[#7a5c0c] transition hover:bg-[#fbf3dc]">
-                <L en={`See ${shopCount} other shop${shopCount > 1 ? 's' : ''} selling this`} bn={`আরও ${shopCount.toLocaleString('bn-BD')}টি দোকানে দেখুন`} />
-                <span aria-hidden>↓</span>
-              </a>
-            )}
           </section>
         )}
 
-        <div className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
-          <FeedbackSection
-            perfumeId={perfume.id}
-            slug={perfume.slug}
-            perfumeName={perfume.name}
-            initialAggregate={aggregate}
-            initialReviews={reviews}
-          />
-        </div>
+        <OurListings listings={listings} perfumeId={perfume.id} name={perfume.name} />
 
         <OtherShops offers={offers} name={perfume.name} image={perfume.images?.[0] ?? null} />
         {(lowPrice !== null || offers.some((o) => o.in_stock)) && <PriceDrop perfumeId={perfume.id} />}
@@ -322,6 +303,18 @@ export default async function FragrancePage({ params }: Props) {
           <Link href={`/compare?p=${perfume.slug}`} className="inline-flex min-h-[44px] items-center rounded-full border border-black/15 bg-white px-5 text-sm font-medium hover:border-[#d4af37]">
             <L en="Compare with another" bn="অন্যটির সাথে তুলনা" />
           </Link>
+        </div>
+
+        <WillILikeIt slug={perfume.slug} name={perfume.name} />
+
+        <div className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
+          <FeedbackSection
+            perfumeId={perfume.id}
+            slug={perfume.slug}
+            perfumeName={perfume.name}
+            initialAggregate={aggregate}
+            initialReviews={reviews}
+          />
         </div>
 
         {(perfume.authenticity_batch_code || perfume.authenticity_packaging_notes || perfume.authenticity_other_notes) && (

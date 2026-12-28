@@ -11,7 +11,7 @@ import { addTo, bandLabel, fitFor, knownPerfumes, tasteToQuery, whyLines } from 
 import { saveTaste, useSavedTaste } from '@/lib/tasteStore'
 
 const box = 'mb-8 rounded-2xl border border-black/5 bg-white p-6'
-const cta = 'inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#d4af37] px-5 text-sm font-medium text-[#7a5c0c] transition hover:bg-[#fbf3dc]'
+const cta = 'flex w-full min-h-[48px] items-center justify-center rounded-full border border-[#d4af37] px-5 text-sm font-medium text-[#7a5c0c] transition hover:bg-[#fbf3dc]'
 
 /** Compares this perfume with the ones the visitor loves (saved on their device) and says how likely they are to enjoy it. */
 export default function WillILikeIt({ slug, name }: { slug: string; name: string }) {

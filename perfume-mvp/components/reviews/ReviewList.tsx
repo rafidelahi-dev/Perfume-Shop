@@ -21,24 +21,16 @@ function hueFor(name: string) {
 
 export default function ReviewList({ reviews, onReport, onFirst }: Props) {
   if (reviews.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-gray-300 px-6 py-10 text-center">
-        <MessageSquarePlus size={28} className="text-[#d4af37]" aria-hidden />
-        <p className="font-serif text-lg font-semibold text-[#1a1a1a]">No reviews yet</p>
-        <p className="max-w-xs text-sm text-gray-600">
-          Your words could be the first thing the next buyer reads.
-        </p>
-        {onFirst && (
-          <button
-            type="button"
-            onClick={onFirst}
-            className="min-h-[44px] rounded-full bg-[#1a1a1a] px-5 text-sm font-semibold text-white transition-transform hover:scale-[1.03] active:scale-95"
-          >
-            Write the first review
-          </button>
-        )}
-      </div>
-    );
+    // Nothing to read yet: one slim prompt instead of a big empty box.
+    return onFirst ? (
+      <button
+        type="button"
+        onClick={onFirst}
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#d4af37] px-5 text-sm font-medium text-[#7a5c0c] transition hover:bg-[#fbf3dc]"
+      >
+        <MessageSquarePlus size={16} aria-hidden /> No reviews yet. Write the first
+      </button>
+    ) : null;
   }
   return (
     <ul className="space-y-4">

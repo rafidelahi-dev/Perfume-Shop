@@ -369,10 +369,26 @@ export default function PollsPanel({ polls, voterCounts, myVotes, onVote, onJoin
   const answered = loggedIn ? new Set(myVotes.map((v) => v.dimension)).size : 0;
   const total = POLLS.length;
   const done = loggedIn && answered === total;
+  // Polls nobody has voted on stay folded away: a wall of empty cards makes a young page look dead.
+  const [open, setOpen] = useState(false);
+  const voted = POLLS.filter((p) => (voterCounts[p.key] ?? 0) > 0 || (loggedIn && myVotes.some((v) => v.dimension === p.key)));
+  const empty = POLLS.filter((p) => !voted.includes(p));
+  const shown = open && loggedIn ? POLLS : voted;
+  const engaged = voted.length > 0 || (open && loggedIn);
 
   return (
-    <div className="space-y-5">
-      {loggedIn ? (
+    <div className="space-y-4">
+      {!engaged && empty.length > 0 && (
+        <button
+          type="button"
+          onClick={loggedIn ? () => setOpen(true) : onJoin}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-[#d4af37] px-5 text-sm font-medium text-[#7a5c0c] transition hover:bg-[#fbf3dc]"
+        >
+          <Sparkles size={16} aria-hidden />
+          {loggedIn ? "No votes yet. Add your read" : "No votes yet. Join and be the first"}
+        </button>
+      )}
+      {engaged && (loggedIn ? (
         <div
           className={`flex items-center gap-4 rounded-2xl p-4 ${
             done ? "gold-sweep text-[#1a1a1a]" : "bg-[#1a1a1a] text-white"
@@ -423,10 +439,10 @@ export default function PollsPanel({ polls, voterCounts, myVotes, onVote, onJoin
             </button>
           </div>
         )
-      )}
+      ))}
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        {POLLS.map((poll) => (
+        {shown.map((poll) => (
           <PollCard
             key={poll.key}
             poll={poll}
@@ -437,6 +453,16 @@ export default function PollsPanel({ polls, voterCounts, myVotes, onVote, onJoin
           />
         ))}
       </div>
+
+      {loggedIn && !open && voted.length > 0 && empty.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex min-h-12 w-full items-center justify-center rounded-full border border-[#d4af37] px-5 text-sm font-medium text-[#7a5c0c] transition hover:bg-[#fbf3dc]"
+        >
+          Vote on {empty.length} more
+        </button>
+      )}
     </div>
   );
 }

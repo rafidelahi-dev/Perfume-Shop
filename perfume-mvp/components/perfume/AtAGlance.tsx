@@ -59,34 +59,39 @@ function Bar({ bar, color }: { bar: GlanceBar; color: string }) {
   );
 }
 
+/** True once any of the four bars has real votes behind it. */
+export const glanceHasData = (g: Glance) =>
+  g.dna.score != null || g.performance.score != null || g.price.score != null || g.trendFlames > 0;
+
 export function AtAGlance({ glance, accords }: { glance: Glance; accords: string[] }) {
   const { dna, performance, price, trendFlames } = glance;
+  if (!glanceHasData(glance)) return null; // empty bars read as "nobody cares": show nothing instead
   return (
     <section
       aria-label="At a glance"
       className="space-y-5 rounded-2xl border border-black/5 bg-white p-5 sm:p-6"
     >
-      <Row
+      {dna.score != null && <Row
         title={<L en="DNA" bn="ডিএনএ" />}
         hint={<Accords names={accords.slice(0, 3)} />}
         value={dna.label}
       >
         <Bar bar={dna} color="#d4af37" />
-      </Row>
+      </Row>}
 
-      <Row title={<L en="Performance" bn="স্থায়িত্ব ও ছড়ানো" />} value={performance.label}>
+      {performance.score != null && <Row title={<L en="Performance" bn="স্থায়িত্ব ও ছড়ানো" />} value={performance.label}>
         <Bar bar={performance} color="#f59e0b" />
-      </Row>
+      </Row>}
 
-      <Row
+      {price.score != null && <Row
         title={<L en="Price" bn="দাম" />}
         hint={price.lowPrice != null ? <L en={`from Tk ${Math.round(price.lowPrice).toLocaleString("en-US")}`} bn={`৳${Math.round(price.lowPrice).toLocaleString("bn-BD")} থেকে`} /> : undefined}
         value={price.label}
       >
         <Bar bar={price} color="#10b981" />
-      </Row>
+      </Row>}
 
-      <Row title={<L en="Trending" bn="ট্রেন্ডিং" />} value={TRENDING_LABELS[trendFlames]}>
+      {trendFlames > 0 && <Row title={<L en="Trending" bn="ট্রেন্ডিং" />} value={TRENDING_LABELS[trendFlames]}>
         <div className="flex justify-between" role="img" aria-label={`${trendFlames} of 5 flames`}>
           {[1, 2, 3, 4, 5].map((n) => (
             <Flame
@@ -96,7 +101,7 @@ export function AtAGlance({ glance, accords }: { glance: Glance; accords: string
             />
           ))}
         </div>
-      </Row>
+      </Row>}
     </section>
   );
 }
