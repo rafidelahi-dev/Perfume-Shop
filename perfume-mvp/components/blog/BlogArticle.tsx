@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import ArticleBody from './ArticleBody'
 import { jsonLd } from '@/lib/jsonLd'
+import { isEditorialAuthor } from '@/lib/site'
 import { listingFilter } from '@/lib/listingMatch'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import Header from '@/components/Header'
@@ -105,7 +106,8 @@ export default async function BlogArticle({
     post.blog_post_categories?.map((c: any) => c.blog_categories).filter(Boolean) ?? []
   const tags: { name: string; slug: string }[] =
     post.blog_post_tags?.map((t: any) => t.blog_tags).filter(Boolean) ?? []
-  const author = post.profiles
+  // Our own posts show the site as the author, not the account that saved them.
+  const author = isEditorialAuthor(post.profiles?.username) ? null : post.profiles
   const faq: FaqItem[] = Array.isArray(post.faq) ? post.faq : []
   const fragranceSlugs: string[] = post.fragrance_slugs ?? []
   const [featured, related] = await Promise.all([
@@ -126,11 +128,13 @@ export default async function BlogArticle({
     ...(post.cover_image_url && { image: [post.cover_image_url] }),
     ...(post.published_at && { datePublished: post.published_at }),
     ...(post.updated_at && { dateModified: post.updated_at }),
-    author: {
-      '@type': 'Person',
-      name: author?.display_name ?? 'Cloud PerfumeBD',
-      ...(author?.username && { url: `${SITE_URL}/perfumes/${author.username}` }),
-    },
+    author: author?.display_name
+      ? {
+          '@type': 'Person',
+          name: author.display_name,
+          ...(author.username && { url: `${SITE_URL}/perfumes/${author.username}` }),
+        }
+      : { '@type': 'Organization', name: 'Cloud PerfumeBD', url: SITE_URL },
     publisher: {
       '@type': 'Organization',
       name: 'Cloud PerfumeBD',

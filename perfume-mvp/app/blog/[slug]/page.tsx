@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import type { Metadata } from 'next'
 import { fetchAllRows } from '@/lib/fetchAllRows'
+import { isEditorialAuthor } from '@/lib/site'
 import BlogArticle, { ARTICLE_SELECT, SITE_URL } from '@/components/blog/BlogArticle'
 
 export const revalidate = 3600
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = publicClient()
   const { data, error } = await supabase
     .from('blog_posts')
-    .select('title, excerpt, meta_title, meta_description, cover_image_url, published_at, updated_at, profiles(display_name)')
+    .select('title, excerpt, meta_title, meta_description, cover_image_url, published_at, updated_at, profiles(display_name, username)')
     .eq('slug', slug)
     .eq('status', 'published')
     .maybeSingle()
@@ -40,7 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const isBangla = /[ঀ-৿]/.test(`${data.title} ${seoDescription}`)
   // Crawler-friendly 1200x630 JPEG made from the cover; without a cover the generated opengraph-image card is used.
   const shareImage = data.cover_image_url ? `${SITE_URL}/blog/${slug}/share` : null
-  const authorName = (data.profiles as unknown as { display_name: string | null } | null)?.display_name
+  const profile = data.profiles as unknown as { display_name: string | null; username: string | null } | null
+  const authorName = isEditorialAuthor(profile?.username) ? null : profile?.display_name
 
   return {
     title: seoTitle,
