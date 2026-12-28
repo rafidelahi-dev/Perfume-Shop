@@ -258,7 +258,7 @@ export default async function FragrancePage({ params }: Props) {
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <LangToggle />
-            <AddToShelf slug={perfume.slug} />
+            <AddToShelf slug={perfume.slug} brand={perfume.brand} name={perfume.name} />
           </div>
         </div>
 
