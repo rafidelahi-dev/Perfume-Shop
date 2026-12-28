@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test": "vitest run",
+    "blog:mcp": "node scripts/blog-mcp/server.mjs",
     "dev": "next dev",
     "build": "next build --turbopack",
     "start": "next start",
@@ -49,6 +50,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@remotion/bundler": "^4.0.548",
     "@remotion/cli": "^4.0.548",
     "@remotion/renderer": "^4.0.548",

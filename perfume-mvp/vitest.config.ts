@@ -10,5 +10,5 @@ export default defineConfig({
     },
   },
   esbuild: { jsx: "automatic" },
-  test: { include: ["tests/**/*.test.{ts,tsx}"], testTimeout: 20000 },
+  test: { include: ["tests/**/*.test.{ts,tsx,mjs}"], testTimeout: 20000 },
 });

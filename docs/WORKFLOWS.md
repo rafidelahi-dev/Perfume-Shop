@@ -528,6 +528,23 @@ Each published post counts views (one per browser session, automated browsers sk
 
 The script never publishes. Local images in the draft are uploaded to the `blog-images` bucket. On the article page an H2 called "Key takeaways" (or "মূল কথা") followed by a list becomes a highlighted box, and 3+ other H2s produce an "In this article" contents list.
 
+### Writing from Claude chat (no Claude Code)
+
+```mermaid
+flowchart TD
+  A[Owner asks in the Claude Desktop project] --> B[blog_playbook: rules]
+  B --> C[find_perfumes / add_perfume: catalogue + notes]
+  C --> D[perfume_offers nightly prices, shop_search live gaps, check_links]
+  D --> E[Claude writes post; make_images builds cover + notes diagram]
+  E --> F[lint_draft: blocks on any rule error]
+  F --> G[save_draft -> same upsert-draft.mjs, saved as DRAFT]
+  G --> H{Owner says publish?}
+  H -->|Yes| I[publish_post: status published, refresh pages, check live URL]
+  H -->|No| J[Stays a draft in /superadmin/blog]
+```
+
+Setup and limits: `docs/BLOG-FROM-CLAUDE-CHAT.md`. Posts saved from the owner account show Cloud PerfumeBD as author (`EDITORIAL_USERNAMES` in `lib/site.ts`).
+
 ## 15. Superadmin Dashboard Home and Live Event Feed
 
 ```mermaid
@@ -779,3 +796,5 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-25 | My Shelf redesigned; removing a bottle now sits behind "Edit shelf" | Section 22 |
 | 2026-12-26 | New /scent-match page and a "Will I like it?" card on every perfume page; navbar shows a menu button up to 1024 px wide so the extra link fits | Section 23 (new) |
 | 2026-12-27 | Shelf can be saved as one picture (2:3, up to 12 bottles; card made taller 2026-12-28 so bottles are bigger) from the public shelf and from My Shelf | Section 22 |
+| 2026-12-29 | Blog posts can be written, checked, saved and published from Claude Desktop chat; editorial posts credit Cloud PerfumeBD | Section 14 |
+| 2026-12-29 | Perfume page: sellers right after the description, empty rating/vote areas hidden or folded, "Will I like it?" button full width | Sections 6, 18 |
