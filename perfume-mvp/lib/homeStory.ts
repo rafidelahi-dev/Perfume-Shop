@@ -55,7 +55,9 @@ export const HOME_SHELF_SLUGS = [
   "paco-rabanne-1-million", "nishane-hacivat", "xerjoff-naxos-1861", "lattafa-asad-bourbon", "louis-vuitton-imagination",
 ];
 
-export async function loadShelfBottles(): Promise<StoryBottle[]> {
+export type ShelfBottle = StoryBottle & { slug: string };
+
+export async function loadShelfBottles(): Promise<ShelfBottle[]> {
   try {
     const { data } = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
       .from("perfumes")
@@ -66,7 +68,7 @@ export async function loadShelfBottles(): Promise<StoryBottle[]> {
     return HOME_SHELF_SLUGS.flatMap((slug) => {
       const p = found.get(slug);
       const src = (p?.images as string[] | null)?.[0];
-      return p && src ? [{ src, alt: `${p.brand} ${p.name} bottle` }] : [];
+      return p && src ? [{ slug, src, alt: `${p.brand} ${p.name} bottle` }] : [];
     });
   } catch {
     return []; // the section is left out

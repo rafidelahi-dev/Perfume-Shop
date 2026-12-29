@@ -6,12 +6,12 @@ import Link from "next/link";
 import { useGSAP } from "@gsap/react";
 import { gsap, REDUCED } from "@/components/motion/gsap";
 import { L } from "@/lib/lang";
-import type { StoryBottle } from "@/lib/homeStory";
+import type { ShelfBottle } from "@/lib/homeStory";
 
 const PER_SHELF = 5;
 
 /** Pinned section: every scroll step puts five more bottles on the next shelf. Without motion the shelf is simply full. */
-export default function ShelfStory({ bottles }: { bottles: StoryBottle[] }) {
+export default function ShelfStory({ bottles }: { bottles: ShelfBottle[] }) {
   const root = useRef<HTMLElement>(null);
   const shelves = Array.from({ length: Math.ceil(bottles.length / PER_SHELF) }, (_, i) => bottles.slice(i * PER_SHELF, (i + 1) * PER_SHELF));
 
@@ -56,7 +56,9 @@ export default function ShelfStory({ bottles }: { bottles: StoryBottle[] }) {
               <ul className="grid h-[12svh] grid-cols-5 gap-2 px-2">
                 {shelf.map((b) => (
                   <li key={b.src} data-item className="relative">
-                    <Image src={b.src} alt={b.alt} fill sizes="120px" className="object-contain object-bottom drop-shadow-[0_8px_8px_rgba(0,0,0,0.25)]" />
+                    <Link href={`/fragrance/${b.slug}`} prefetch={false} className="absolute inset-0">
+                      <Image src={b.src} alt={b.alt} fill sizes="120px" className="object-contain object-bottom drop-shadow-[0_8px_8px_rgba(0,0,0,0.25)]" />
+                    </Link>
                   </li>
                 ))}
               </ul>

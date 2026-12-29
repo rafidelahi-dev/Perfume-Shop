@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { ShopOffer } from "@/components/perfume/WhereToBuy";
 import { OFFER_MAX_AGE_DAYS } from "@/lib/shops";
 import { createPublicSupabase } from "@/lib/queries/perfumes";
@@ -35,7 +36,8 @@ export function groupByShop(offers: ShopOffer[]): ShopGroup[] {
     Number(b.from.in_stock) - Number(a.from.in_stock) || a.from.price - b.from.price);
 }
 
-export async function fetchShopOffers(perfumeId: string): Promise<ShopOffer[]> {
+/** cache(): the page and its metadata both ask, one lookup per render. */
+export const fetchShopOffers = cache(async (perfumeId: string): Promise<ShopOffer[]> => {
   const { data, error } = await createPublicSupabase()
     .from("shop_offers").select("shop, url, title, size_ml, price, in_stock, checked_at, image_url")
     .eq("perfume_id", perfumeId).in("status", ["auto", "approved"])
@@ -44,4 +46,4 @@ export async function fetchShopOffers(perfumeId: string): Promise<ShopOffer[]> {
   // Extra information: a failure here must not take the whole perfume page down.
   if (error) { console.error("[shop_offers]", error.message); return []; }
   return tidyOffers(data.map((o) => ({ ...o, price: Number(o.price), size_ml: o.size_ml === null ? null : Number(o.size_ml) })));
-}
+});

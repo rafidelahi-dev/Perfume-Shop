@@ -42,20 +42,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
   ]);
 
+  // No lastModified on these: a date that is always "now" teaches Google to ignore every date here.
   const staticPages: MetadataRoute.Sitemap = [
-    { url: SITE_URL, lastModified: new Date(), changeFrequency: "daily", priority: 1 },
-    { url: `${SITE_URL}/perfumes`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE_URL}/partials`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE_URL}/wanted`, lastModified: new Date(), changeFrequency: "daily", priority: 0.7 },
-    { url: `${SITE_URL}/fragrances`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
-    { url: `${SITE_URL}/scent-match`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.7 },
-    { url: `${SITE_URL}/compare`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.6 },
-    { url: `${SITE_URL}/blog`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
-    { url: `${SITE_URL}/faq`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE_URL}/about`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/contact-us`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/terms`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.3 },
-    { url: `${SITE_URL}/privacy-policy`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.3 },
+    { url: SITE_URL, changeFrequency: "daily", priority: 1 },
+    { url: `${SITE_URL}/perfumes`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/partials`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/wanted`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${SITE_URL}/fragrances`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${SITE_URL}/scent-match`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE_URL}/compare`, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${SITE_URL}/blog`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${SITE_URL}/faq`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE_URL}/contact-us`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${SITE_URL}/terms`, changeFrequency: "monthly", priority: 0.3 },
+    { url: `${SITE_URL}/privacy-policy`, changeFrequency: "monthly", priority: 0.3 },
   ];
 
   // Empty seller pages stay out until the seller has something listed.
@@ -67,7 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((p) => p.username && sellersWithListings.has(p.username))
     .map((p) => ({
       url: `${SITE_URL}/perfumes/${p.username}`,
-      lastModified: p.updated_at ? new Date(p.updated_at) : new Date(),
+      lastModified: p.updated_at ? new Date(p.updated_at) : undefined,
       changeFrequency: "weekly" as const,
       priority: 0.7,
     }));
@@ -81,7 +82,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const p = l.profiles as unknown as { username: string };
       return {
         url: `${SITE_URL}/perfumes/${p.username}/${l.id}`,
-        lastModified: l.updated_at ? new Date(l.updated_at) : new Date(),
+        lastModified: l.updated_at ? new Date(l.updated_at) : undefined,
         changeFrequency: "weekly" as const,
         priority: 0.8,
       };
@@ -89,14 +90,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const fragrancePages: MetadataRoute.Sitemap = (perfumes ?? []).map((p) => ({
     url: `${SITE_URL}/fragrance/${p.slug}`,
-    lastModified: p.updated_at ? new Date(p.updated_at) : new Date(),
+    lastModified: p.updated_at ? new Date(p.updated_at) : undefined,
     changeFrequency: "weekly" as const,
     priority: 0.7,
   }));
 
   const blogPostPages: MetadataRoute.Sitemap = (blogPosts ?? []).map((p) => ({
     url: `${SITE_URL}/blog/${p.slug}`,
-    lastModified: p.updated_at ? new Date(p.updated_at) : new Date(),
+    lastModified: p.updated_at ? new Date(p.updated_at) : undefined,
     changeFrequency: "weekly" as const,
     priority: 0.75,
   }));

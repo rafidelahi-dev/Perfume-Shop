@@ -2,11 +2,12 @@ import { jsonLd } from "@/lib/jsonLd";
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ChevronDown } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import BlogPostCard from '@/components/blog/BlogPostCard';
 import SimilarPerfumeCard from '@/components/perfume/SimilarPerfumeCard';
-import { OtherShops, OurListings, PriceDrop, type FragranceListing } from '@/components/perfume/WhereToBuy';
+import { OtherShops, OurListings, PriceDrop, sizeOf, type FragranceListing } from '@/components/perfume/WhereToBuy';
 import { fetchShopOffers } from '@/lib/queries/shopOffers';
 import { fetchPerfumeListings } from '@/lib/queries/perfumeListings';
 import AddToShelf from '@/components/shelf/AddToShelf';
@@ -28,7 +29,7 @@ import {
   type PerfumeProfile,
 } from '@/lib/queries/perfumes';
 import { fetchAllRows } from '@/lib/fetchAllRows';
-import { banglaDescription, decantAnswer, fullName, metaDescription, publicDescription } from '@/lib/fragranceCopy';
+import { banglaDescription, fragranceFaq, fullName, metaDescription, priceAnswer, priceFacts, publicDescription } from '@/lib/fragranceCopy';
 import { effectivePrice } from '@/lib/listingUtils';
 
 export const revalidate = 600;
@@ -48,19 +49,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const perfume = await fetchPerfumeBySlug(slug);
   if (!perfume) return { title: 'Not Found' };
 
-  const title = `${fullName(perfume)} in Bangladesh`;
-  const description = metaDescription(perfume, hasPrice(await fetchPerfumeListings(perfume)));
+  const [listings, offers] = await Promise.all([fetchPerfumeListings(perfume), fetchShopOffers(perfume.id)]);
+  const facts = priceFacts(ownPrices(listings), offers);
+  // "Price" only when the page really shows one.
+  const title = `${fullName(perfume)} ${facts ? 'Price ' : ''}in Bangladesh`;
+  const description = metaDescription(perfume, facts);
+  const url = `${SITE_URL}/fragrance/${perfume.slug}`;
 
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/fragrance/${perfume.slug}` },
-    openGraph: { title, description, type: 'website' },
+    alternates: { canonical: url },
+    openGraph: { title, description, url, siteName: 'Cloud PerfumeBD', type: 'website' },
     twitter: { card: 'summary_large_image', title, description },
   };
 }
 
-const hasPrice = (listings: FragranceListing[]) => listings.some((l) => Number.isFinite(effectivePrice(l)));
+const ownPrices = (listings: FragranceListing[]) =>
+  listings.map((l) => {
+    const price = effectivePrice(l);
+    return { price, size: sizeOf(l, price), type: l.type };
+  });
 
 type RelatedPost = {
   id: string
@@ -138,27 +147,30 @@ export default async function FragrancePage({ params }: Props) {
 
   const prices = listings.map(effectivePrice).filter(Number.isFinite);
   const lowPrice = prices.length > 0 ? Math.min(...prices) : null;
-  const highPrice = prices.length > 0 ? Math.max(...prices) : null;
   const glance = buildGlance(aggregate, lowPrice, trend);
   const description = publicDescription(perfume.house_description);
   const descriptionBn = banglaDescription(perfume, noteInfo) || description;
-  const climate = climateNote(perfume.accords);
+  const name = fullName(perfume);
+  const own = ownPrices(listings);
+  const facts = priceFacts(own, offers);
+  const faq = fragranceFaq(perfume, own, offers, descriptionBn, climateNote(perfume.accords));
 
   const productSchema = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: perfume.name,
+    name,
     brand: { '@type': 'Brand', name: perfume.brand },
-    description: metaDescription(perfume, lowPrice !== null),
+    description: metaDescription(perfume, facts),
     ...(perfume.images && perfume.images.length > 0 && { image: perfume.images }),
-    ...(listings.length > 0 && {
+    // Google's "shopping aggregator" form: our listings plus the shop prices shown on this page.
+    ...(facts && {
       offers: {
         '@type': 'AggregateOffer',
         priceCurrency: 'BDT',
-        offerCount: listings.length,
+        offerCount: facts.count,
         availability: 'https://schema.org/InStock',
-        ...(lowPrice !== null && { lowPrice: lowPrice.toFixed(2) }),
-        ...(highPrice !== null && { highPrice: highPrice.toFixed(2) }),
+        lowPrice: facts.low.price.toFixed(2),
+        highPrice: facts.high.toFixed(2),
       },
     }),
     ...(aggregate.review_count >= MIN_REVIEWS_FOR_SCHEMA && aggregate.rating_avg != null && {
@@ -178,49 +190,14 @@ export default async function FragrancePage({ params }: Props) {
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
       { '@type': 'ListItem', position: 2, name: 'Fragrances', item: `${SITE_URL}/fragrances` },
-      { '@type': 'ListItem', position: 3, name: perfume.name, item: `${SITE_URL}/fragrance/${perfume.slug}` },
+      { '@type': 'ListItem', position: 3, name, item: `${SITE_URL}/fragrance/${perfume.slug}` },
     ],
   };
 
   const faqSchema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: `Is ${perfume.name} available in Bangladesh?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text:
-            listings.length > 0
-              ? `Yes, ${perfume.name} by ${perfume.brand} is currently available in ${listings.length} listing${listings.length > 1 ? 's' : ''} on Cloud PerfumeBD.`
-              : `No live listing on Cloud PerfumeBD is matched to ${perfume.name} by ${perfume.brand} right now, but you can check back as sellers list new stock.`,
-        },
-      },
-      {
-        '@type': 'Question',
-        name: `Can I buy a decant of ${perfume.name}?`,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: decantAnswer(perfume.name, listings.map((l) => l.type)),
-        },
-      },
-      ...(lowPrice !== null
-        ? [
-            {
-              '@type': 'Question',
-              name: `What is the price of ${perfume.name} in Bangladesh?`,
-              acceptedAnswer: {
-                '@type': 'Answer',
-                text:
-                  highPrice !== null && highPrice !== lowPrice
-                    ? `${perfume.name} decant and bottle prices on Cloud PerfumeBD currently range from TK${lowPrice.toFixed(0)} to TK${highPrice.toFixed(0)}, depending on size and seller.`
-                    : `${perfume.name} is currently listed from TK${lowPrice.toFixed(0)} on Cloud PerfumeBD.`,
-              },
-            },
-          ]
-        : []),
-    ],
+    mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q.en, acceptedAnswer: { '@type': 'Answer', text: a.en } })),
   };
 
   return (
@@ -243,16 +220,15 @@ export default async function FragrancePage({ params }: Props) {
       <Header />
       <main className="mx-auto max-w-4xl px-4 pb-16 pt-24">
         <div className="mb-8">
-          <p className="text-xs uppercase tracking-widest text-[#d4af37] font-semibold mb-1">
-            {perfume.brand}
-          </p>
           <h1 className="text-3xl font-serif font-bold text-[#1a1a1a] mb-2">
+            <span className="mb-1 block font-sans text-xs font-semibold uppercase leading-4 tracking-widest text-[#d4af37]">{perfume.brand} </span>
             {perfume.name}
           </h1>
-          <p className="text-gray-500 text-sm">
+          <p className="text-gray-600 text-sm">
             <L
-              en={`Notes, reviews and seller listings for ${perfume.name} in Bangladesh.`}
-              bn={`বাংলাদেশে ${perfume.name}: নোট, রিভিউ আর সেলারদের লিস্টিং।`}
+              {...(facts
+                ? priceAnswer(name, facts)
+                : { en: `Notes, reviews and seller listings for ${name} in Bangladesh.`, bn: `বাংলাদেশে ${name}: নোট, রিভিউ আর সেলারদের লিস্টিং।` })}
             />
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -280,22 +256,19 @@ export default async function FragrancePage({ params }: Props) {
           />
         </section>
 
-        {(description || climate) && (
+        {description && (
           <section className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
             <h2 className="mb-3 text-lg font-serif font-semibold text-[#1a1a1a]">
               <L en={`About ${perfume.name}`} bn={`${perfume.name} সম্পর্কে`} />
             </h2>
-            <div className="space-y-2 text-sm leading-relaxed text-gray-600">
-              {description && <p><L en={description} bn={descriptionBn} /></p>}
-              {climate && <p><L {...climate} /></p>}
-            </div>
+            <p className="text-sm leading-relaxed text-gray-600"><L en={description} bn={descriptionBn} /></p>
           </section>
         )}
 
         <OurListings listings={listings} perfumeId={perfume.id} name={perfume.name} />
 
         <OtherShops offers={offers} name={perfume.name} image={perfume.images?.[0] ?? null} />
-        {(lowPrice !== null || offers.some((o) => o.in_stock)) && <PriceDrop perfumeId={perfume.id} />}
+        {facts && <PriceDrop perfumeId={perfume.id} />}
         <div className="mb-8 flex flex-wrap gap-3">
           <Link href={`/fragrances?like=${perfume.slug}&cheaper=1`} className="inline-flex min-h-[44px] items-center rounded-full border border-black/15 bg-white px-5 text-sm font-medium hover:border-[#d4af37]">
             <L en="Find cheaper perfumes like this" bn="এমন ঘ্রাণের কম দামি পারফিউম" />
@@ -304,6 +277,23 @@ export default async function FragrancePage({ params }: Props) {
             <L en="Compare with another" bn="অন্যটির সাথে তুলনা" />
           </Link>
         </div>
+
+        <section className="mb-8 rounded-2xl border border-black/5 bg-white p-6">
+          <h2 className="mb-2 text-lg font-serif font-semibold text-[#1a1a1a]">
+            <L en={`Questions about ${perfume.name}`} bn={`${perfume.name} নিয়ে প্রশ্ন`} />
+          </h2>
+          <div className="divide-y divide-gray-200">
+            {faq.map(({ q, a }, i) => (
+              <details key={q.en} open={i === 0} className="group py-3">
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-[#1a1a1a] [&::-webkit-details-marker]:hidden">
+                  <h3><L {...q} /></h3>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[#d4af37] transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="pb-1 text-sm leading-relaxed text-gray-600"><L {...a} /></p>
+              </details>
+            ))}
+          </div>
+        </section>
 
         <WillILikeIt slug={perfume.slug} name={perfume.name} />
 

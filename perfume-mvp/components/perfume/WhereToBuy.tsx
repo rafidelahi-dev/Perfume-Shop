@@ -27,7 +27,7 @@ const card = "mb-8 rounded-2xl border border-black/5 bg-white p-5 sm:p-6";
 const heading = "text-lg font-serif font-semibold text-[#1a1a1a]";
 
 /** The size the shown price is for: the cheapest decant, what is left of a partial, or the bottle. */
-function sizeOf(l: FragranceListing, price: number): number | null {
+export function sizeOf(l: FragranceListing, price: number): number | null {
   const type = (l.type ?? "").toLowerCase();
   if (type === "decant") return l.decant_options?.find((o) => Number(o.price) === price)?.ml ?? null;
   return type === "partial" ? l.partial_left_ml : l.bottle_size_ml;
