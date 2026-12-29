@@ -80,7 +80,6 @@ export function UsernameListingGrid({
                 {Number.isFinite(priceToShow)
                   ? `TK${priceToShow.toFixed(2)}`
                   : "—"}
-                <span className="text-xs font-light text-gray-500 ml-1">USD</span>
               </p>
             </div>
           </div>
