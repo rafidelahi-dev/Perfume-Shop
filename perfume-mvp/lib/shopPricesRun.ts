@@ -12,10 +12,12 @@ type Kept = { perfume_id: string; product_key: string; status: string; url: stri
 
 /** Reads one shop, matches it to the catalogue and replaces that shop's prices. Admin decisions survive. */
 export async function refreshShop(shop: string) {
+  const { feed } = SHOPS[shop];
+  if (feed === "pages") return refreshPages(shop);
   const db = createAdminClient();
   const startedAt = new Date().toISOString();
   const [items, perfumes, before] = await Promise.all([
-    fetchShopFeed(shop, SHOPS[shop].feed),
+    fetchShopFeed(shop, feed),
     fetchAllRows<MatchPerfume>((a, b) => db.from("perfumes").select("id, name, brand, gender_lean").eq("is_hidden", false).order("id").range(a, b)),
     fetchAllRows<Kept>((a, b) => db.from("shop_offers").select("perfume_id, product_key, status, url").eq("shop", shop).order("id").range(a, b)),
   ]);
@@ -45,4 +47,40 @@ export async function refreshShop(shop: string) {
   const { error } = await db.from("shop_offers").delete().eq("shop", shop).neq("status", "rejected").lt("checked_at", startedAt);
   if (error) throw new Error(error.message);
   return { shop, products: items.length, saved: rows.length, review: rows.filter((r) => r.status === "review").length };
+}
+
+type Offer = { id: string; url: string };
+
+/**
+ * For a shop that refuses its bulk feed: re-reads known product pages, oldest first, for as long as one request allows.
+ * The cron calls this repeatedly; a call with nothing older than 20 hours does nothing.
+ * shortcut: never finds newly launched products, crawl and match again for those.
+ */
+async function refreshPages(shop: string) {
+  const db = createAdminClient();
+  const stop = Date.now() + 240_000;
+  const { data, error } = await db.from("shop_offers").select("id, url").eq("shop", shop).neq("status", "rejected")
+    .lt("checked_at", new Date(Date.now() - 20 * 3_600_000).toISOString()).order("checked_at").limit(600);
+  if (error) throw new Error(error.message);
+  let saved = 0, removed = 0;
+  for (const [page, offers] of Map.groupBy(data as Offer[], (o) => o.url.split("?")[0])) {
+    if (Date.now() > stop) break;
+    const res = await fetch(`${page}.js`, { headers: { "User-Agent": "CatalogueCheck/1.0" }, cache: "no-store", signal: AbortSignal.timeout(30_000) });
+    // Told to slow down or broken: end here, the next call carries on.
+    if (!res.ok && res.status !== 404) throw new Error(`${shop} answered ${res.status} after ${saved} prices`);
+    const variants: { id: number; price: number; available: boolean }[] = res.ok ? (await res.json()).variants : [];
+    for (const o of offers) {
+      const id = new URL(o.url).searchParams.get("variant");
+      const v = id ? variants.find((x) => String(x.id) === id) : variants[0];
+      const row = db.from("shop_offers");
+      // .js prices are in paisa
+      const result = v && v.price > 0
+        ? await row.update({ price: v.price / 100, in_stock: v.available, checked_at: new Date().toISOString() }).eq("id", o.id)
+        : await row.delete().eq("id", o.id);
+      if (result.error) throw new Error(result.error.message);
+      if (v && v.price > 0) saved++; else removed++;
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  return { shop, saved, removed };
 }

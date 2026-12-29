@@ -1,5 +1,5 @@
 /** Bangladeshi shops whose public product feed we may read (checked against their robots.txt on every run). */
-export const SHOPS: Record<string, { name: string; feed: "woo" | "shopify" }> = {
+export const SHOPS: Record<string, { name: string; feed: "woo" | "shopify" | "pages" }> = {
   "decantworldbd.com": { name: "Decant World BD", feed: "woo" },
   "perfumiabd.com": { name: "Perfumia BD", feed: "woo" },
   "scentzonebd.com": { name: "ScentzoneBD", feed: "woo" },
@@ -11,6 +11,8 @@ export const SHOPS: Record<string, { name: string; feed: "woo" | "shopify" }> = 
   "authenticperfumebd.com": { name: "Authentic Perfume BD", feed: "woo" },
   "whifftray.com": { name: "Whiff Tray", feed: "woo" },
   "aromahousebd.com": { name: "Aroma House BD", feed: "shopify" },
+  // Its bulk feed refuses us, so its known product pages are re-read in batches ("pages").
+  "sundora.com.bd": { name: "Sundora", feed: "pages" },
 };
 export const shopName = (domain: string) => SHOPS[domain]?.name ?? domain;
 

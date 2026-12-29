@@ -35,6 +35,14 @@ begin
     $$, shop, secret));
     n := n + 1;
   end loop;
+
+  -- Sundora is read page by page, in batches: every 10 minutes from 21:00 to 23:50 UTC.
+  perform cron.schedule('shop-prices-sundora.com.bd', '*/10 21-23 * * *', format($$
+    select net.http_post(
+      url := 'https://www.cloudperfumebd.com/api/shop-prices?shop=sundora.com.bd',
+      headers := jsonb_build_object('Authorization', 'Bearer %s', 'Content-Type', 'application/json'),
+      body := '{}'::jsonb, timeout_milliseconds := 300000);
+  $$, secret));
 end $do$;
 
 -- Requests now go through /api/demand (rate limited), so nobody writes to this table directly.

@@ -646,6 +646,8 @@ Shops are listed in `lib/shops.ts`. A shop appears once, lowest starting price f
 
 Every change in a shop's price or stock is kept in `shop_price_history` (database trigger on `shop_offers`, started 2026-12-24). Nothing shows it yet; it is there for a price graph. Price-drop alerts (section 21) keep their own starting prices.
 
+Sundora (added 2026-12-29) refuses its bulk feed, so the same endpoint re-reads its known product pages instead, oldest first, in batches: every 10 minutes from 21:00 to 23:50 UTC. Newly launched Sundora products are not picked up.
+
 > **AI-tool quote.** "Every night read each shop's public product feed, match products to our catalogue, and show one card per shop with all its sizes, further down the page than our own sellers. Anything unsure waits for an admin."
 
 ## 19. Perfume Finder and Compare
