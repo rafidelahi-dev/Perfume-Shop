@@ -713,6 +713,7 @@ flowchart TD
   P -->|On| U[/shelf/username with a share picture/]
   U --> I[Save as picture: one 2:3 card, max 12 bottles, rest counted]
   U --> M[Visitor makes their own shelf]
+  H[Home page: shelf scroll section, Start your shelf] --> B
 ```
 
 To take a bottle off (or change one typed in by hand), press **Edit shelf**; the remove buttons appear only then. Catalogue bottle pictures need a transparent background and the bottle touching the bottom edge, otherwise they show a white box or float above the ledge.

@@ -46,3 +46,29 @@ export async function loadStoryBottles(): Promise<StoryBottles> {
     dec: HOME_STORY_SLUGS.dec.map(pick),
   };
 }
+
+/** The home page shelf: 4 shelves of 5, filled one shelf per scroll step. */
+export const HOME_SHELF_SLUGS = [
+  "french-avenue-liquid-brun", "lattafa-khamrah", "afnan-9pm", "rasasi-hawas", "armaf-club-de-nuit-intense-man",
+  "dior-sauvage", "chanel-bleu-de-chanel", "versace-eros", "ysl-black-opium", "jean-paul-gaultier-le-male-elixir",
+  "creed-aventus", "tom-ford-ombre-leather", "azzaro-the-most-wanted", "montblanc-explorer", "rayhaan-lion",
+  "paco-rabanne-1-million", "nishane-hacivat", "xerjoff-naxos-1861", "lattafa-asad-bourbon", "louis-vuitton-imagination",
+];
+
+export async function loadShelfBottles(): Promise<StoryBottle[]> {
+  try {
+    const { data } = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
+      .from("perfumes")
+      .select("slug, brand, name, images")
+      .in("slug", HOME_SHELF_SLUGS)
+      .eq("is_hidden", false);
+    const found = new Map((data ?? []).map((p) => [p.slug as string, p]));
+    return HOME_SHELF_SLUGS.flatMap((slug) => {
+      const p = found.get(slug);
+      const src = (p?.images as string[] | null)?.[0];
+      return p && src ? [{ src, alt: `${p.brand} ${p.name} bottle` }] : [];
+    });
+  } catch {
+    return []; // the section is left out
+  }
+}

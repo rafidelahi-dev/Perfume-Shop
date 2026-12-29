@@ -7,7 +7,8 @@ import Header from "@/components/Header";
 import Link from "next/link";
 import TrendingSection from "@/components/TrendingSection";
 import ScrollStory from "@/components/home/ScrollStory";
-import { loadStoryBottles } from "@/lib/homeStory";
+import ShelfStory from "@/components/home/ShelfStory";
+import { loadShelfBottles, loadStoryBottles } from "@/lib/homeStory";
 import HowItWorks from "@/components/HowItWorks";
 import HowToVideos from "@/components/HowToVideos";
 import BrandMarquee from "@/components/BrandMarquee";
@@ -71,7 +72,7 @@ const organizationSchema = (sameAs: string[]) => ({
 });
 
 export default async function Home() {
-  const [initialTrending, storyBottles] = await Promise.all([fetchInitialTrending(), loadStoryBottles()]);
+  const [initialTrending, storyBottles, shelfBottles] = await Promise.all([fetchInitialTrending(), loadStoryBottles(), loadShelfBottles()]);
   const { data: socials } = await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
     .from("site_socials").select("url");
   const sameAs = (socials ?? []).map((r) => r.url as string);
@@ -95,6 +96,7 @@ export default async function Home() {
 
       {/* Freshest sell posts, so phone visitors see real stock under the banner */}
       <JustDropped />
+      <ShelfStory bottles={shelfBottles} />
       <BrandMarquee />
 
       {/* Trending Now */}
