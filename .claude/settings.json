@@ -3,20 +3,37 @@
     "PostToolUse": [
       {
         "matcher": "Edit|Write|Bash",
-        "command": "code-review-graph update --quiet --skip-flows",
-        "timeout": 5000
+        "hooks": [
+          {
+            "type": "command",
+            "command": "code-review-graph update --skip-flows",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "SessionStart": [
       {
-        "command": "code-review-graph status --json",
-        "timeout": 3000
+        "hooks": [
+          {
+            "type": "command",
+            "command": "code-review-graph status",
+            "timeout": 10
+          }
+        ]
       }
     ],
-    "PreCommit": [
+    "PreToolUse": [
       {
-        "command": "code-review-graph detect-changes --brief",
-        "timeout": 10000
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git commit *)",
+            "command": "code-review-graph detect-changes --brief --base HEAD | python -c \"import json,sys; print(json.dumps({'hookSpecificOutput':{'hookEventName':'PreToolUse','additionalContext':sys.stdin.read()}}))\"",
+            "timeout": 30
+          }
+        ]
       }
     ]
   }
