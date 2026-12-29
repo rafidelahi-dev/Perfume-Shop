@@ -40,32 +40,35 @@ export default function ShelfStory({ bottles }: { bottles: StoryBottle[] }) {
 
   if (!bottles.length) return null;
 
+  // Keep the outer div: pinning re-parents the section, and React crashes inserting next to a moved node.
   return (
-    <section ref={root} className="flex h-[100svh] w-full flex-col items-center justify-center overflow-hidden bg-[#faf6ec] px-4 pt-14 text-center">
-      <p className="text-xs font-semibold tracking-[0.25em] text-[#9a7b12]"><L en="YOUR SHELF" bn="আপনার শেলফ" /></p>
-      <h2 className="mt-2 font-serif text-3xl font-medium text-[#1a1a1a] sm:text-5xl"><L en="Build your own shelf." bn="নিজের শেলফ বানান।" /></h2>
-      <p className="mt-2 max-w-md text-sm text-[#1a1a1a]/70 sm:text-base">
-        <L en="Add the perfumes you have, then share your shelf with anyone." bn="আপনার পারফিউমগুলো যোগ করুন, তারপর শেলফটা শেয়ার করুন।" />
-      </p>
+    <div>
+      <section ref={root} className="flex h-[100svh] w-full flex-col items-center justify-center overflow-hidden bg-[#faf6ec] px-4 pt-14 text-center">
+        <p className="text-xs font-semibold tracking-[0.25em] text-[#9a7b12]"><L en="YOUR SHELF" bn="আপনার শেলফ" /></p>
+        <h2 className="mt-2 font-serif text-3xl font-medium text-[#1a1a1a] sm:text-5xl"><L en="Build your own shelf." bn="নিজের শেলফ বানান।" /></h2>
+        <p className="mt-2 max-w-md text-sm text-[#1a1a1a]/70 sm:text-base">
+          <L en="Add the perfumes you have, then share your shelf with anyone." bn="আপনার পারফিউমগুলো যোগ করুন, তারপর শেলফটা শেয়ার করুন।" />
+        </p>
 
-      <div className="mt-4 w-full max-w-2xl">
-        {shelves.map((shelf, i) => (
-          <div key={i} data-shelf className="relative mt-2">
-            <ul className="grid h-[12svh] grid-cols-5 gap-2 px-2">
-              {shelf.map((b) => (
-                <li key={b.src} data-item className="relative">
-                  <Image src={b.src} alt={b.alt} fill sizes="120px" className="object-contain object-bottom drop-shadow-[0_8px_8px_rgba(0,0,0,0.25)]" />
-                </li>
-              ))}
-            </ul>
-            <div className="h-2 rounded-sm bg-gradient-to-b from-[#b8921c] to-[#7a5f10] shadow-md" aria-hidden="true" />
-          </div>
-        ))}
-      </div>
+        <div className="mt-4 w-full max-w-2xl">
+          {shelves.map((shelf, i) => (
+            <div key={i} data-shelf className="relative mt-2">
+              <ul className="grid h-[12svh] grid-cols-5 gap-2 px-2">
+                {shelf.map((b) => (
+                  <li key={b.src} data-item className="relative">
+                    <Image src={b.src} alt={b.alt} fill sizes="120px" className="object-contain object-bottom drop-shadow-[0_8px_8px_rgba(0,0,0,0.25)]" />
+                  </li>
+                ))}
+              </ul>
+              <div className="h-2 rounded-sm bg-gradient-to-b from-[#b8921c] to-[#7a5f10] shadow-md" aria-hidden="true" />
+            </div>
+          ))}
+        </div>
 
-      <Link href="/dashboard/perfumes" className="mt-5 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#1a1a1a] px-8 text-sm font-semibold text-white shadow-xl">
-        <L en="Start your shelf" bn="আপনার শেলফ শুরু করুন" />
-      </Link>
-    </section>
+        <Link href="/dashboard/perfumes" className="mt-5 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#1a1a1a] px-8 text-sm font-semibold text-white shadow-xl">
+          <L en="Start your shelf" bn="আপনার শেলফ শুরু করুন" />
+        </Link>
+      </section>
+    </div>
   );
 }

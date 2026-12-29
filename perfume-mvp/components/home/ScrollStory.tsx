@@ -110,108 +110,111 @@ export default function ScrollStory({ bottles: BOTTLES }: { bottles: StoryBottle
     { scope: root }
   );
 
+  // Keep the outer div: pinning re-parents the section, and React crashes inserting next to a moved node.
   return (
-    <section
-      ref={root}
-      aria-label="Cloud PerfumeBD"
-      className="relative h-[100svh] w-full overflow-hidden"
-      style={{ backgroundColor: SCENE_BG[0] }}
-    >
-      {/* warm light behind the bottle */}
-      <div className="pointer-events-none absolute left-1/2 top-[34svh] h-[70vw] max-h-[620px] w-[70vw] max-w-[620px] lg:left-[74%] lg:top-[50svh] lg:h-[46vw] lg:w-[46vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white blur-[70px]" />
+    <div>
+      <section
+        ref={root}
+        aria-label="Cloud PerfumeBD"
+        className="relative h-[100svh] w-full overflow-hidden"
+        style={{ backgroundColor: SCENE_BG[0] }}
+      >
+        {/* warm light behind the bottle */}
+        <div className="pointer-events-none absolute left-1/2 top-[34svh] h-[70vw] max-h-[620px] w-[70vw] max-w-[620px] lg:left-[74%] lg:top-[50svh] lg:h-[46vw] lg:w-[46vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white blur-[70px]" />
 
-      {/* big ghost numerals: 100 / 50 / 5 ml */}
-      {["100", "53", "5"].map((n) => (
-        <div key={n} data-num className="pointer-events-none absolute inset-x-0 top-[12svh] flex justify-center opacity-0 lg:left-auto lg:right-0 lg:top-[20svh] lg:w-[50vw]" aria-hidden="true">
-          <span className="font-serif text-[min(62vw,380px)] font-light italic lg:text-[min(24vw,420px)] leading-none text-[#d4af37]/40">
-            {n}
-            <span className="ml-1 text-[0.25em] not-italic text-[#d4af37]/60">ml</span>
-          </span>
-        </div>
-      ))}
+        {/* big ghost numerals: 100 / 50 / 5 ml */}
+        {["100", "53", "5"].map((n) => (
+          <div key={n} data-num className="pointer-events-none absolute inset-x-0 top-[12svh] flex justify-center opacity-0 lg:left-auto lg:right-0 lg:top-[20svh] lg:w-[50vw]" aria-hidden="true">
+            <span className="font-serif text-[min(62vw,380px)] font-light italic lg:text-[min(24vw,420px)] leading-none text-[#d4af37]/40">
+              {n}
+              <span className="ml-1 text-[0.25em] not-italic text-[#d4af37]/60">ml</span>
+            </span>
+          </div>
+        ))}
 
-      {/* bottles */}
-      <div className="pointer-events-none absolute inset-x-0 top-[13svh] h-[50svh] [--dw:min(26vw,130px)] [--gap:min(31vw,180px)] lg:left-auto lg:right-0 lg:top-[15svh] lg:h-[72svh] lg:w-[50vw] lg:[--dw:min(12vw,190px)] lg:[--gap:min(14vw,230px)]">
-        <div data-bottle className="absolute inset-0 mx-auto w-[min(62vw,300px)] lg:w-[min(30vw,460px)]">
-          <Image src={BOTTLES.hero.src} alt={BOTTLES.hero.alt} fill priority sizes="300px" className="object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.3)]" />
-        </div>
-        <div data-bottle className="absolute inset-0 mx-auto w-[min(62vw,300px)] lg:w-[min(30vw,460px)] opacity-0">
-          <Image src={BOTTLES.full.src} alt={BOTTLES.full.alt} fill sizes="300px" className="object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.3)]" />
-        </div>
-        <div data-bottle className="absolute inset-0 mx-auto w-[min(62vw,300px)] lg:w-[min(30vw,460px)] opacity-0">
-          <Image src={BOTTLES.part.src} alt="" fill sizes="460px" className="object-contain opacity-25 grayscale" />
-          <div data-bright className="absolute inset-0">
-            <Image src={BOTTLES.part.src} alt={BOTTLES.part.alt} fill sizes="300px" className="object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.3)]" />
+        {/* bottles */}
+        <div className="pointer-events-none absolute inset-x-0 top-[13svh] h-[50svh] [--dw:min(26vw,130px)] [--gap:min(31vw,180px)] lg:left-auto lg:right-0 lg:top-[15svh] lg:h-[72svh] lg:w-[50vw] lg:[--dw:min(12vw,190px)] lg:[--gap:min(14vw,230px)]">
+          <div data-bottle className="absolute inset-0 mx-auto w-[min(62vw,300px)] lg:w-[min(30vw,460px)]">
+            <Image src={BOTTLES.hero.src} alt={BOTTLES.hero.alt} fill priority sizes="300px" className="object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.3)]" />
+          </div>
+          <div data-bottle className="absolute inset-0 mx-auto w-[min(62vw,300px)] lg:w-[min(30vw,460px)] opacity-0">
+            <Image src={BOTTLES.full.src} alt={BOTTLES.full.alt} fill sizes="300px" className="object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.3)]" />
+          </div>
+          <div data-bottle className="absolute inset-0 mx-auto w-[min(62vw,300px)] lg:w-[min(30vw,460px)] opacity-0">
+            <Image src={BOTTLES.part.src} alt="" fill sizes="460px" className="object-contain opacity-25 grayscale" />
+            <div data-bright className="absolute inset-0">
+              <Image src={BOTTLES.part.src} alt={BOTTLES.part.alt} fill sizes="300px" className="object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.3)]" />
+            </div>
+          </div>
+          <div data-bottle className="absolute inset-0 opacity-0">
+            {BOTTLES.dec.map((b, i) => (
+              <div
+                key={b.src}
+                data-dec
+                className="absolute bottom-[14%] h-[52%] opacity-0"
+                style={{ left: `calc(50% + ${i - 1} * var(--gap))`, width: "var(--dw)", marginLeft: "calc(var(--dw) / -2)" }}
+              >
+                <Image src={b.src} alt={b.alt} fill sizes="190px" className="object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,0.3)]" />
+                <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#d4af37] bg-white/70 px-3 py-0.5 text-xs font-medium text-[#1a1a1a]">{DEC_ML[i]}</span>
+              </div>
+            ))}
           </div>
         </div>
-        <div data-bottle className="absolute inset-0 opacity-0">
-          {BOTTLES.dec.map((b, i) => (
-            <div
-              key={b.src}
-              data-dec
-              className="absolute bottom-[14%] h-[52%] opacity-0"
-              style={{ left: `calc(50% + ${i - 1} * var(--gap))`, width: "var(--dw)", marginLeft: "calc(var(--dw) / -2)" }}
-            >
-              <Image src={b.src} alt={b.alt} fill sizes="190px" className="object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,0.3)]" />
-              <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#d4af37] bg-white/70 px-3 py-0.5 text-xs font-medium text-[#1a1a1a]">{DEC_ML[i]}</span>
-            </div>
-          ))}
-        </div>
-      </div>
 
-      {/* captions */}
-      <div className="absolute inset-x-0 bottom-0 h-[38svh] px-6 pb-7 text-center sm:h-[34svh] lg:inset-y-0 lg:left-[7vw] lg:right-auto lg:h-full lg:w-[42vw] lg:px-0 lg:pb-0 lg:text-left">
-        <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
-          <h1 className="font-serif text-[2.6rem] font-light leading-[1.05] text-[#1a1a1a] sm:text-7xl lg:text-7xl xl:text-8xl">
-            <L en="Discover Your" bn="খুঁজে নিন আপনার" />
-            <span className="block italic text-[#b8921c]">
-              <L en="Signature Scent" bn="নিজের সুগন্ধ" />
-            </span>
-          </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#1a1a1a]/70 sm:text-base lg:mx-0 lg:mt-6 lg:text-lg">
-            <L
-              en="Bangladesh's community marketplace. Every sell post in one place: full bottles, partials and decants."
-              bn="বাংলাদেশের কমিউনিটি মার্কেটপ্লেস। সব সেল পোস্ট এক জায়গায়: পুরো বোতল, আংশিক ও ডিক্যান্ট।"
+        {/* captions */}
+        <div className="absolute inset-x-0 bottom-0 h-[38svh] px-6 pb-7 text-center sm:h-[34svh] lg:inset-y-0 lg:left-[7vw] lg:right-auto lg:h-full lg:w-[42vw] lg:px-0 lg:pb-0 lg:text-left">
+          <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
+            <h1 className="font-serif text-[2.6rem] font-light leading-[1.05] text-[#1a1a1a] sm:text-7xl lg:text-7xl xl:text-8xl">
+              <L en="Discover Your" bn="খুঁজে নিন আপনার" />
+              <span className="block italic text-[#b8921c]">
+                <L en="Signature Scent" bn="নিজের সুগন্ধ" />
+              </span>
+            </h1>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#1a1a1a]/70 sm:text-base lg:mx-0 lg:mt-6 lg:text-lg">
+              <L
+                en="Bangladesh's community marketplace. Every sell post in one place: full bottles, partials and decants."
+                bn="বাংলাদেশের কমিউনিটি মার্কেটপ্লেস। সব সেল পোস্ট এক জায়গায়: পুরো বোতল, আংশিক ও ডিক্যান্ট।"
+              />
+            </p>
+            <Buttons />
+          </div>
+
+          <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
+            <Cap
+              kicker={<L en="FULL BOTTLE" bn="পুরো বোতল" />}
+              title={<L en="Sealed. Genuine. Yours." bn="সিল করা। আসল। আপনার।" />}
+              sub={<L en="Buy a whole bottle from sellers across Bangladesh." bn="সারা বাংলাদেশের বিক্রেতাদের কাছ থেকে পুরো বোতল কিনুন।" />}
             />
-          </p>
-          <Buttons />
+          </div>
+          <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
+            <Cap
+              kicker={<L en="PARTIAL" bn="আংশিক বোতল" />}
+              title={<L en="Only the part you need." bn="যতটুকু দরকার, ততটুকুই।" />}
+              sub={<L en="Buy what is left in someone's bottle, or sell the rest of yours." bn="কারও বোতলের বাকি অংশ কিনুন, অথবা আপনারটা বিক্রি করুন।" />}
+            />
+          </div>
+          <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
+            <Cap
+              kicker={<L en="DECANT" bn="ডিক্যান্ট" />}
+              title={<L en="Try before you commit." bn="কেনার আগে চেখে দেখুন।" />}
+              sub={<L en="Small 5, 10 and 15 ml sprays of the real thing." bn="আসল পারফিউমের ছোট ৫, ১০ ও ১৫ মিলি স্প্রে।" />}
+            />
+          </div>
+          <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
+            <Cap
+              kicker={<L en="ALL IN ONE PLACE" bn="সব এক জায়গায়" />}
+              title={<L en="Every sell post. Real prices." bn="সব সেল পোস্ট। আসল দাম।" />}
+              sub={<L en="Compare sellers and know what is worth your money." bn="বিক্রেতাদের তুলনা করুন, বুঝে নিন কোনটা টাকার মূল্য দেয়।" />}
+            />
+            <Buttons />
+          </div>
         </div>
 
-        <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
-          <Cap
-            kicker={<L en="FULL BOTTLE" bn="পুরো বোতল" />}
-            title={<L en="Sealed. Genuine. Yours." bn="সিল করা। আসল। আপনার।" />}
-            sub={<L en="Buy a whole bottle from sellers across Bangladesh." bn="সারা বাংলাদেশের বিক্রেতাদের কাছ থেকে পুরো বোতল কিনুন।" />}
-          />
+        {/* progress */}
+        <div className="pointer-events-none absolute right-3 top-1/2 h-24 w-[3px] -translate-y-1/2 rounded bg-black/10" aria-hidden="true">
+          <div data-bar className="h-full origin-top scale-y-0 rounded bg-[#d4af37]" />
         </div>
-        <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
-          <Cap
-            kicker={<L en="PARTIAL" bn="আংশিক বোতল" />}
-            title={<L en="Only the part you need." bn="যতটুকু দরকার, ততটুকুই।" />}
-            sub={<L en="Buy what is left in someone's bottle, or sell the rest of yours." bn="কারও বোতলের বাকি অংশ কিনুন, অথবা আপনারটা বিক্রি করুন।" />}
-          />
-        </div>
-        <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
-          <Cap
-            kicker={<L en="DECANT" bn="ডিক্যান্ট" />}
-            title={<L en="Try before you commit." bn="কেনার আগে চেখে দেখুন।" />}
-            sub={<L en="Small 5, 10 and 15 ml sprays of the real thing." bn="আসল পারফিউমের ছোট ৫, ১০ ও ১৫ মিলি স্প্রে।" />}
-          />
-        </div>
-        <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
-          <Cap
-            kicker={<L en="ALL IN ONE PLACE" bn="সব এক জায়গায়" />}
-            title={<L en="Every sell post. Real prices." bn="সব সেল পোস্ট। আসল দাম।" />}
-            sub={<L en="Compare sellers and know what is worth your money." bn="বিক্রেতাদের তুলনা করুন, বুঝে নিন কোনটা টাকার মূল্য দেয়।" />}
-          />
-          <Buttons />
-        </div>
-      </div>
-
-      {/* progress */}
-      <div className="pointer-events-none absolute right-3 top-1/2 h-24 w-[3px] -translate-y-1/2 rounded bg-black/10" aria-hidden="true">
-        <div data-bar className="h-full origin-top scale-y-0 rounded bg-[#d4af37]" />
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
