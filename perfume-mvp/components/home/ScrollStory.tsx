@@ -132,8 +132,8 @@ export default function ScrollStory({ bottles: BOTTLES }: { bottles: StoryBottle
           </div>
         ))}
 
-        {/* bottles */}
-        <div className="pointer-events-none absolute inset-x-0 top-[13svh] h-[50svh] [--dw:min(26vw,130px)] [--gap:min(31vw,180px)] lg:left-auto lg:right-0 lg:top-[15svh] lg:h-[72svh] lg:w-[50vw] lg:[--dw:min(12vw,190px)] lg:[--gap:min(14vw,230px)]">
+        {/* bottles: on phones they fill what the tallest caption (335px) leaves, so no gap and no overlap */}
+        <div className="pointer-events-none absolute inset-x-0 top-[72px] bottom-[335px] sm:bottom-[390px] [--dw:min(26vw,130px)] [--gap:min(31vw,180px)] lg:left-auto lg:right-0 lg:bottom-auto lg:top-[15svh] lg:h-[72svh] lg:w-[50vw] lg:[--dw:min(12vw,190px)] lg:[--gap:min(14vw,230px)]">
           <div data-bottle className="absolute inset-0 mx-auto w-[min(62vw,300px)] lg:w-[min(30vw,460px)]">
             <Image src={BOTTLES.hero.src} alt={BOTTLES.hero.alt} fill priority sizes="300px" className="object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.3)]" />
           </div>
@@ -151,7 +151,7 @@ export default function ScrollStory({ bottles: BOTTLES }: { bottles: StoryBottle
               <div
                 key={b.src}
                 data-dec
-                className="absolute bottom-[14%] h-[52%] opacity-0"
+                className="absolute bottom-[14%] h-[64%] lg:h-[52%] opacity-0"
                 style={{ left: `calc(50% + ${i - 1} * var(--gap))`, width: "var(--dw)", marginLeft: "calc(var(--dw) / -2)" }}
               >
                 <Image src={b.src} alt={b.alt} fill sizes="190px" className="object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,0.3)]" />
@@ -185,6 +185,7 @@ export default function ScrollStory({ bottles: BOTTLES }: { bottles: StoryBottle
               title={<L en="Sealed. Genuine. Yours." bn="সিল করা। আসল। আপনার।" />}
               sub={<L en="Buy a whole bottle from sellers across Bangladesh." bn="সারা বাংলাদেশের বিক্রেতাদের কাছ থেকে পুরো বোতল কিনুন।" />}
             />
+            <Buttons />
           </div>
           <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
             <Cap
@@ -192,6 +193,7 @@ export default function ScrollStory({ bottles: BOTTLES }: { bottles: StoryBottle
               title={<L en="Only the part you need." bn="যতটুকু দরকার, ততটুকুই।" />}
               sub={<L en="Buy what is left in someone's bottle, or sell the rest of yours." bn="কারও বোতলের বাকি অংশ কিনুন, অথবা আপনারটা বিক্রি করুন।" />}
             />
+            <Buttons />
           </div>
           <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
             <Cap
@@ -199,6 +201,7 @@ export default function ScrollStory({ bottles: BOTTLES }: { bottles: StoryBottle
               title={<L en="Try before you commit." bn="কেনার আগে চেখে দেখুন।" />}
               sub={<L en="Small 5, 10 and 15 ml sprays of the real thing." bn="আসল পারফিউমের ছোট ৫, ১০ ও ১৫ মিলি স্প্রে।" />}
             />
+            <Buttons />
           </div>
           <div data-cap className="absolute inset-x-6 bottom-7 flex flex-col items-center opacity-0 lg:inset-x-0 lg:inset-y-0 lg:items-start lg:justify-center">
             <Cap
