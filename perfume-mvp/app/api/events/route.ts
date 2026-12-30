@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabaseAdmin'
 import { rateLimit, clientIp, tooManyRequests } from '@/lib/rateLimit'
+import { isBot } from '@/lib/botFilter'
 
 // Edge runtime: not billed as Node Active CPU, which is what this high-volume endpoint was burning.
 export const runtime = 'edge'
@@ -9,9 +10,6 @@ async function sha16(s: string) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
   return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16)
 }
-
-// shortcut: UA sniffing only catches honest bots, upgrade to a bot-detection service if spoofed UAs dominate.
-const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|curl|wget|python|node-fetch|axios|go-http|java\/|okhttp|monitor|uptime|scan|phantom/i
 
 // Public, fire-and-forget first-party event log for the superadmin dashboard.
 // Input is strictly shaped; nothing personal is accepted or stored.
@@ -47,13 +45,15 @@ export async function POST(req: NextRequest) {
   let referrer: string | null = null
   if (typeof ref === 'string' && ref) { try { referrer = new URL(ref).hostname.slice(0, 80) } catch { /* ignore bad referrer */ } }
 
+  const country = req.headers.get('x-vercel-ip-country')?.slice(0, 2) ?? null
+
   const { error } = await createAdminClient()
     .from('site_events')
     .insert({
       event, path, session_id: sid, meta: cleanMeta,
       ip_hash: ipHash, ua, referrer,
-      country: req.headers.get('x-vercel-ip-country')?.slice(0, 2) ?? null,
-      is_bot: !ua || BOT_RE.test(ua),
+      country,
+      is_bot: isBot({ ua, country, referrer, path }),
     })
   if (error) return NextResponse.json({ error: 'failed' }, { status: 500 })
   return NextResponse.json({ ok: true })
