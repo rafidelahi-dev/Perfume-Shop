@@ -2,13 +2,34 @@ import type { Metadata } from 'next'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { L } from '@/lib/lang'
+import { compareSlugs } from '@/lib/compare'
+import { createPublicSupabase } from '@/lib/queries/perfumes'
 import CompareTable from './CompareTable'
 
-export const metadata: Metadata = {
-  title: 'Compare Perfumes Side by Side: Notes & BD Prices',
-  description:
-    'Put up to four perfumes side by side: notes, character, season, and the cheapest decant and bottle price in Bangladesh.',
-  alternates: { canonical: 'https://www.cloudperfumebd.com/compare' },
+const SITE = 'https://www.cloudperfumebd.com'
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+
+/** A shared link names its perfumes, so its preview shows those bottles instead of the generic card. */
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const slugs = compareSlugs((await searchParams).p)
+  const { data } = slugs.length > 1
+    ? await createPublicSupabase().from('perfumes').select('slug, name').in('slug', slugs).eq('is_hidden', false)
+    : { data: [] }
+  const names = slugs.map((s) => data?.find((r) => r.slug === s)?.name).filter(Boolean)
+  const shared = names.length > 1
+  const title = shared ? `${names.join(' vs ')}: which one?` : 'Compare Perfumes Side by Side: Notes & BD Prices'
+  const description = 'Put up to four perfumes side by side: notes, character, season, and the cheapest decant and bottle price in Bangladesh.'
+  return {
+    title,
+    description,
+    alternates: { canonical: `${SITE}/compare` },
+    // Shared links are for people, not for the search index.
+    robots: shared ? { index: false, follow: true } : undefined,
+    ...(shared && {
+      openGraph: { title, description, type: 'website', images: [{ url: `${SITE}/compare/card?p=${slugs.join(',')}`, width: 1200, height: 630 }] },
+      twitter: { card: 'summary_large_image', title, description },
+    }),
+  }
 }
 
 export default function ComparePage() {
@@ -22,7 +43,7 @@ export default function ComparePage() {
             <L en="Compare perfumes" bn="পারফিউম তুলনা" />
           </h1>
           <p className="mb-8 max-w-2xl text-gray-600">
-            <L en="Up to four side by side. Notes they share are highlighted." bn="একসাথে চারটি পর্যন্ত। যে নোটগুলো মিলে যায় সেগুলো হাইলাইট করা।" />
+            <L en="Up to four side by side: scent shape, weather, price per ml and shared notes. Tap anything to dig deeper." bn="একসাথে চারটি পর্যন্ত: ঘ্রাণের আকৃতি, আবহাওয়া, দাম আর মিল। যেকোনো কিছুতে ট্যাপ করুন।" />
           </p>
           <CompareTable />
         </div>

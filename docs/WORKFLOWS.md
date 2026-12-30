@@ -660,9 +660,12 @@ flowchart LR
   D --> E
   E -->|Tick up to 4| F[/compare?p=a,b,c/]
   E --> G[Perfume page]
+  F -->|Share button| H[Friend gets the link; preview shows the bottles side by side]
 ```
 
 The filters live in the address bar, so a search can be shared. The data is one cached file (`/api/finder`, rebuilt every 10 minutes) and filtering happens in the browser. "Alike" compares published notes, not smell.
+
+The compare page draws a seven-sided scent chart, a hot-day to winter line, a gender line, shared notes and price per ml. The chart and weather line are estimated from listed notes and accords (`lib/compareProfile.ts`). Bottles, prices and results open the perfume page; a note opens the finder filtered to it.
 
 > **AI-tool quote.** "Visitor picks notes, season and budget, or names a perfume and asks for cheaper ones like it, then compares up to four side by side."
 
@@ -791,6 +794,7 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-24 | Notify Me for guests: log in, sign up, or leave an email. Shop price history starts being saved | Sections 17, 18 |
 | 2026-12-24 | Perfume pages show our sellers first, then other shops' prices; uncertain matches wait in /superadmin/shop-prices | Section 18 (new) |
 | 2026-12-24 | /fragrances is a finder (notes, season, budget, stock, cheaper alternatives); new /compare page | Section 19 (new) |
+| 2026-12-30 | /compare has a Share button, a picture preview for shared links, and charts, verdict cards and clickable notes and prices | Section 19 |
 | 2026-12-24 | New /dashboard/market for sellers: market price check, own listings vs market, wanted perfumes | Section 20 (new) |
 | 2026-12-25 | Perfume page reordered: notes and seasons first, offers in between as sliding cards with pictures; each shop shown once with all its sizes | Section 18 |
 | 2026-12-25 | Price-drop alert on perfume pages | Section 21 (new) |

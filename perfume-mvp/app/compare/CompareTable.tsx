@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { X } from 'lucide-react'
+import ShareButton from '@/components/ui/ShareButton'
 import PerfumePicker from '@/app/fragrances/PerfumePicker'
 import { Accords, L, useLang } from '@/lib/lang'
 import { formatTaka } from '@/lib/listingUtils'
 import { useFinderData } from '@/lib/hooks/useFinderData'
-import { allNotes, seasonsOf, type Deal, type FinderPerfume } from '@/lib/finder'
+import { MAX_COMPARE as MAX, compareSlugs } from '@/lib/compare'
+import { profile, warmth } from '@/lib/compareProfile'
+import CompareVisuals, { COLORS } from './CompareVisuals'
+import { allNotes, type Deal, type FinderPerfume } from '@/lib/finder'
 
-const MAX = 4
 const MEN: [string, string] = ['Men', 'ছেলে']
 const WOMEN: [string, string] = ['Women', 'মেয়ে']
 const GENDER: Record<string, [string, string]> = {
@@ -17,15 +19,16 @@ const GENDER: Record<string, [string, string]> = {
 }
 const none = <span className="text-gray-500">—</span>
 
-function deal(d: Deal | null) {
-  return d ? <><strong>{formatTaka(d[0])}</strong> <span className="text-xs text-gray-500">{d[1]} ml</span></> : none
+function deal(slug: string, d: Deal | null) {
+  return d ? <Link href={`/fragrance/${slug}`} className="underline-offset-2 hover:underline"><strong>{formatTaka(d[0])}</strong> <span className="text-xs text-gray-500">{d[1]} ml</span></Link> : none
 }
 
 function season(p: FinderPerfume) {
-  const s = seasonsOf(p.accords)
-  if (s.length === 0) return none
-  if (s.length === 2) return <L en="All year" bn="সারা বছর" />
-  return s[0] === 'summer' ? <L en="Hot & humid months" bn="গরম ও বর্ষা" /> : <L en="Winter" bn="শীত" />
+  const shape = profile(p)
+  if (!shape) return none
+  const w = warmth(shape)
+  if (w < 0.4) return <L en="Hot & humid months" bn="গরম ও বর্ষা" />
+  return w > 0.6 ? <L en="Winter" bn="শীত" /> : <L en="All year" bn="সারা বছর" />
 }
 
 export default function CompareTable() {
@@ -35,8 +38,7 @@ export default function CompareTable() {
 
   // The page itself is static, so the perfumes in the link are read once it is in the browser.
   useEffect(() => {
-    const asked = (new URLSearchParams(window.location.search).get('p') ?? '').split(',').filter(Boolean)
-    setSlugs([...new Set(asked)].slice(0, MAX))
+    setSlugs(compareSlugs(new URLSearchParams(window.location.search).get('p')))
   }, [])
   const change = (next: string[]) => {
     setSlugs(next)
@@ -61,13 +63,15 @@ export default function CompareTable() {
   const notes = (list: string[]) => list.length === 0 ? none : (
     <ul className="flex flex-wrap gap-1.5">
       {list.map((n) => (
-        <li key={n} className={`rounded-full px-2 py-0.5 text-xs ${(seen.get(n.toLowerCase()) ?? 0) > 1 ? 'bg-[#d4af37]/30 font-semibold text-[#1a1a1a]' : 'bg-gray-100 text-gray-700'}`}>{n}</li>
+        <li key={n}>
+          <Link href={`/fragrances?notes=${encodeURIComponent(n.toLowerCase())}`} title={`Perfumes with ${n}`} className={`block rounded-full px-2.5 py-1 text-xs hover:ring-1 hover:ring-[#d4af37] ${(seen.get(n.toLowerCase()) ?? 0) > 1 ? 'bg-[#d4af37]/30 font-semibold text-[#1a1a1a]' : 'bg-gray-100 text-gray-700'}`}>{n}</Link>
+        </li>
       ))}
     </ul>
   )
   const rows: [string, string, (p: FinderPerfume) => React.ReactNode][] = [
-    ['Cheapest decant', 'কম দামের ডিক্যান্ট', (p) => deal(p.small)],
-    ['Cheapest bottle', 'কম দামের বোতল', (p) => deal(p.bottle)],
+    ['Cheapest decant', 'কম দামের ডিক্যান্ট', (p) => deal(p.slug, p.small)],
+    ['Cheapest bottle', 'কম দামের বোতল', (p) => deal(p.slug, p.bottle)],
     ['Top notes', 'টপ নোট', (p) => notes(p.top)],
     ['Heart notes', 'হার্ট নোট', (p) => notes(p.heart)],
     ['Base notes', 'বেস নোট', (p) => notes(p.base)],
@@ -88,25 +92,21 @@ export default function CompareTable() {
           />
         </div>
       )}
+      {picked.length > 1 && (
+        <div className="mb-4 flex justify-end">
+          <ShareButton title={picked.map((p) => p.name).join(' vs ')} path={`/compare?p=${picked.map((p) => p.slug).join(',')}`} />
+        </div>
+      )}
+      {picked.length > 0 && <CompareVisuals picked={picked} onRemove={(slug) => change(slugs.filter((s) => s !== slug))} />}
       {picked.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-black/10 bg-white" tabIndex={0} role="region" aria-label="Comparison">
           <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth: 96 + picked.length * 140 }}>
             <thead>
               <tr>
                 <td className="w-24 sm:w-36" />
-                {picked.map((p) => (
-                  <th key={p.slug} scope="col" className="p-3 text-left align-top font-normal">
-                    <button type="button" onClick={() => change(slugs.filter((s) => s !== p.slug))} aria-label={`Remove ${p.name}`} className="float-right -mr-2 -mt-2 grid h-11 w-11 place-items-center text-gray-500 hover:text-black">
-                      <X className="h-4 w-4" />
-                    </button>
-                    <Link href={`/fragrance/${p.slug}`} className="block hover:text-[#8a6d00]">
-                      {p.image && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={p.image} alt="" className="mb-2 h-24 w-20 object-contain sm:h-32 sm:w-32" />
-                      )}
-                      <span className="block text-xs text-gray-500">{p.brand}</span>
-                      <span className="block font-semibold">{p.name}</span>
-                    </Link>
+                {picked.map((p, i) => (
+                  <th key={p.slug} scope="col" className="border-t-4 p-3 text-left align-top font-semibold" style={{ borderTopColor: COLORS[i] }}>
+                    <Link href={`/fragrance/${p.slug}`} className="hover:text-[#8a6d00]">{p.name}</Link>
                   </th>
                 ))}
               </tr>
