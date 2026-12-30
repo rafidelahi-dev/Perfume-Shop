@@ -151,7 +151,16 @@ export function matchPerfume<P extends MatchPerfume>(index: MatchIndex<P>, title
       if (score) found.push({ entry, score, depth: entry.conc.size + (entry.gender ? 1 : 0) })
     }
   }
-  if (found.length === 0) return null
+  if (found.length === 0) {
+    // "Odyssey Aqua Elixir Limited Edition": retry without the shop's "… Edition", but a person has to confirm it.
+    // Drop only "Edition" first ("Aqua Edition" is Aqua), then the word before it too ("Blue Edition").
+    for (const suffix of [/\b(edition|collection)\b/i, /\S+\s+(edition|collection)\b/i]) {
+      const short = title.replace(suffix, ' ')
+      const m = short === title ? null : matchPerfume(index, short, brand)
+      if (m) return { perfume: m.perfume, sure: false }
+    }
+    return null
+  }
   found.sort((a, b) => b.score - a.score || b.depth - a.depth)
   const [best, next] = found
   const tie = !!next && next.score === best.score && next.depth === best.depth

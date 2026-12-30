@@ -45,6 +45,12 @@ describe('matchPerfume', () => {
     expect(hit('Armaf Club de Nuit Intense EDT')).toBe('Club de Nuit Intense Man?')
     expect(hit('Armaf Club de Nuit Intense for Women')).toBeNull()
   })
+  it('asks about a shop’s "… Edition" instead of dropping it', () => {
+    expect(hit('Rasasi Hawas Viper Limited Edition')).toBe('Hawas Viper?')
+    expect(hit('Rasasi Hawas Viper Blue Edition EDP 100ml')).toBe('Hawas Viper?')
+    expect(hit('Rasasi Hawas Ice Limited Edition')).toBeNull()
+    expect(hit('Rasasi Hawas Viper Edition')).toBe('Hawas Viper?')
+  })
   it('ignores clones, sets, testers and body products', () => {
     for (const t of ['Rasasi Hawas (Inspired)', 'Rasasi Hawas Gift Set', 'Rasasi Hawas Tester', 'Rasasi Hawas Body Spray', 'Rasasi Hawas Oil'])
       expect(hit(t)).toBeNull()
