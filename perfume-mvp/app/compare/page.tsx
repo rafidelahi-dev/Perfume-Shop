@@ -19,14 +19,16 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const shared = names.length > 1
   const title = shared ? `${names.join(' vs ')}: which one?` : 'Compare Perfumes Side by Side: Notes & BD Prices'
   const description = 'Put up to four perfumes side by side: notes, character, season, and the cheapest decant and bottle price in Bangladesh.'
+  // Facebook and Messenger follow the canonical address for the preview, so a shared link must name itself.
+  const url = shared ? `${SITE}/compare?p=${slugs.join(',')}` : `${SITE}/compare`
   return {
     title,
     description,
-    alternates: { canonical: `${SITE}/compare` },
+    alternates: { canonical: url },
     // Shared links are for people, not for the search index.
     robots: shared ? { index: false, follow: true } : undefined,
     ...(shared && {
-      openGraph: { title, description, type: 'website', images: [{ url: `${SITE}/compare/card?p=${slugs.join(',')}`, width: 1200, height: 630 }] },
+      openGraph: { title, description, url, type: 'website', images: [{ url: `${SITE}/compare/card?p=${slugs.join(',')}`, width: 1200, height: 630 }] },
       twitter: { card: 'summary_large_image', title, description },
     }),
   }
