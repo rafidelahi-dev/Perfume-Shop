@@ -80,6 +80,7 @@ export default async function SellerListingsPage({
       .select("id, brand, perfume_name, sub_brand, price, type, min_price, images")
       .eq("user_id", pass.sellerId)
       .eq("is_hidden", false)
+      .neq("status", "paused")
       .order("created_at", { ascending: false }),
     supabase.rpc("get_seller_reviews", { p_seller_id: pass.sellerId }),
   ]);

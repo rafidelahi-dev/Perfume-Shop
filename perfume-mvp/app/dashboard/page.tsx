@@ -155,7 +155,7 @@ export default function DashboardOverview() {
   const reviews = reviewsQuery.data ?? [];
   const collection = perfumesQuery.data ?? [];
 
-  const live = listings.filter((l) => !l.is_hidden && !l.is_flagged && l.status !== "sold");
+  const live = listings.filter((l) => !l.is_hidden && !l.is_flagged && l.status !== "sold" && l.status !== "paused");
   const hidden = listings.filter((l) => l.is_hidden || l.is_flagged);
   const soldCount = listings.filter((l) => l.status === "sold").length;
   const askingValue = live.reduce(

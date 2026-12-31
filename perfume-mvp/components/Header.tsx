@@ -7,6 +7,7 @@ import { useMemo, useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, Droplets, Tag, Star, PenLine, Settings, BellRing } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
+import NotificationBell from "@/components/NotificationBell";
 import { useAuthProfile } from "@/lib/hooks/useAuthProfile";
 import { withTimeout } from "@/lib/queries/auth";
 
@@ -209,6 +210,7 @@ export default function Header({
                 ) : (
                   <>
                     <NavLink href="/dashboard" label="Dashboard" />
+                    <NotificationBell />
                     <UserChip />
                   </>
                 )}
@@ -245,6 +247,7 @@ export default function Header({
 
           {/* Mobile menu button */}
           <div className="flex items-center gap-1 lg:hidden">
+          {isAuthenticated && !isAdmin && <NotificationBell />}
           {!hideMobileBurger && (
             <button
               onClick={() => setOpen((o) => !o)}

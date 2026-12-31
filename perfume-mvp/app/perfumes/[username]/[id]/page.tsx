@@ -16,7 +16,8 @@ import ImageGallery from "./ImageGallery";
 import ListingActions from "./ListingActions";
 import TrackedLink from "@/components/TrackedLink";
 import TrackView from "@/components/TrackView";
-import { listingUrl, pricePerMl, timeAgo, typeLabel } from "@/lib/listingUtils";
+import { SITE_URL } from "@/lib/site";
+import { listingUrl, pricePerMl,timeAgo, typeLabel, waUrl } from "@/lib/listingUtils";
 
 export const revalidate = 300;
 
@@ -90,9 +91,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const titlePrice = Number.isFinite(priceNum) ? ` (৳${priceNum.toFixed(0)})` : "";
   const title = `${listing.brand} ${listing.perfume_name} Price in Bangladesh${titlePrice} — ${typeLabel}`;
   const description = `${listing.brand} ${listing.perfume_name} ${typeLabel.toLowerCase()} price in Bangladesh: ${Number.isFinite(priceNum) ? `from ${priceText}` : priceText}, sold by ${displayName}. Contact the seller directly.`.slice(0, 158);
-  const image = Array.isArray(listing.images) && listing.images[0]
-    ? (listing.images as string[])[0]
-    : undefined;
+  // Chat apps skip heavy previews (phone photos run to 700KB+), so share a resized copy.
+  const photo = Array.isArray(listing.images) ? (listing.images as string[])[0] : undefined;
+  const image = photo ? `${SITE_URL}/_next/image?url=${encodeURIComponent(photo)}&w=828&q=75` : undefined;
 
   return {
     title,
@@ -101,7 +102,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title,
       description,
-      ...(image ? { images: [{ url: image, width: 1200, height: 630, alt: listing.perfume_name }] } : {}),
+      ...(image ? { images: [{ url: image, alt: listing.perfume_name }] } : {}),
       type: "website",
     },
     twitter: {
@@ -127,7 +128,8 @@ export default async function ListingDetailPage({ params }: Props) {
       .from("listings")
       .select("id", { count: "exact", head: true })
       .eq("user_id", profile.id)
-      .eq("is_hidden", false),
+      .eq("is_hidden", false)
+      .neq("status", "paused"),
     // Community reviews come from the perfume catalog entry matching this listing.
     supabase
       .from("perfumes")
@@ -172,6 +174,7 @@ export default async function ListingDetailPage({ params }: Props) {
     !!profile.contact_number;
 
   const isSold = listing.status === "sold";
+  const isPaused = listing.status === "paused";
   const ppm = pricePerMl(listing);
   const posted = timeAgo(listing.created_at);
   const memberSince = profile.created_at
@@ -199,7 +202,7 @@ export default async function ListingDetailPage({ params }: Props) {
       "@type": "Offer",
       priceCurrency: "BDT",
       price: Number.isFinite(priceToShow) ? priceToShow.toFixed(2) : undefined,
-      availability: isSold ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+      availability: isSold ? "https://schema.org/SoldOut" : isPaused ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
       url: `https://www.cloudperfumebd.com/perfumes/${username}/${id}`,
       seller: {
         "@type": "Person",
@@ -270,6 +273,12 @@ export default async function ListingDetailPage({ params }: Props) {
 
           {/* 2. Content & Seller Section (Right Column) */}
           <div className="space-y-5">
+
+            {isPaused && (
+              <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 font-semibold text-amber-900">
+                The seller is not selling this right now.
+              </p>
+            )}
 
             {isSold && (
               <div role="status" className="rounded-xl border border-gray-300 bg-gray-900 px-5 py-4 text-white">
@@ -361,7 +370,7 @@ export default async function ListingDetailPage({ params }: Props) {
                   <p className="mb-2 text-sm font-semibold text-gray-700">Contact {(profile.display_name ?? profile.username).split(" ")[0]}</p>
                   <div className="flex flex-wrap gap-2">
                     {profile.whatsapp_number && (
-                      <TrackedLink event={["contact_seller", { method: "whatsapp", listing_type: listing.type, listing_id: listing.id }, { name: "Contact", params: { content_category: listing.type, content_ids: [listing.id] } }]} href={`https://wa.me/${profile.whatsapp_number}`} target="_blank" rel="noreferrer"
+                      <TrackedLink event={["contact_seller", { method: "whatsapp", listing_type: listing.type, listing_id: listing.id }, { name: "Contact", params: { content_category: listing.type, content_ids: [listing.id] } }]} href={waUrl(profile.whatsapp_number)} target="_blank" rel="noreferrer"
                         className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1fb857] sm:flex-none">
                         <MessageCircle className="h-4 w-4" /> WhatsApp
                       </TrackedLink>
@@ -394,6 +403,8 @@ export default async function ListingDetailPage({ params }: Props) {
                   <p className="text-sm">This seller hasn&apos;t added any verifiable contact details yet. Please be cautious and avoid making commitments without proper verification.</p>
                 </div>
               )}
+
+              <ListingActions variant="note" listingId={listing.id} sellerId={profile.id} url={pageUrl} shareText={shareText} returnTo={`/perfumes/${username}/${id}`} />
 
               <div className="mt-3 flex items-center justify-between border-t border-black/5 pt-3">
                 <Link href={`/perfumes/${profile.username}`} className="text-sm font-medium text-[#8a6512] hover:underline">See all {profile.display_name ?? profile.username}&apos;s posts &rarr;</Link>

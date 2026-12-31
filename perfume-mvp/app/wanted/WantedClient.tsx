@@ -1,5 +1,6 @@
 "use client";
 
+import { waUrl } from "@/lib/listingUtils";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -226,7 +227,7 @@ export default function WantedClient({ requests }: { requests: WantedRequest[] }
                     <div className="mt-4 flex flex-wrap gap-2">
                       {p.whatsapp_number && (
                         <a
-                          href={`https://wa.me/${p.whatsapp_number}?text=${encodeURIComponent(`Hi, I have ${r.perfume_text}. Saw your wanted post on Cloud PerfumeBD.`)}`}
+                          href={`${waUrl(p.whatsapp_number)}?text=${encodeURIComponent(`Hi, I have ${r.perfume_text}. Saw your wanted post on Cloud PerfumeBD.`)}`}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-green-500 px-5 text-sm font-medium text-white hover:bg-green-600"

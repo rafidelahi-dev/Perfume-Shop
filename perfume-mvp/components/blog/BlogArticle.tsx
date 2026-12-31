@@ -41,7 +41,7 @@ async function fetchFeatured(supabase: SupabaseClient, slugs: string[]) {
         .select('price, min_price, type')
         .or(listingFilter({ ...p, search_terms: p.search_terms ?? [] }))
         .eq('is_hidden', false)
-        .neq('status', 'sold')
+        .eq('status', 'available')
         .limit(50)
       const prices = (data ?? [])
         .map((l: any) => Number(l.type === 'decant' ? l.min_price : l.price))

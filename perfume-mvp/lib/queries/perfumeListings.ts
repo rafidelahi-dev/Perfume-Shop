@@ -19,7 +19,7 @@ export const fetchPerfumeListings = cache(async (perfume: Wanted, sureOnly = fal
       .select('id, user_id, brand, perfume_name, price, min_price, type, images, bottle_size_ml, partial_left_ml, decant_options, profiles!inner(display_name, username)')
       .or(listingFilter(perfume))
       .eq('is_hidden', false)
-      .neq('status', 'sold')
+      .eq('status', 'available')
       .order('price', { ascending: true })
       .limit(20),
     supabase.from('perfumes').select('id, name, brand, gender_lean').eq('brand', perfume.brand).limit(1000),

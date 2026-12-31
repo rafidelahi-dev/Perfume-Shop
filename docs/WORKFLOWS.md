@@ -747,6 +747,39 @@ Nothing needs a login. Picks live in the visitor's browser (`taste.v1`) and in t
 
 > **AI-tool quote.** "Pick a few perfumes you love and Cloud PerfumeBD shows the closest matches sold in Bangladesh, with the cheapest price today."
 
+## 24. Seller Notifications (bell)
+
+```mermaid
+graph TD
+  A[Buyer on a sell post: Send the seller a note] --> B{Logged in?}
+  B -- No --> L[Login, back to the post]
+  B -- Yes --> N[Notification row + at most one email per day]
+  R[Buyer rates the seller] --> T[Database trigger: one notification per review]
+  N --> C[Bell shows unread count]
+  T --> C
+  C --> O[Seller opens Notifications: marked read, count clears]
+  O --> D[Tap one to open the post or the Reviews tab]
+```
+
+Notes are private to the seller. Reports still go only to the superadmin.
+
+## 25. Listing status: sold and paused
+
+```mermaid
+stateDiagram-v2
+    [*] --> available: seller posts
+    available --> sold: "I sold this" (bottle) / "Mark sold out" (decant)
+    sold --> available: "Put it back on sale"
+    available --> paused: "Not selling for now" (decant only)
+    paused --> available: "Resume selling"
+```
+
+- **sold**: stays in browse lists with a Sold badge, sorted last.
+- **paused**: hidden from browse lists, shop page, finder, alerts and market stats. A shared link still opens and says the seller is not selling it right now.
+- Needs `supabase/listing-paused.sql`.
+
+---
+
 ## Workflow Changelog
 
 | Date | What changed | Diagram(s) affected |
@@ -805,3 +838,4 @@ with its own diagram + AI-tool quote, following the same format.
 | 2026-12-27 | Shelf can be saved as one picture (2:3, up to 12 bottles; card made taller 2026-12-28 so bottles are bigger) from the public shelf and from My Shelf | Section 22 |
 | 2026-12-29 | Blog posts can be written, checked, saved and published from Claude Desktop chat; editorial posts credit Cloud PerfumeBD | Section 14 |
 | 2026-12-29 | Perfume page: sellers right after the description, empty rating/vote areas hidden or folded, "Will I like it?" button full width | Sections 6, 18 |
+| 2026-12-31 | Sellers can pause a decant listing ('Not selling for now') and resume it later; paused posts leave browse lists | Section 25 (new) |

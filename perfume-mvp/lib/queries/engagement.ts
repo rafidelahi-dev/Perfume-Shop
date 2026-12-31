@@ -23,6 +23,19 @@ export async function setListingSold(id: string, sold: boolean) {
   refreshPages({ listings: data });
 }
 
+/** Temporary "not selling" for decants: hidden from browsing until resumed. */
+export async function setListingPaused(id: string, paused: boolean) {
+  const userId = await requireUserId();
+  const { data, error } = await supabase
+    .from("listings")
+    .update({ status: paused ? "paused" : "available", sold_at: null })
+    .eq("id", id)
+    .eq("user_id", userId)
+    .select("id, perfume_name");
+  if (error) throw error;
+  refreshPages({ listings: data });
+}
+
 // ---- Alerts ("notify me") ---------------------------------------------------
 export type PerfumeAlert = { id: string; query: string; created_at: string; last_seen_at: string };
 

@@ -10,7 +10,7 @@ import { isFollowingSeller, reportListing, setFollowSeller } from "@/lib/queries
 import { track } from "@/lib/analytics";
 
 type Props = {
-  variant: "share" | "follow" | "report";
+  variant: "share" | "follow" | "report" | "note";
   listingId: string;
   sellerId: string;
   url: string;
@@ -84,6 +84,22 @@ export default function ListingActions({ variant, listingId, sellerId, url, shar
     }
   }
 
+  async function sendNote() {
+    if (!reason.trim()) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/notes-to-seller", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listingId, note: reason }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Could not send your note.");
+      toast.success("Sent. The seller will see it in their notifications.");
+      setReporting(false);
+      setReason("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not send your note.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const encoded = encodeURIComponent(url);
   const login = (path: string) => `${path}?next=${encodeURIComponent(returnTo)}`;
 
@@ -116,6 +132,28 @@ export default function ListingActions({ variant, listingId, sellerId, url, shar
       <button type="button" className={cls} onClick={toggleFollow} disabled={busy} aria-pressed={following}>{heart}{following ? "Following" : "Follow"}</button>
     ) : (
       <Link className={cls} href={login("/login")}>{heart} Follow</Link>
+    );
+  }
+
+  if (variant === "note") {
+    const cls = "mt-2 inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[#8a6512] hover:underline";
+    const label = <><MessageCircle className="h-4 w-4" aria-hidden="true" /> Send the seller a note</>;
+    if (!isAuthenticated) return <Link className={cls} href={login("/login")}>{label}</Link>;
+    return (
+      <div>
+        <button type="button" className={cls} onClick={() => setReporting((v) => !v)} aria-expanded={reporting}>{label}</button>
+        {reporting && (
+          <div className="mt-1 rounded-2xl border border-black/10 p-3">
+            <button type="button" onClick={() => setReason("Your WhatsApp number is not working. Can you check it?")}
+              className="mb-2 min-h-[36px] rounded-full border border-black/10 px-3 text-xs hover:border-[#d4af37] hover:bg-[#fffaf0]">Number not working</button>
+            <textarea aria-label="Note to the seller" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={3}
+              placeholder="Only the seller sees this, with your username."
+              className="w-full rounded-xl border border-black/10 bg-white p-3 text-sm outline-none focus:border-[#d4af37]" />
+            <button type="button" onClick={sendNote} disabled={busy || !reason.trim()}
+              className="mt-2 min-h-[40px] rounded-full bg-[#1a1a1a] px-4 text-sm font-medium text-white disabled:opacity-50">Send note</button>
+          </div>
+        )}
+      </div>
     );
   }
 

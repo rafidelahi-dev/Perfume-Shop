@@ -23,7 +23,7 @@ export async function GET() {
       .select("id, slug, name, brand, gender_lean, images, top_notes, heart_notes, base_notes, accords").order("id").range(a, b)),
     fetchAllRows<PricedListing>((a, b) => db.from("listings")
       .select("brand, perfume_name, type, price, min_price, bottle_size_ml, partial_left_ml, decant_options")
-      .eq("is_hidden", false).neq("status", "sold").order("id").range(a, b)),
+      .eq("is_hidden", false).eq("status", "available").order("id").range(a, b)),
     fetchAllRows<Offer & { perfume_id: string }>((a, b) => db.from("shop_offers")
       .select("perfume_id, size_ml, price, in_stock").in("status", ["auto", "approved"]).eq("in_stock", true)
       .gt("checked_at", since).order("id").range(a, b)),

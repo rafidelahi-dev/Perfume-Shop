@@ -49,6 +49,7 @@ async function fetchPartials(): Promise<PerfumeListing[]> {
       )
     `)
     .eq("is_hidden", false)
+    .neq("status", "paused")
     .eq("type", "partial")
     .order("created_at", { ascending: false });
 

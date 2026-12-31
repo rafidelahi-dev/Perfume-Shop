@@ -51,6 +51,7 @@ async function fetchInitialListings(): Promise<PerfumeListing[]> {
       )
     `)
     .eq("is_hidden", false)
+    .neq("status", "paused")
     .order("created_at", { ascending: false });
 
   if (error) return [];

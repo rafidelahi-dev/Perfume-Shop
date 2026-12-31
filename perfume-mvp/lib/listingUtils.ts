@@ -104,3 +104,9 @@ export function buildSellPostText(l: PostInput, url: string): string {
   lines.push("", `Photos and details: ${url}`);
   return lines.join("\n");
 }
+
+/** wa.me needs the country code, but sellers often save the local 01XXXXXXXXX form. */
+export function waUrl(number: string): string {
+  const d = number.replace(/\D/g, "").replace(/^00/, "").replace(/^(?=01\d{9}$)/, "88").replace(/^8800/, "880");
+  return `https://wa.me/${d}`;
+}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { withTimeout } from "@/lib/queries/auth";
+import NotificationBell from "@/components/NotificationBell";
 import { useAuthProfile } from "@/lib/hooks/useAuthProfile";
 import { useTransition, useState, useEffect } from "react";
 
@@ -85,6 +86,7 @@ export function DashboardSidebar() {
           <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
         </button>
         <span className="font-semibold text-gray-900">Dashboard</span>
+        <span className="ml-auto"><NotificationBell /></span>
       </div>
 
       {/* Backdrop while mobile sidebar is open */}
@@ -119,6 +121,7 @@ export function DashboardSidebar() {
             <NavLink href="/dashboard/listings/import" label="Add many at once" />
             <NavLink href="/dashboard/market" label="Market prices" />
             <NavLink href="/dashboard/pricing" label="My profit" />
+            <NavLink href="/dashboard/notifications" label="Notifications" />
             <NavLink href="/dashboard/alerts" label="Alerts" />
             <NavLink href="/dashboard/reviews" label="My Reviews" />
             <NavLink href="/dashboard/blog" label="My Articles" />

@@ -59,7 +59,7 @@ export async function fetchLowestPrice(
     .select("price, min_price, type")
     .or(listingFilter(perfume))
     .eq("is_hidden", false)
-    .neq("status", "sold")
+    .eq("status", "available")
     .limit(20);
   if (error) return null;
   const prices = (data ?? [])

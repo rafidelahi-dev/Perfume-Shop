@@ -67,9 +67,10 @@ export default function SellerRatingSection({
   }, [sellerId]);
 
   useEffect(() => {
-    if (loggedIn && !isSelf) void refreshMine();
+    if (isSelf) void refreshPublic();
+    else if (loggedIn) void refreshMine();
     else if (userId === null) setMine(null);
-  }, [loggedIn, isSelf, userId, refreshMine]);
+  }, [loggedIn, isSelf, userId, refreshMine, refreshPublic]);
 
   const loginUrl = (query: string) =>
     `/join?next=${encodeURIComponent(`/perfumes/${username}${query}`)}`;

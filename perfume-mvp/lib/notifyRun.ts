@@ -88,7 +88,7 @@ export async function loadNotifyData(db: Db) {
     fetchAllRows<Listing>((a, b) =>
       db.from("listings")
         .select("id, user_id, brand, perfume_name, type, decant_options, created_at, profiles!inner(username)")
-        .eq("is_hidden", false).neq("status", "sold")
+        .eq("is_hidden", false).eq("status", "available")
         .order("created_at", { ascending: false }).order("id").range(a, b) as unknown as PromiseLike<{ data: Listing[] | null; error: { message: string } | null }>),
   ]);
   return { perfumes, listings: listings.filter((l) => l.profiles?.username) };
@@ -171,7 +171,7 @@ export async function notifyOne(requestId: string, listingId: string) {
   const { data: r } = await db.from("demand_requests")
     .select("id, user_id, email, notified_at, perfumes(brand, name)").eq("id", requestId).maybeSingle();
   const { data: l } = await db.from("listings")
-    .select("id, profiles!inner(username)").eq("id", listingId).eq("is_hidden", false).neq("status", "sold").maybeSingle();
+    .select("id, profiles!inner(username)").eq("id", listingId).eq("is_hidden", false).eq("status", "available").maybeSingle();
   if (!r || (!r.user_id && !r.email)) throw new Error("This request has no contact, so there is nobody to message.");
   if (r.notified_at) throw new Error("Already notified.");
   if (!l) throw new Error("That listing is no longer available.");

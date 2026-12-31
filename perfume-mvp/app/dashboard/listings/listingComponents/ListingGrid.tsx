@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import Image from "next/image";
 import { useSessionUserId } from "@/lib/hooks/useSessionUserId";
 import { fetchMyProfile } from "@/lib/queries/profile";
-import { setListingSold } from "@/lib/queries/engagement";
+import { setListingPaused, setListingSold } from "@/lib/queries/engagement";
 import { buildSellPostText, listingUrl, timeAgo, formatTaka } from "@/lib/listingUtils";
 import { adjustPrices, connectListing, deleteMany, fetchCosts, fetchSettings, logSales, setManySold, undoWholeSales, updateListingPrice, DEFAULT_SETTINGS, activeRecipe } from "@/lib/queries/sellerTools";
 import PerfumeComboBox from "@/components/perfume/PerfumeComboBox";
@@ -166,6 +166,15 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not update the listing."),
   });
 
+  const togglePaused = useMutation({
+    mutationFn: ({ id, paused }: { id: string; paused: boolean }) => setListingPaused(id, paused),
+    onSuccess: (_d, { paused }) => {
+      refresh();
+      toast.success(paused ? "Paused. Buyers will not see it until you resume." : "Back on the market.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not update the listing."),
+  });
+
   async function copyPost(l: Listing) {
     const text = buildSellPostText(l, listingUrl(me?.username, l.id));
     try {
@@ -182,7 +191,7 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
     return data.filter((l) => {
       if (staleOnly) {
         const age = l.created_at ? (now - new Date(l.created_at).getTime()) / 86400000 : 0;
-        if (l.status === "sold" || age < STALE_DAYS) return false;
+        if (l.status === "sold" || l.status === "paused" || age < STALE_DAYS) return false;
       }
       const brand = l.brand ?? "";
       const sub = l.sub_brand ?? "";
@@ -317,6 +326,11 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
                       Sold
                     </span>
                   )}
+                  {l.status === "paused" && (
+                    <span className="mb-2 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                      Paused: buyers can’t see it
+                    </span>
+                  )}
                   <div className="text-xs uppercase tracking-wide text-gray-500">
                     {l.brand}
                     {l.sub_brand ? ` • ${l.sub_brand}` : ""}
@@ -356,7 +370,16 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
 
                   {/* The one thing a seller does most: record that something sold. Big, labelled, first. */}
                   <div className="mt-3 space-y-1.5">
-                    {l.type === "decant" && l.status !== "sold" ? (
+                    {l.status === "paused" ? (
+                      <button
+                        type="button"
+                        onClick={() => togglePaused.mutate({ id: l.id, paused: false })}
+                        disabled={togglePaused.isPending}
+                        className="min-h-[44px] w-full rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                      >
+                        Resume selling
+                      </button>
+                    ) : l.type === "decant" && l.status !== "sold" ? (
                       <>
                         <button
                           type="button"
@@ -364,6 +387,14 @@ export const ListingGrid: React.FC<ListingGridProps> = ({ searchTerm = "", stale
                           className="min-h-[44px] w-full rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-800"
                         >
                           Sold some? Record a sale
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => togglePaused.mutate({ id: l.id, paused: true })}
+                          disabled={togglePaused.isPending}
+                          className="min-h-[44px] w-full rounded-xl border border-black/15 bg-white px-3 text-sm font-semibold hover:bg-gray-50 disabled:opacity-50"
+                        >
+                          Not selling for now
                         </button>
                         <button
                           type="button"

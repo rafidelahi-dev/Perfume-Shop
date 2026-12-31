@@ -29,7 +29,7 @@ export async function GET(req: Request) {
       fetchAllRows<Perfume>((a, b) => db.from("perfumes").select("id, slug, name, brand, gender_lean").eq("is_hidden", false).order("id").range(a, b)),
       fetchAllRows<Listing>((a, b) => db.from("listings")
         .select("id, user_id, brand, perfume_name, type, price, min_price, bottle_size_ml, partial_left_ml, decant_options, profiles!inner(username, display_name)")
-        .eq("is_hidden", false).neq("status", "sold").order("id").range(a, b) as unknown as PromiseLike<{ data: Listing[] | null; error: { message: string } | null }>),
+        .eq("is_hidden", false).eq("status", "available").order("id").range(a, b) as unknown as PromiseLike<{ data: Listing[] | null; error: { message: string } | null }>),
     ]);
     const index = buildMatchIndex(perfumes);
     const nameKey = (brand: string | null, name: string | null) => `${brand ?? ""}|${name ?? ""}`.toLowerCase().replace(/\s+/g, " ").trim();
