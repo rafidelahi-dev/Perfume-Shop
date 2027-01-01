@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { L } from '@/lib/lang'
 
 export type DirectoryEntry = { slug: string; name: string; brand: string; image: string | null }
 
@@ -21,14 +22,11 @@ function EntryLink({ slug, children }: { slug: string; children: React.ReactNode
   )
 }
 
+/** `entries` already fit the search; `term` is only shown. */
 export default function DirectoryList({ entries, term }: { entries: DirectoryEntry[]; term: string }) {
   const { brands, byBrand, count } = useMemo(() => {
-    const needle = term.trim().toLowerCase()
-    const matches = needle
-      ? entries.filter((e) => `${e.brand} ${e.name}`.toLowerCase().includes(needle))
-      : entries
     const map = new Map<string, DirectoryEntry[]>()
-    for (const e of matches) {
+    for (const e of entries) {
       const list = map.get(e.brand) ?? []
       list.push(e)
       map.set(e.brand, list)
@@ -36,22 +34,22 @@ export default function DirectoryList({ entries, term }: { entries: DirectoryEnt
     return {
       byBrand: map,
       brands: [...map.keys()].sort((a, b) => a.localeCompare(b)),
-      count: matches.length,
+      count: entries.length,
     }
-  }, [entries, term])
+  }, [entries])
 
   return (
     <>
       {term.trim() && (
         <p className="mb-6 text-sm text-gray-500" aria-live="polite">
-          {count} {count === 1 ? 'result' : 'results'} for “{term.trim()}”
+          <L en={`${count} ${count === 1 ? 'result' : 'results'} for “${term.trim()}”`} bn={`“${term.trim()}”: ${count.toLocaleString('bn-BD')}টি ফলাফল`} />
         </p>
       )}
 
       {count === 0 ? (
         <div className="py-12 text-center">
-          <p className="font-serif text-2xl text-[#1a1a1a]">No fragrance found</p>
-          <p className="mt-2 text-gray-500">Check the spelling, or try just the brand name.</p>
+          <p className="font-serif text-2xl text-[#1a1a1a]"><L en="No fragrance found" bn="কোনো পারফিউম পাওয়া যায়নি" /></p>
+          <p className="mt-2 text-gray-500"><L en="Check the spelling, or try just the brand name." bn="বানান দেখুন, বা শুধু ব্র্যান্ডের নাম লিখুন।" /></p>
         </div>
       ) : (
         <div className="space-y-10">

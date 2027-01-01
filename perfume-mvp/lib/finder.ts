@@ -29,8 +29,40 @@ export function bestDeals(offers: Offer[]) {
   return { small, bottle, inStock };
 }
 
-const FRESH = ["citrus", "citrusy", "aquatic", "fresh", "green", "marine", "aromatic", "fresh spicy", "tropical", "salty", "mineral", "tea", "minty", "clean", "soapy"];
-const HEAVY = ["oud", "amber", "ambery", "vanilla", "gourmand", "sweet", "smoky", "tobacco", "leather", "balsamic", "warm spicy", "boozy", "resinous", "incense", "chocolate", "coffee", "caramel", "honey", "oriental", "animalic"];
+/** Shops sometimes lose a digit (৳280 for a ৳2,800 bottle). Drops a price under a tenth of the usual price per ml, when at least three offers exist. */
+export function dropSlips<T extends { size_ml: number | null; price: number }>(offers: T[]): T[] {
+  const perMl = offers.flatMap((o) => (o.size_ml && o.price > 0 ? [o.price / o.size_ml] : [])).sort((a, b) => a - b);
+  if (perMl.length < 3) return offers;
+  return offers.filter((o) => !o.size_ml || o.price / o.size_ml >= perMl[perMl.length >> 1] / 10);
+}
+
+/** What people type instead of the full name. */
+const NICKNAMES: Record<string, string> = {
+  cdnim: "club de nuit intense man", cdn: "club de nuit", br540: "baccarat rouge 540", adg: "acqua di gio", bdc: "bleu de chanel", jpg: "jean paul gaultier",
+  mfk: "maison francis kurkdjian", pdm: "parfums de marly", ysl: "yves saint laurent", lv: "louis vuitton", ck: "calvin klein", dg: "dolce gabbana",
+};
+const plain = (s: string) =>
+  s.normalize("NFD").toLowerCase()
+    .replace(/[\u0300-\u036f'’‘`´]/g, "")
+    .replace(/\b(\w)\s*&\s*(\w)\b/g, "$1$2") // D&G
+    .replace(/[^\p{L}\p{M}\p{N}]+|º/gu, " ")
+    .replace(/\bno? ?(?=\d)/g, "n") // No. 5, N°5, N5
+    .trim();
+const plainNames = new Map<string, string>();
+
+/** One search rule for every perfume box: any word order, accents and punctuation ignored. Give the result "Brand Name". */
+export function searchFor(q: string): (full: string) => boolean {
+  const words = plain(q).split(" ").filter(Boolean);
+  return (full) => {
+    let name = plainNames.get(full);
+    if (name === undefined) plainNames.set(full, (name = plain(full)));
+    const has = (w: string) => name.includes(w) || (/\d/.test(w) && name.replaceAll(" ", "").includes(w)); // "n5", "torino23"
+    return words.every((w) => has(w) || (Object.hasOwn(NICKNAMES, w) && name.includes(NICKNAMES[w])));
+  };
+}
+
+const FRESH = ["citrus", "citrusy", "aquatic", "fresh", "green", "marine", "aromatic", "fresh spicy", "tropical", "salty", "mineral", "tea", "minty", "clean", "soapy", "fresh floral"];
+const HEAVY = ["oud", "amber", "ambery", "vanilla", "gourmand", "sweet", "smoky", "tobacco", "leather", "balsamic", "warm spicy", "boozy", "resinous", "incense", "chocolate", "coffee", "caramel", "honey", "oriental", "animalic", "oriental vanilla", "leathery", "warm"];
 
 export type Season = "summer" | "winter";
 /** Which Bangladeshi season the scent leans to, from its main accords; both when it is balanced. */
@@ -41,10 +73,22 @@ export function seasonsOf(accords: string[]): Season[] {
   return fresh > heavy ? ["summer"] : heavy > fresh ? ["winter"] : ["summer", "winter"];
 }
 
-const PART = /^(absolute|bean|beans|leaf|leaves|wood|oil|accord|flower|flowers|extract|pod|seed|seeds|zest|essence|resin|root|bark|petals|powder|sugar)$/;
+const PART = /^(absolute|bean|beans|leaf|leaves|wood|oil|oils|accord|flower|flowers|extract|pod|pods|seed|seeds|zest|essence|resin|root|bark|petals|powder|sugar|milk|water|cream|sambac|grandiflorum|orpur)( (absolute|oil|accord|orpur|essence))*$/;
+const noteKeys = new Map<string, string>();
+/** One spelling per ingredient, so "no oud" also leaves out agarwood. */
+function noteKey(note: string): string {
+  let k = noteKeys.get(note);
+  if (k === undefined) {
+    k = note.toLowerCase().replace(/[®™]|\(.*?\)/g, "").replace(/ from .*/, "")
+      .replace(/\b(agarwood|oudh|aoud)\b/g, "oud").replace(/\bcedarwood\b/g, "cedar").replace(/\bmusks\b/g, "musk")
+      .replace(/\bjasmin\b/g, "jasmine").replace(/\b(mandarin orange|mandarine)\b/g, "mandarin").trim();
+    noteKeys.set(note, k);
+  }
+  return k;
+}
 /** "rose" finds "Turkish Rose" and "Rose Petals" but not "Rosewood" or "Tea Rose Leaf Tea"-style other notes; "orange" does not find "Orange Blossom". */
 export function noteIs(note: string, wanted: string): boolean {
-  const n = note.toLowerCase(), w = wanted.toLowerCase();
+  const n = noteKey(note), w = noteKey(wanted);
   return n === w || n.endsWith(` ${w}`) || (n.startsWith(`${w} `) && PART.test(n.slice(w.length + 1)));
 }
 export const allNotes = (p: FinderPerfume) => [...p.top, ...p.heart, ...p.base];
@@ -98,11 +142,12 @@ const MIN_SIMILARITY = 0.2;
 
 export function findPerfumes(all: FinderPerfume[], f: Filters, weights: Map<string, number>): Result[] {
   const base = f.like ? all.find((p) => p.slug === f.like) : undefined;
-  const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (f.like && !base) return []; // an old link to a perfume that is gone
+  const named = searchFor(f.q);
   const out: Result[] = [];
   for (const p of all) {
     if (p === base) continue;
-    if (words.length && !words.every((w) => `${p.brand} ${p.name}`.toLowerCase().includes(w))) continue;
+    if (!named(`${p.brand} ${p.name}`)) continue;
     const notes = allNotes(p);
     if (f.no.some((n) => notes.some((x) => noteIs(x, n)))) continue;
     if (f.season && !seasonsOf(p.accords).includes(f.season)) continue;
@@ -125,6 +170,16 @@ export function findPerfumes(all: FinderPerfume[], f: Filters, weights: Map<stri
     b.score - a.score ||
     Number(b.p.onSite) - Number(a.p.onSite) || Number(b.p.inStock) - Number(a.p.inStock) ||
     a.p.brand.localeCompare(b.p.brand) || a.p.name.localeCompare(b.p.name));
+}
+
+/** Perfumes that fit everything else but were left out because their gender or season is not known. */
+export function countUnlabelled(all: FinderPerfume[], f: Filters, weights: Map<string, number>): number {
+  if (!f.gender && !f.season) return 0;
+  return findPerfumes(all, { ...f, gender: "", season: "" }, weights).filter(({ p }) => {
+    const noGender = !!f.gender && !p.gender, noSeason = !!f.season && !seasonsOf(p.accords).length;
+    if (!noGender && !noSeason) return false;
+    return findPerfumes([p], { ...NO_FILTERS, gender: noGender ? "" : f.gender, season: noSeason ? "" : f.season }, weights).length > 0;
+  }).length;
 }
 
 /** Filters live in the address bar so a search can be shared or bookmarked. */

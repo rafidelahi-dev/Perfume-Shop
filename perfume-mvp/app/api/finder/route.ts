@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createPublicSupabase } from "@/lib/queries/perfumes";
 import { fetchAllRows } from "@/lib/fetchAllRows";
-import { bestDeals, type FinderPerfume, type Offer } from "@/lib/finder";
+import { bestDeals, dropSlips, type FinderPerfume, type Offer } from "@/lib/finder";
 import { buildMatchIndex, matchPerfume } from "@/lib/shopMatch";
 import { OFFER_MAX_AGE_DAYS } from "@/lib/shops";
 import { listingOffers, type PricedListing } from "@/lib/market";
@@ -36,6 +36,9 @@ export async function GET() {
     else offers.set(id, [...more]);
   };
   for (const o of shop) add(o.perfume_id, [{ size_ml: Number(o.size_ml) || null, price: Number(o.price), in_stock: true }]);
+
+  // Shop feeds only: a seller's own price on our site is theirs to set.
+  for (const [id, list] of offers) offers.set(id, dropSlips(list));
 
   const index = buildMatchIndex(perfumes);
   const onSite = new Set<string>();

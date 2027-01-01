@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
+import { L } from '@/lib/lang'
 import Finder from './Finder'
 import { type DirectoryEntry } from './DirectoryList'
 import { createPublicSupabase } from '@/lib/queries/perfumes'
@@ -50,14 +51,16 @@ export default async function FragranceDirectoryPage() {
               Finder
             </p>
             <h1 className="text-4xl font-serif font-bold text-[#1a1a1a] mb-3">
-              Find your perfume
+              <L en="Find your perfume" bn="আপনার পারফিউম খুঁজুন" />
             </h1>
             <p className="text-gray-500 max-w-2xl">
-              Pick notes you like, a budget and a season, or name a perfume you love and find a cheaper one like it.
-              {' '}{entries.length} fragrances from {brandCount} brands.
+              <L
+                en={`Pick notes you like, a budget and a season, or name a perfume you love and find a cheaper one like it. ${entries.length} fragrances from ${brandCount} brands.`}
+                bn={`পছন্দের নোট, বাজেট আর ঋতু বেছে নিন, বা প্রিয় পারফিউমের নাম লিখে কম দামে কাছাকাছি কিছু খুঁজুন। ${brandCount.toLocaleString('bn-BD')}টি ব্র্যান্ডের ${entries.length.toLocaleString('bn-BD')}টি পারফিউম।`}
+              />
             </p>
             <Link href="/scent-match" className="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-[#d4af37] px-5 text-sm font-medium text-[#7a5c0c] transition hover:bg-[#fbf3dc]">
-              Not sure what to search? Try Scent Match
+              <L en="Not sure what to search? Try Scent Match" bn="কী খুঁজবেন বুঝছেন না? Scent Match দেখুন" />
             </Link>
           </div>
 

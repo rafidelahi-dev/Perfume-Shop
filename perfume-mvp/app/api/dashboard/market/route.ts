@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/adminAuth";
 import { createAdminClient } from "@/lib/supabaseAdmin";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { listingUrl } from "@/lib/listingUtils";
+import { dropSlips } from "@/lib/finder";
 import { listingOffers, marketBySize, type MarketOffer, type PricedListing } from "@/lib/market";
 import { buildMatchIndex, matchPerfume, type MatchPerfume } from "@/lib/shopMatch";
 import { OFFER_MAX_AGE_DAYS, shopName } from "@/lib/shops";
@@ -57,9 +58,9 @@ export async function GET(req: Request) {
           ...o, from: l.profiles?.display_name || l.profiles?.username || "Seller",
           url: l.profiles?.username ? listingUrl(l.profiles.username, l.id) : null,
         }))),
-        ...shopRows.filter((r) => r.perfume_id === id).map((r) => ({
+        ...dropSlips(shopRows.filter((r) => r.perfume_id === id).map((r) => ({
           size_ml: Number(r.size_ml) || null, price: Number(r.price), in_stock: true, from: shopName(r.shop), url: r.url,
-        })),
+        }))),
       ];
       return marketBySize(offers);
     };

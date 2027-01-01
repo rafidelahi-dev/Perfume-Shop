@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestDeals, findPerfumes, fromQuery, NO_FILTERS, noteIs, noteWeights, saving, seasonsOf, toQuery, type FinderPerfume } from '@/lib/finder'
+import { bestDeals, countUnlabelled, dropSlips, findPerfumes, fromQuery, NO_FILTERS, noteIs, noteWeights, saving, searchFor, seasonsOf, toQuery, type FinderPerfume } from '@/lib/finder'
 
 const p = (slug: string, o: Partial<FinderPerfume> = {}): FinderPerfume => ({
   slug, name: slug, brand: 'B', image: null, gender: 'unisex', top: [], heart: [], base: [], accords: [], small: null, bottle: null, inStock: false, onSite: false, ...o,
@@ -17,6 +17,40 @@ describe('finder', () => {
     expect(noteIs('Vanilla Bean', 'vanilla')).toBe(true)
     expect(noteIs('Rosewood', 'rose')).toBe(false)
     expect(noteIs('Orange Blossom', 'orange')).toBe(false)
+  })
+  it('treats spellings of one note as the same', () => {
+    for (const [note, wanted] of [['Agarwood (Oud)', 'oud'], ['Cambodian Oudh', 'oud'], ['oud', 'agarwood'], ['Virginian Cedarwood', 'cedar'], ['White Musks', 'musk'],
+      ['Mandarin Orange', 'mandarin'], ['Jasmine Sambac Absolute', 'jasmine'], ['Coconut Milk', 'coconut'], ['Vanilla from Madagascar', 'vanilla']]) {
+      expect(noteIs(note, wanted), `${note} / ${wanted}`).toBe(true)
+    }
+    expect(noteIs('Musk Rose', 'musk')).toBe(false)
+  })
+  it('search ignores accents, apostrophes, word order and knows nicknames', () => {
+    for (const [full, q] of [['Lancôme Idôle', 'lancome idole'], ['Lancome Idole', 'lancôme'], ['Rasasi Hawas', 'hawas rasasi'], ['YSL L’Homme', "l'homme"], ['YSL L’Homme', 'lhomme'],
+      ['Chanel N°5', 'chanel no 5'], ['Chanel N°5', 'n5'], ['Dolce & Gabbana The One', 'dolce&gabbana'], ['Dolce & Gabbana The One', 'd&g the one'],
+      ['Armaf Club de Nuit Intense Man', 'cdnim'], ['Jean Paul Gaultier Le Male', 'jpg le male'], ['Afnan 9pm', '9 PM']]) {
+      expect(searchFor(q)(full), `${q} in ${full}`).toBe(true)
+    }
+    expect(searchFor('cdnim')('Armaf Club de Nuit Intense Woman')).toBe(false)
+    expect(searchFor('no 5')('Roja 500 Years')).toBe(false)
+    expect(searchFor('dior sauvage')('Dior Homme')).toBe(false)
+    expect(searchFor('ডিওর')('Dior Homme')).toBe(false)
+  })
+  it('finds nothing for a shared link to a perfume that is gone', () => {
+    expect(find({ like: 'gone' })).toEqual([])
+  })
+  it('counts perfumes left out only because nobody labelled them', () => {
+    const list = [...all, p('unlabelled', { gender: null, top: ['Lemon'] })]
+    expect(countUnlabelled(list, { ...NO_FILTERS, gender: 'men' }, noteWeights(list))).toBe(1)
+    expect(countUnlabelled(list, { ...NO_FILTERS, gender: 'men', notes: ['saffron'] }, noteWeights(list))).toBe(0)
+    expect(countUnlabelled(list, NO_FILTERS, noteWeights(list))).toBe(0)
+  })
+  it('drops a shop price with a digit missing, keeps real bargains', () => {
+    const o = (price: number, size_ml: number | null = 90) => ({ price, size_ml })
+    expect(dropSlips([o(280), o(2800), o(300, 5), o(570, 10)])).toEqual([o(2800), o(300, 5), o(570, 10)]) // Ajmal Blu, Jan 2027
+    expect(dropSlips([o(900), o(2800), o(300, 5), o(570, 10)])).toHaveLength(4)
+    expect(dropSlips([o(280), o(2800)])).toHaveLength(2) // two prices cannot say which one is wrong
+    expect(dropSlips([o(5, null), o(300, 5)])).toHaveLength(2)
   })
   it('puts perfumes with every wanted note first and drops unwanted notes', () => {
     expect(find({ notes: ['vanilla', 'lemon'] })).toHaveLength(3)

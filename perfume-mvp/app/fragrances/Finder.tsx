@@ -1,18 +1,27 @@
 'use client'
 
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Search, X } from 'lucide-react'
 import DirectoryList, { type DirectoryEntry } from './DirectoryList'
-import PerfumePicker, { fieldClass, labelClass } from './PerfumePicker'
+import PerfumePicker, { fieldClass, labelClass, NoHits } from './PerfumePicker'
 import { L, useLang } from '@/lib/lang'
 import { formatTaka } from '@/lib/listingUtils'
 import { useFinderData } from '@/lib/hooks/useFinderData'
-import { findPerfumes, fromQuery, isFiltering, NO_FILTERS, toQuery, type Filters, type Result } from '@/lib/finder'
+import { countUnlabelled, findPerfumes, fromQuery, isFiltering, NO_FILTERS, searchFor, toQuery, type Filters, type Result } from '@/lib/finder'
 
 const POPULAR = ['vanilla', 'oud', 'rose', 'bergamot', 'amber', 'musk', 'sandalwood', 'pineapple', 'coffee', 'tobacco', 'leather', 'coconut']
 const PAGE = 24
 const MAX_COMPARE = 4
+const PLACE = 'finder-place' // how far down and what was ticked, so Back from a perfume page returns to the same spot
+type Place = { query: string; shown: number; compare: string[] }
+function savedPlace(): Place | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(PLACE) ?? 'null')
+  } catch {
+    return null
+  }
+}
 
 function NoteInput({ title, placeholder, picked, options, onAdd, onRemove, avoid }: {
   title: React.ReactNode
@@ -51,6 +60,7 @@ function NoteInput({ title, placeholder, picked, options, onAdd, onRemove, avoid
           if (e.key === 'Escape') setText('')
         }}
       />
+      {typed && !hits.length && !picked.includes(typed) && <NoHits loading={!options.length} />}
       {hits.length > 0 && (
         <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-xl border border-black/10 bg-white py-1 shadow-lg">
           {hits.map((n) => (
@@ -156,9 +166,23 @@ export default function Finder({ entries }: { entries: DirectoryEntry[] }) {
   useEffect(() => {
     const read = () => setF(fromQuery(window.location.search))
     read()
+    const place = savedPlace()
+    if (place && place.query === window.location.search) {
+      setShown(place.shown)
+      setCompare(place.compare)
+    }
     window.addEventListener('popstate', read)
     return () => window.removeEventListener('popstate', read)
   }, [])
+
+  const resultsRef = useRef<HTMLDivElement>(null)
+  const leaving = () => {
+    try {
+      sessionStorage.setItem(PLACE, JSON.stringify({ query: window.location.search, shown, compare } satisfies Place))
+    } catch {
+      // storage blocked: Back starts from the top of the results
+    }
+  }
 
   const set = useCallback((change: Partial<Filters>) => {
     const next = { ...f, ...change }
@@ -172,6 +196,13 @@ export default function Finder({ entries }: { entries: DirectoryEntry[] }) {
     () => (filtering && ready ? findPerfumes(perfumes, deferred, weights) : []),
     [filtering, ready, perfumes, deferred, weights]
   )
+  const named = useMemo(() => {
+    if (!deferred.q.trim()) return entries
+    const fits = searchFor(deferred.q)
+    return entries.filter((e) => fits(`${e.brand} ${e.name}`))
+  }, [entries, deferred.q])
+  const unlabelled = useMemo(() => (filtering && ready ? countUnlabelled(perfumes, deferred, weights) : 0), [filtering, ready, perfumes, deferred, weights])
+  const found = filtering ? results.length : named.length
   // Most used first, so typing "va" offers vanilla before anything rare.
   const noteOptions = useMemo(() => [...weights].sort((a, b) => a[1] - b[1]).map(([n]) => n), [weights])
   const base = f.like ? perfumes.find((p) => p.slug === f.like) : undefined
@@ -182,6 +213,14 @@ export default function Finder({ entries }: { entries: DirectoryEntry[] }) {
   const want = (n: string) => set({ notes: [...without(f.notes, n), n].slice(0, 8), no: without(f.no, n) })
   const avoid = (n: string) => set({ no: [...without(f.no, n), n].slice(0, 8), notes: without(f.notes, n) })
   const t = (en: string, b: string) => (bn ? b : en)
+  const unlabelledNote = unlabelled > 0 && (
+    <span className="mt-1 block text-sm text-gray-600">
+      <L
+        en={`${unlabelled} more may fit, but we don't know ${deferred.gender && deferred.season ? 'who they are for or their season' : deferred.gender ? 'who they are for' : 'their season'}.`}
+        bn={`আরও ${unlabelled.toLocaleString('bn-BD')}টি মিলতে পারে, কিন্তু ${deferred.gender && deferred.season ? 'কার জন্য বা কোন ঋতুর' : deferred.gender ? 'কার জন্য' : 'কোন ঋতুর'} তা জানা নেই।`}
+      />
+    </span>
+  )
 
   return (
     <>
@@ -307,21 +346,44 @@ export default function Finder({ entries }: { entries: DirectoryEntry[] }) {
             )}
           </div>
         </div>
+        {/* Results start below this form, off screen on most phones: without this, a tap seems to do nothing. */}
+        {(filtering || deferred.q.trim()) && !failed && (
+          <button
+            type="button"
+            onClick={() => resultsRef.current?.scrollIntoView()}
+            className={`sticky z-30 mx-auto mt-5 flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#1a1a1a] px-6 text-sm font-semibold text-white shadow-lg sm:w-auto ${compare.length ? 'bottom-24' : 'bottom-3'}`}
+          >
+            {filtering && !ready ? (
+              <L en="Finding perfumes…" bn="খোঁজা হচ্ছে…" />
+            ) : found ? (
+              <L en={`See ${found} ${found === 1 ? 'perfume' : 'perfumes'}`} bn={`${found.toLocaleString('bn-BD')}টি পারফিউম দেখুন`} />
+            ) : (
+              <L en="No perfume fits" bn="কিছু মেলেনি" />
+            )}
+          </button>
+        )}
       </section>
 
-      {!filtering ? (
-        <DirectoryList entries={entries} term={deferred.q} />
-      ) : failed ? (
+      <div ref={resultsRef} className="scroll-mt-28" onClickCapture={leaving}>
+      {failed && (
         <p className="py-12 text-center text-gray-600" role="alert">
           <L en="Could not load the finder." bn="লোড করা গেল না।" />{' '}
           <button type="button" onClick={() => retry()} className="min-h-[44px] font-medium underline"><L en="Try again" bn="আবার চেষ্টা করুন" /></button>
         </p>
-      ) : !ready ? (
+      )}
+      {!filtering ? (
+        <DirectoryList entries={named} term={deferred.q} />
+      ) : failed ? null : !ready ? (
         <p className="py-12 text-center text-gray-600" role="status"><L en="Finding perfumes…" bn="খোঁজা হচ্ছে…" /></p>
       ) : results.length === 0 ? (
         <div className="py-12 text-center">
-          <p className="font-serif text-2xl text-[#1a1a1a]"><L en="Nothing fits all of that" bn="সব শর্ত মেলে এমন কিছু নেই" /></p>
-          <p className="mt-2 text-gray-600"><L en="Raise the budget or remove one filter." bn="বাজেট একটু বাড়ান বা একটা ফিল্টার সরান।" /></p>
+          {f.like && !base ? (
+            <p className="font-serif text-2xl text-[#1a1a1a]"><L en="The perfume in this link is no longer listed" bn="এই লিংকের পারফিউমটি আর তালিকায় নেই" /></p>
+          ) : (
+            <p className="font-serif text-2xl text-[#1a1a1a]"><L en="Nothing fits all of that" bn="সব শর্ত মেলে এমন কিছু নেই" /></p>
+          )}
+          <p className="mt-2 text-gray-600"><L en="Change the search, raise the budget or remove one filter." bn="অন্য নাম লিখুন, বাজেট একটু বাড়ান বা একটা ফিল্টার সরান।" /></p>
+          {unlabelledNote}
         </div>
       ) : (
         <>
@@ -330,6 +392,7 @@ export default function Finder({ entries }: { entries: DirectoryEntry[] }) {
             {deferred.notes.length > 1 && (
               <>, <L en={exact ? `${exact} with every note you picked` : 'none with every note, closest first'} bn={exact ? `${exact.toLocaleString('bn-BD')}টিতে সব নোট আছে` : 'সব নোট একসাথে নেই, কাছাকাছিগুলো আগে'} /></>
             )}
+            {unlabelledNote}
           </p>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-6">
             {results.slice(0, shown).map((r) => (
@@ -351,12 +414,14 @@ export default function Finder({ entries }: { entries: DirectoryEntry[] }) {
           )}
         </>
       )}
+      </div>
 
       {compare.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <button type="button" onClick={() => setCompare([])} className="min-h-[44px] px-2 text-sm text-gray-600 underline"><L en="Clear" bn="মুছুন" /></button>
             <Link
+              onClick={leaving}
               // One pick next to the perfume being searched from is already a comparison.
               href={`/compare?p=${(compare.length === 1 && f.like ? [f.like, ...compare] : compare).join(',')}`}
               className="inline-flex min-h-[44px] items-center rounded-full bg-[#1a1a1a] px-6 text-sm font-semibold text-white"

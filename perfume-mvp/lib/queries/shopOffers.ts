@@ -1,5 +1,6 @@
 import { cache } from "react";
 import type { ShopOffer } from "@/components/perfume/WhereToBuy";
+import { dropSlips } from "@/lib/finder";
 import { OFFER_MAX_AGE_DAYS } from "@/lib/shops";
 import { createPublicSupabase } from "@/lib/queries/perfumes";
 
@@ -45,5 +46,5 @@ export const fetchShopOffers = cache(async (perfumeId: string): Promise<ShopOffe
     .limit(500);
   // Extra information: a failure here must not take the whole perfume page down.
   if (error) { console.error("[shop_offers]", error.message); return []; }
-  return tidyOffers(data.map((o) => ({ ...o, price: Number(o.price), size_ml: o.size_ml === null ? null : Number(o.size_ml) })));
+  return tidyOffers(dropSlips(data.map((o) => ({ ...o, price: Number(o.price), size_ml: o.size_ml === null ? null : Number(o.size_ml) }))));
 });

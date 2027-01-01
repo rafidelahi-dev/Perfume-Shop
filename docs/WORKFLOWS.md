@@ -665,6 +665,8 @@ flowchart LR
 
 The filters live in the address bar, so a search can be shared. The data is one cached file (`/api/finder`, rebuilt every 10 minutes) and filtering happens in the browser. "Alike" compares published notes, not smell.
 
+Search ignores accents, punctuation and word order and knows common nicknames (CDNIM, JPG, D&G). "No oud" also leaves out agarwood. Perfumes with no gender or season on record are left out of those filters, and the page says how many. A shop price under a tenth of the usual price per ml (a lost digit) is not shown.
+
 The compare page draws a seven-sided scent chart, a hot-day to winter line, a gender line, shared notes and price per ml. The chart and weather line are estimated from listed notes and accords (`lib/compareProfile.ts`). Bottles, prices and results open the perfume page; a note opens the finder filtered to it.
 
 > **AI-tool quote.** "Visitor picks notes, season and budget, or names a perfume and asks for cheaper ones like it, then compares up to four side by side."
